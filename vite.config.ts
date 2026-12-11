@@ -1,0 +1,61 @@
+import { defineConfig } from 'vitest/config'
+import react from '@vitejs/plugin-react'
+import { VitePWA } from 'vite-plugin-pwa'
+
+// En GitHub Pages la app vive en /<nombre-del-repo>/. El workflow pasa BASE_PATH.
+const base = process.env.BASE_PATH ?? '/'
+
+export default defineConfig({
+  base,
+  plugins: [
+    react(),
+    VitePWA({
+      registerType: 'prompt',
+      injectRegister: false,
+      includeAssets: ['icons/favicon.svg'],
+      manifest: {
+        name: 'Apunta · Mi entreno',
+        short_name: 'Apunta',
+        description: 'Tu rutina del gimnasio, paso a paso, con tus pesos de la última vez.',
+        lang: 'es',
+        dir: 'ltr',
+        start_url: base,
+        scope: base,
+        display: 'standalone',
+        orientation: 'portrait',
+        theme_color: '#EEF1F5',
+        background_color: '#EEF1F5',
+        icons: [
+          { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+      workbox: {
+        // Todo (incluidas fotos y GIF) se precachea para funcionar sin conexión.
+        globPatterns: ['**/*.{js,css,html,svg,png,jpg,jpeg,webp,gif,woff2}'],
+        // Los GIF pueden pesar varios MB; sin esto Workbox los omite en silencio.
+        maximumFileSizeToCacheInBytes: 30 * 1024 * 1024,
+        // Los vídeos no van en el precache (Workbox no sirve peticiones Range desde él);
+        // la app los descarga a esta caché al arrancar y se sirven con soporte de Range.
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => /\.(mp4|webm)$/i.test(url.pathname),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'apunta-videos',
+              rangeRequests: true,
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+        ],
+        cleanupOutdatedCaches: true,
+        navigateFallback: 'index.html',
+      },
+    }),
+  ],
+  test: {
+    environment: 'node',
+    include: ['tests/**/*.test.ts'],
+  },
+})

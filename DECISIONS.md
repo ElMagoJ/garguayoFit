@@ -1,0 +1,35 @@
+# Decisiones
+
+Registro de decisiones tomadas en modo autónomo. Cada una: qué y por qué.
+
+## Proceso
+- **Sin entrevista de diseño.** La skill de diseño (impeccable) pide una entrevista inicial; el brief pide expresamente no preguntar, así que `PRODUCT.md` se ha escrito a partir del brief con los supuestos marcados.
+- **Skills de diseño aplicadas:** `frontend-design`, `impeccable` (modo *Operate* + *craft floor*) y `emil:mobile-native` (base nativa en Android: sin destello al tocar, `100dvh`, `overscroll-behavior`, zonas seguras, `touch-action: manipulation`, hover solo con ratón).
+
+## Stack
+- **Vite 8 + React 19 + TypeScript 6.0.** TS 7 (el port nativo) ya es `latest`, pero `typescript-eslint` aún exige `<6.1`; se fija `~6.0.3` para tener lint con tipos.
+- **Proyecto montado a mano** (sin `create-vite`) para controlar cada fichero.
+- **Sin router.** La app cambia de pantalla con estado de React. "Cero navegación" no necesita URLs, y así se evita el problema del 404 de las SPA en GitHub Pages.
+- **El contenido se empaqueta en el build**, no se guarda en IndexedDB. `content/*.json` se importa en tiempo de compilación; IndexedDB solo guarda perfil, ajustes y registros. Así, cambiar una rutina es publicar una versión nueva, y las migraciones de la base de datos quedan pequeñas.
+- **Medios con `import.meta.glob`** sobre `content/media/**`: Vite los copia con hash y Workbox los precachea.
+- **Iconos generados con el Chrome instalado** (`npm run icons`, Playwright con `channel: 'chrome'`), sin descargar navegadores.
+
+## Identidad visual
+- **Nombre:** *Apunta*. Es justo lo que hoy no hacen; imperativo, corto, español.
+- **Tema claro.** Elegido por la escena (gimnasio muy iluminado, vista cansada), no por categoría.
+- **Paleta**
+  | Token | Hex | Uso |
+  |---|---|---|
+  | Tiza | `#EEF1F5` | Fondo |
+  | Papel | `#FFFFFF` | Tarjetas |
+  | Tinta | `#0F1E36` | Texto (16.9:1) |
+  | Cobalto | `#1F45D6` | Acción principal: Siguiente, Instalar, Actualizar |
+  | Hoja | `#13723A` | "Hecha": el tic y las series completadas |
+  | Mostaza | `#FFC83D` | Solo para "Hoy sube a X kg" (texto en tinta) |
+  Cobalto y hoja no se mezclan: azul = moverse, verde = hecho, mostaza = progreso.
+- **Tipografía:** *Atkinson Hyperlegible Next* (variable, autoalojada con Fontsource). Diseñada por el Braille Institute para baja visión: distingue 1/l/I y 0/O, ideal para leer pesos de un vistazo. Una sola familia; cifras tabulares para que los números no bailen al pulsar + y −. Cuerpo a 20 px, mínimo 18 px, números a 44 px.
+- **Formas:** radio según jerarquía (tarjeta 28, botón 20, hueco de número 16). Sombra suave con desplazamiento, sin halos.
+- **Áreas táctiles:** 64 px por defecto, 80 px para el tic y Siguiente (el brief pide ≥ 56).
+- **Iconos:** Lucide (trazo uniforme). Nunca emojis como iconos.
+- **Movimiento:** un solo momento con firma: el tic se dibuja y la serie se pliega en verde al marcarla. El resto, retroalimentación de pulsación (100-160 ms) y deslizamiento lateral entre ejercicios. Respeta `prefers-reduced-motion`.
+- **Lo memorable:** el bloque de la serie en curso, con números enormes en un hueco hundido y el tic verde a todo el ancho.
