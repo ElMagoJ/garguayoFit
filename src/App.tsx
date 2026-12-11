@@ -10,6 +10,9 @@ import { ProfilePicker } from './screens/ProfilePicker'
 import { SettingsScreen } from './screens/SettingsScreen'
 import { Workout } from './screens/Workout'
 import './styles/screens.css'
+import { BackupSection } from './screens/BackupSection'
+import { InstallCard } from './pwa/InstallCard'
+import { UpdateBanner } from './pwa/UpdateBanner'
 
 type Overlay = { kind: 'media'; exerciseId: string } | { kind: 'history'; exerciseId: string } | { kind: 'settings' }
 
@@ -50,13 +53,16 @@ export default function App() {
 
   if (!profile || !routine) {
     return (
-      <ProfilePicker
+      <>
+        <UpdateBanner />
+        <ProfilePicker
         onPick={async (id) => {
           await setSetting('profileId', id)
           setToday(null)
           setProfileId(id)
         }}
-      />
+        />
+      </>
     )
   }
 
@@ -74,6 +80,19 @@ export default function App() {
         setToday(null)
         setProfileId(null)
       }}
+      extra={
+        <>
+          <InstallCard />
+          <BackupSection
+            onRestored={async () => {
+              const id = await getSetting<string>('profileId')
+              setToday(null)
+              setProfileId(getProfile(id) ? id! : null)
+              load()
+            }}
+          />
+        </>
+      }
       onChangeDay={async (dayId) => {
         const s = today.kind === 'active' ? await switchDay(today.session, profile, routine, dayId) : await createSession(profile, routine, dayId)
         setToday({ kind: 'active', session: s })
@@ -87,6 +106,7 @@ export default function App() {
 
   return (
     <>
+      <UpdateBanner />
       <div inert={overlay ? true : undefined}>
         {today.kind === 'active' ? (
           <Workout

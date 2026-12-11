@@ -1,0 +1,96 @@
+/** Copia de seguridad en JSON: exportar e importar todo lo guardado en este móvil. */
+import { db } from './repo'
+import { DB_VERSION, type SessionRow, type SetRow, type SettingRow } from './schema'
+
+export interface Backup {
+  app: 'apunta'
+  kind: 'backup'
+  dbVersion: number
+  exportedAt: string
+  settings: SettingRow[]
+  sessions: SessionRow[]
+  sets: SetRow[]
+}
+
+export async function exportBackup(now = new Date()): Promise<Backup> {
+  return db.transaction('r', db.settings, db.sessions, db.sets, async () => ({
+    app: 'apunta',
+    kind: 'backup',
+    dbVersion: DB_VERSION,
+    exportedAt: now.toISOString(),
+    settings: await db.settings.toArray(),
+    sessions: await db.sessions.toArray(),
+    sets: await db.sets.toArray(),
+  }))
+}
+
+export class BackupError extends Error {}
+
+const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null
+
+/** Valida y adapta una copia (también de versiones antiguas del esquema). */
+export function parseBackup(text: string): Backup {
+  let raw: unknown
+  try {
+    raw = JSON.parse(text)
+  } catch {
+    throw new BackupError('Ese archivo no es una copia de Apunta: no se puede leer.')
+  }
+  if (!isObj(raw) || raw.app !== 'apunta' || raw.kind !== 'backup')
+    throw new BackupError('Ese archivo no es una copia de Apunta.')
+  if (typeof raw.dbVersion !== 'number' || raw.dbVersion > DB_VERSION)
+    throw new BackupError('Esta copia es de una versión más nueva de la app. Actualiza la app y vuelve a intentarlo.')
+  if (!Array.isArray(raw.sessions) || !Array.isArray(raw.sets) || !Array.isArray(raw.settings))
+    throw new BackupError('La copia está incompleta.')
+
+  const sessions = raw.sessions as SessionRow[]
+  const startedAt = new Map(sessions.map((s) => [s.id, s.startedAt]))
+  for (const s of sessions)
+    if (typeof s.id !== 'number' || typeof s.profileId !== 'string' || typeof s.startedAt !== 'number')
+      throw new BackupError('La copia tiene entrenamientos dañados.')
+  const sets = (raw.sets as SetRow[]).map((r) => {
+    if (typeof r.sessionId !== 'number' || typeof r.weight !== 'number' || typeof r.reps !== 'number')
+      throw new BackupError('La copia tiene series dañadas.')
+    // Copias de la v1 no tienen doneAt (igual que la migración v1 → v2).
+    return { ...r, doneAt: r.doneAt === undefined ? (r.done ? (startedAt.get(r.sessionId) ?? null) : null) : r.doneAt }
+  })
+  return { ...(raw as unknown as Backup), sessions, sets, dbVersion: DB_VERSION }
+}
+
+/** Sustituye todo lo de este móvil por la copia. */
+export async function restoreBackup(b: Backup) {
+  await db.transaction('rw', db.settings, db.sessions, db.sets, async () => {
+    await Promise.all([db.settings.clear(), db.sessions.clear(), db.sets.clear()])
+    await db.settings.bulkAdd(b.settings)
+    await db.sessions.bulkAdd(b.sessions)
+    await db.sets.bulkAdd(b.sets)
+  })
+}
+
+export function backupFileName(now = new Date()) {
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `apunta-copia-${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}.json`
+}
+
+/**
+ * Guarda la copia. En Android abre el menú de compartir (WhatsApp, Drive, Archivos…),
+ * que es lo más fácil para mandársela a quien les ayuda; si no se puede, la descarga.
+ */
+export async function saveBackup(): Promise<'shared' | 'downloaded' | 'cancelled'> {
+  const name = backupFileName()
+  const blob = new Blob([JSON.stringify(await exportBackup(), null, 1)], { type: 'application/json' })
+  const file = new File([blob], name, { type: 'application/json' })
+  if (navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: 'Copia de Apunta' })
+      return 'shared'
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') return 'cancelled'
+    }
+  }
+  const url = URL.createObjectURL(blob)
+  const a = Object.assign(document.createElement('a'), { href: url, download: name })
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 5000)
+  return 'downloaded'
+}

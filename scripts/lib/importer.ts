@@ -4,12 +4,15 @@
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import gifenc from 'gifenc'
+import * as gifencNs from 'gifenc'
 import jpeg from 'jpeg-js'
 import type { Exercise, ExercisesFile } from '../../src/logic/contentSchema.ts'
 
-// gifenc es CommonJS: en Node solo expone el export por defecto.
-const { GIFEncoder, applyPalette, quantize } = gifenc
+// gifenc trae build CommonJS (Node) y ESM (Vitest): según quién lo cargue, las funciones
+// están en el namespace o en `default`.
+type GifencApi = Pick<typeof gifencNs, 'GIFEncoder' | 'applyPalette' | 'quantize'>
+const ns = gifencNs as GifencApi & { default?: GifencApi }
+const { GIFEncoder, applyPalette, quantize } = typeof ns.quantize === 'function' ? ns : ns.default!
 
 export const DATASET_URL = 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/dist/exercises.json'
 export const IMAGE_BASE = 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/'

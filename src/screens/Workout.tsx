@@ -4,6 +4,7 @@ import { useRef, useState } from 'react'
 import { ExerciseCard } from '../components/ExerciseCard'
 import { ConfirmSheet } from '../components/ConfirmSheet'
 import { getExercise } from '../content'
+import { InstallCard } from '../pwa/InstallCard'
 import { db, dayOf, finishSession } from '../db/repo'
 import type { SessionRow } from '../db/schema'
 import type { Routine } from '../logic/contentSchema'
@@ -72,6 +73,8 @@ export function Workout({ routine, session, onShowMedia, onShowHistory, onSettin
           )
         })}
       </ol>
+
+      <InstallCard dismissible />
 
       {routine.sample && <p className="sample-tag workout__sample">Rutina de ejemplo (datos de prueba)</p>}
 

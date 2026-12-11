@@ -3,7 +3,6 @@
  * Escena real: gimnasio con luz fluorescente, móvil en la mano entre serie y serie,
  * usuarios de 50-60 años sin costumbre de apps. Tema claro, letra grande, contraste AA/AAA.
  */
-@import '@fontsource-variable/atkinson-hyperlegible-next';
 
 :root {
   /* Paleta */
@@ -58,6 +57,8 @@ html {
   -webkit-text-size-adjust: 100%;
   overscroll-behavior: none;
   background: var(--chalk);
+  /* Lo enfocado o desplazado a la vista nunca queda debajo de la barra inferior fija. */
+  scroll-padding-bottom: calc(var(--tap-xl) + 48px + var(--safe-bottom));
 }
 
 body {

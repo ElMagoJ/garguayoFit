@@ -1,10 +1,12 @@
 import { profiles } from '../content'
+import { InstallCard } from '../pwa/InstallCard'
 
 const tints = ['#1F45D6', '#13723A', '#8A3FFC']
 
 export function ProfilePicker({ onPick }: { onPick: (id: string) => void }) {
   return (
     <main className="screen picker">
+      <InstallCard />
       <div className="picker__head">
         <h1 className="picker__title">¿Quién va a entrenar?</h1>
         <p className="picker__lead">Toca tu nombre. Solo se pregunta esta vez.</p>

@@ -5,10 +5,15 @@
 import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { chromium, devices, type Page } from 'playwright'
-import { createServer } from 'vite'
+import { build, preview } from 'vite'
 
-const server = await createServer({ server: { port: 5199, strictPort: true }, logLevel: 'error' })
-await server.listen()
+// Se usa el build de producción (con service worker) para probar lo mismo que se publica.
+const buildAs = (version: string) => {
+  process.env.APP_VERSION = version
+  return build({ logLevel: 'error' })
+}
+await buildAs('0.1.0-capturas')
+const server = await preview({ preview: { port: 5199, strictPort: true }, logLevel: 'error' })
 const url = 'http://localhost:5199/'
 
 const viewports = [
@@ -61,7 +66,9 @@ try {
     }
 
     await page.getByRole('button', { name: 'Ajustes' }).click()
-    await shot('06-ajustes', true)
+    await shot('06-ajustes')
+    await page.evaluate(`document.querySelector('.overlay').scrollTo(0, 1e5)`)
+    await shot('06b-ajustes-abajo')
     await page.getByRole('button', { name: 'Volver' }).click()
 
     // Completar todo y terminar.
@@ -109,12 +116,78 @@ try {
     await page.getByText('Hoy sube a').scrollIntoViewIfNeeded()
     await shot('10-sube-peso')
 
+    // Instalación: simular que Chrome ofrece instalar (el evento real no salta en modo automatizado).
+    await page.getByRole('button', { name: 'Ajustes' }).click()
+    // Como texto: tsx añade ayudantes (__name) a las funciones que no existen en la página.
+    await page.evaluate(`(() => {
+      const e = new Event('beforeinstallprompt')
+      e.prompt = () => Promise.resolve()
+      e.userChoice = Promise.resolve({ outcome: 'dismissed' })
+      window.dispatchEvent(e)
+    })()`)
+    await page.getByRole('dialog').getByRole('button', { name: 'Instalar app' }).waitFor()
+    await page.getByRole('dialog').getByRole('button', { name: 'Instalar app' }).scrollIntoViewIfNeeded()
+    await shot('11-ajustes-instalar')
+    await page.evaluate(`document.querySelector('.overlay').scrollTo(0, 1e5)`)
+    await shot('11b-ajustes-copia')
+
     if (errors.length) console.error('Errores en consola:\n' + errors.join('\n'))
     await ctx.close()
+
+    // Navegador que no es Chrome (p. ej. el de Xiaomi).
+    const other = await browser.newContext({
+      ...devices['Pixel 7'],
+      viewport: { width: vp.width, height: vp.height },
+      deviceScaleFactor: 2,
+      userAgent:
+        'Mozilla/5.0 (Linux; U; Android 14; es-es; 23090RA98G Build/UP1A) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/112.0.5615.136 Mobile Safari/537.36 XiaoMi/MiuiBrowser/18.4.30',
+    })
+    await other.addInitScript(`Object.defineProperty(navigator, 'userAgentData', { get: () => undefined })`)
+    const p2 = await other.newPage()
+    await p2.goto(url)
+    await p2.getByText('Ábrela en Chrome').waitFor()
+    await p2.waitForTimeout(400)
+    await p2.screenshot({ path: resolve(dir, '12-no-es-chrome.png') })
+    console.log(`  ${vp.name}/12-no-es-chrome.png`)
+    await other.close()
   }
+
+  // Actualización: abrir la app, publicar otra versión y comprobar el aviso.
+  const dir = resolve('docs/screenshots', '412')
+  const ctx = await browser.newContext({ ...devices['Pixel 7'], viewport: { width: 412, height: 915 }, deviceScaleFactor: 2 })
+  const page = await ctx.newPage()
+  await page.goto(url)
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await page.reload()
+  await page.getByText('¿Quién va a entrenar?').waitFor()
+  await buildAs('0.1.1-capturas')
+  await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.update())
+  await page.getByText('Hay una versión nueva').waitFor({ timeout: 20_000 })
+  await page.waitForTimeout(400)
+  await page.screenshot({ path: resolve(dir, '13-version-nueva.png') })
+  console.log('  412/13-version-nueva.png')
+  await page.getByRole('button', { name: 'Actualizar' }).click()
+  await page.getByText('¿Quién va a entrenar?').waitFor()
+  await page.getByRole('button', { name: /Mamá/ }).click()
+  await page.getByRole('button', { name: 'Ajustes' }).click()
+  const version = await page.getByText(/^Versión /).textContent()
+  console.log(`  Tras actualizar: ${version}`)
+  if (!version?.includes('0.1.1')) throw new Error('La actualización no se aplicó')
+
+  // Sin conexión: la app instalada sigue funcionando.
+  await ctx.setOffline(true)
+  await page.reload()
+  await page.getByText('Ejercicio 1 de').waitFor()
+  const gifOk = await page.evaluate(`(() => {
+    const imgs = [...document.images]
+    return imgs.length > 0 && imgs.every((i) => i.complete && i.naturalWidth > 0)
+  })()`)
+  console.log(`  Sin conexión: app y foto cargan = ${gifOk}`)
+  await page.screenshot({ path: resolve(dir, '14-sin-conexion.png') })
+  await ctx.close()
 } finally {
   await browser.close()
-  await server.close()
+  await new Promise<void>((r) => server.httpServer.close(() => r()))
 }
 
 async function subirPeso(page: Page, n: number) {
