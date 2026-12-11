@@ -1,0 +1,111 @@
+import { History, Play, Sparkles, TrendingUp } from 'lucide-react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useEffect, useState } from 'react'
+import { mediaUrl } from '../content'
+import { planFor, updateSet } from '../db/repo'
+import type { SessionRow, SetRow } from '../db/schema'
+import type { Exercise, RoutineExercise } from '../logic/contentSchema'
+import { fmtKg } from '../logic/format'
+import { SetBlock } from './SetBlock'
+
+interface Props {
+  session: SessionRow
+  exercise: Exercise
+  routineEx: RoutineExercise
+  sets: SetRow[]
+  onShowMedia: () => void
+  onShowHistory: () => void
+}
+
+export function ExerciseCard({ session, exercise, routineEx, sets, onShowMedia, onShowHistory }: Props) {
+  const firstPending = sets.findIndex((s) => !s.done)
+  const [open, setOpen] = useState(firstPending)
+  const plan = useLiveQuery(() => planFor(session, exercise.id), [session.id, exercise.id])
+  const photo = mediaUrl(exercise.photo)
+
+  // Al marcar una serie, se abre sola la siguiente pendiente.
+  const doneCount = sets.filter((s) => s.done).length
+  useEffect(() => {
+    setOpen(sets.findIndex((s) => !s.done))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [doneCount])
+
+  const facts = [
+    exercise.accessory && { k: 'Accesorio', v: exercise.accessory },
+    exercise.pulleyHeight && { k: 'Altura de la polea', v: exercise.pulleyHeight },
+  ].filter(Boolean) as { k: string; v: string }[]
+
+  return (
+    <article className="excard card">
+      <div className="excard__photo">
+        {photo ? <img src={photo} alt={`Máquina: ${exercise.name}`} /> : <div className="excard__nophoto">Sin foto todavía</div>}
+      </div>
+
+      <div className="excard__body">
+        <h2 className="excard__name">{exercise.name}</h2>
+
+        {facts.length > 0 && (
+          <dl className="excard__facts">
+            {facts.map((f) => (
+              <div key={f.k} className="fact">
+                <dt>{f.k}</dt>
+                <dd>{f.v}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+
+        <button type="button" className="btn btn--quiet btn--block" onClick={onShowMedia}>
+          <Play size={28} strokeWidth={2.5} aria-hidden />
+          Ver cómo se hace
+        </button>
+
+        {plan?.increaseTo != null && (
+          <div className="notice notice--up" role="status">
+            <TrendingUp size={30} strokeWidth={2.5} aria-hidden />
+            <p>
+              <strong className="notice__big">Hoy sube a {fmtKg(plan.increaseTo)} kg</strong>
+              La última vez lo hiciste todo. Empieza otra vez con {routineEx.reps[0]} veces.
+            </p>
+          </div>
+        )}
+        {plan?.firstTime && exercise.weightIncrement > 0 && (
+          <div className="notice notice--info" role="status">
+            <Sparkles size={28} strokeWidth={2.5} aria-hidden />
+            <p>Primera vez. Pon con + y − un peso que puedas mover {routineEx.reps[1]} veces con buena forma.</p>
+          </div>
+        )}
+
+        <div className="excard__sets">
+          {sets.map((s, i) => (
+            <SetBlock
+              key={s.id}
+              set={s}
+              total={sets.length}
+              expanded={i === open}
+              weightStep={exercise.weightIncrement}
+              repRange={routineEx.reps}
+              onExpand={() => setOpen(i)}
+              onChange={(patch) => updateSet(s.id!, patch)}
+              onDone={() => {
+                navigator.vibrate?.(30)
+                // Lo que se cambia en una serie se copia a las siguientes que aún no se han tocado.
+                for (const later of sets.slice(i + 1)) if (!later.done) updateSet(later.id!, { weight: s.weight })
+                updateSet(s.id!, { done: true })
+              }}
+              onUndo={() => {
+                updateSet(s.id!, { done: false })
+                setOpen(i)
+              }}
+            />
+          ))}
+        </div>
+
+        <button type="button" className="link-btn excard__history" onClick={onShowHistory}>
+          <History size={24} aria-hidden />
+          Ver lo que hice otros días
+        </button>
+      </div>
+    </article>
+  )
+}

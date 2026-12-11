@@ -1,8 +1,117 @@
+import { useCallback, useEffect, useState } from 'react'
+import { getExercise, getProfile, getRoutine } from './content'
+import { createSession, getSetting, getToday, setSetting, switchDay, type TodayState } from './db/repo'
+import { useOverlay } from './components/useOverlay'
+import { nextDayId } from './logic/schedule'
+import { DoneScreen } from './screens/DoneScreen'
+import { HistoryScreen } from './screens/HistoryScreen'
+import { MediaViewer } from './screens/MediaViewer'
+import { ProfilePicker } from './screens/ProfilePicker'
+import { SettingsScreen } from './screens/SettingsScreen'
+import { Workout } from './screens/Workout'
+import './styles/screens.css'
+
+type Overlay = { kind: 'media'; exerciseId: string } | { kind: 'history'; exerciseId: string } | { kind: 'settings' }
+
 export default function App() {
+  const [profileId, setProfileId] = useState<string | null | undefined>(undefined)
+  const [today, setToday] = useState<TodayState | null>(null)
+  const { overlay, open, close } = useOverlay<Overlay>()
+
+  const profile = getProfile(profileId)
+  const routine = profile ? getRoutine(profile.routine) : undefined
+
+  useEffect(() => {
+    getSetting<string>('profileId').then((id) => setProfileId(getProfile(id) ? id! : null))
+    // Pide al navegador que no borre los datos si el móvil va justo de espacio.
+    navigator.storage?.persist?.()
+  }, [])
+
+  const load = useCallback(async () => {
+    if (!profile || !routine) return
+    setToday(await getToday(profile, routine))
+  }, [profile, routine])
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  // Si la app se queda abierta de un día para otro, al volver se recalcula.
+  useEffect(() => {
+    const onVisible = () => document.visibilityState === 'visible' && load()
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [load])
+
+  if (profileId === undefined) return <div className="screen" aria-busy="true" />
+
+  if (!profile || !routine) {
+    return (
+      <ProfilePicker
+        onPick={async (id) => {
+          await setSetting('profileId', id)
+          setToday(null)
+          setProfileId(id)
+        }}
+      />
+    )
+  }
+
+  if (!today) return <div className="screen" aria-busy="true" />
+
+  const settings = (
+    <SettingsScreen
+      profile={profile}
+      routine={routine}
+      session={today.session}
+      onClose={close}
+      onChangeProfile={async () => {
+        close()
+        await setSetting('profileId', null)
+        setToday(null)
+        setProfileId(null)
+      }}
+      onChangeDay={async (dayId) => {
+        const s = today.kind === 'active' ? await switchDay(today.session, profile, routine, dayId) : await createSession(profile, routine, dayId)
+        setToday({ kind: 'active', session: s })
+        close()
+      }}
+    />
+  )
+
+  const media = overlay?.kind === 'media' ? getExercise(overlay.exerciseId) : undefined
+  const historyEx = overlay?.kind === 'history' ? getExercise(overlay.exerciseId) : undefined
+
   return (
-    <main className="screen screen--center">
-      <h1 style={{ fontSize: 'var(--fs-hero)' }}>Apunta</h1>
-      <p style={{ color: 'var(--ink-2)' }}>Tu rutina del gimnasio, paso a paso.</p>
-    </main>
+    <>
+      <div inert={overlay ? true : undefined}>
+        {today.kind === 'active' ? (
+          <Workout
+            key={today.session.id}
+            profile={profile}
+            routine={routine}
+            session={today.session}
+            onShowMedia={(exerciseId) => open({ kind: 'media', exerciseId })}
+            onShowHistory={(exerciseId) => open({ kind: 'history', exerciseId })}
+            onSettings={() => open({ kind: 'settings' })}
+            onFinished={load}
+          />
+        ) : (
+          <DoneScreen
+            profile={profile}
+            routine={routine}
+            session={today.session}
+            onSettings={() => open({ kind: 'settings' })}
+            onAnother={async () => {
+              const s = await createSession(profile, routine, nextDayId(routine, today.session.dayId))
+              setToday({ kind: 'active', session: s })
+            }}
+          />
+        )}
+      </div>
+      {overlay?.kind === 'settings' && settings}
+      {media && <MediaViewer exercise={media} onClose={close} />}
+      {historyEx && <HistoryScreen profileId={profile.id} exercise={historyEx} onClose={close} />}
+    </>
   )
 }

@@ -43,3 +43,14 @@ Registro de decisiones tomadas en modo autónomo. Cada una: qué y por qué.
 - **Peso de partida:** sin historial no hay peso. No me invento ninguno: arranca en `startWeight` si lo pones en la rutina, o en 0, con un aviso "Primera vez: elige el peso con + y −".
 - **Validación de contenido** (`npm run check-content`) antes de cada build: ids, ejercicios que faltan, rangos de veces, ficheros de medios.
 - **Claves del JSON en inglés** (`name`, `accessory`, `pulleyHeight`…), valores en español. Es lo habitual en código y lo explica el README.
+
+## Pantalla de hoy
+- **Una serie abierta cada vez.** La serie en curso se ve grande (peso, veces, tic); las hechas se pliegan en verde con su resumen y un botón para desmarcar; las pendientes son una fila que se abre al tocarla. Al marcar una, se abre sola la siguiente.
+- **Mantener pulsado + o − repite** (tras 0,45 s, cada 0,11 s), para no dar 16 toques de 0 a 40 kg. El valor cambia al apoyar el dedo. Vibración corta al pulsar (si el móvil lo permite).
+- **Si cambias el peso en una serie, las siguientes sin marcar se ponen con ese peso** al marcarla. Es lo que haría cualquiera a mano.
+- **Ejercicios sin peso** (`weightIncrement: 0`): solo se muestran las veces.
+- **Lenguaje:** "veces" en lugar de repeticiones; "serie" se queda porque es la palabra que oirán en la sala.
+- **"Atrás" de Android** cierra vídeo, historial y ajustes en vez de salir de la app (`history.pushState`).
+- **Terminar con series sin marcar** pide confirmación en una hoja inferior (`<dialog>`), no un `confirm()` del navegador.
+- **Datos de prueba visibles:** etiqueta "Rutina de ejemplo (datos de prueba)", nombres con "[Ejemplo]" y foto que dice "Foto de ejemplo".
+- **Capturas automáticas:** `npm run shots` recorre la app con el Chrome instalado a 360×800 y 412×915 y guarda las imágenes en `docs/screenshots/`.
