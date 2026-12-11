@@ -27,14 +27,17 @@ export default function App() {
     navigator.storage?.persist?.()
   }, [])
 
-  const load = useCallback(async () => {
-    if (!profile || !routine) return
-    setToday(await getToday(profile, routine))
+  const load = useCallback(() => {
+    if (profile && routine) getToday(profile, routine).then(setToday)
   }, [profile, routine])
 
   useEffect(() => {
-    load()
-  }, [load])
+    let alive = true
+    if (profile && routine) getToday(profile, routine).then((t) => alive && setToday(t))
+    return () => {
+      alive = false
+    }
+  }, [profile, routine])
 
   // Si la app se queda abierta de un día para otro, al volver se recalcula.
   useEffect(() => {
@@ -88,7 +91,6 @@ export default function App() {
         {today.kind === 'active' ? (
           <Workout
             key={today.session.id}
-            profile={profile}
             routine={routine}
             session={today.session}
             onShowMedia={(exerciseId) => open({ kind: 'media', exerciseId })}

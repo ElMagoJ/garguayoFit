@@ -1,5 +1,5 @@
 import { Minus, Plus } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 
 interface Props {
   label: string
@@ -12,62 +12,74 @@ interface Props {
   onChange: (next: number) => void
 }
 
+/** Botón que actúa al apoyar el dedo y repite si se mantiene pulsado. */
+function RepeatButton({ label, disabled, onStep, children }: { label: string; disabled: boolean; onStep: () => void; children: ReactNode }) {
+  const timers = useRef<{ t?: number; i?: number }>({})
+  const stop = () => {
+    window.clearTimeout(timers.current.t)
+    window.clearInterval(timers.current.i)
+  }
+  useEffect(() => () => stop(), [])
+
+  return (
+    <button
+      type="button"
+      className="stepper__btn"
+      aria-label={label}
+      disabled={disabled}
+      onPointerDown={(e) => {
+        if (e.button !== 0) return
+        onStep()
+        stop()
+        timers.current.t = window.setTimeout(() => {
+          timers.current.i = window.setInterval(onStep, 110)
+        }, 450)
+      }}
+      onPointerUp={stop}
+      onPointerLeave={stop}
+      onPointerCancel={stop}
+      onContextMenu={(e) => e.preventDefault()}
+      // Teclado / lector de pantalla (click sin puntero).
+      onClick={(e) => e.detail === 0 && onStep()}
+    >
+      {children}
+    </button>
+  )
+}
+
 /**
  * Botones +/− enormes. Mantener pulsado repite (para subir de 0 a 40 kg sin 16 toques).
  * El valor cambia al apoyar el dedo, no al levantarlo, para que se sienta inmediato.
  */
 export function Stepper({ label, value, display, unit, step, min = 0, max = 999, onChange }: Props) {
-  const valueRef = useRef(value)
-  valueRef.current = value
-  const timers = useRef<{ t?: number; i?: number }>({})
+  // El valor más reciente, para que la repetición no trabaje con uno viejo.
+  const latest = useRef(value)
+  useLayoutEffect(() => {
+    latest.current = value
+  }, [value])
 
-  const stop = () => {
-    window.clearTimeout(timers.current.t)
-    window.clearInterval(timers.current.i)
-  }
-  useEffect(() => stop, [])
-
-  const apply = (dir: 1 | -1) => {
-    const next = Math.round((valueRef.current + dir * step) * 100) / 100
+  const apply = (dir: 1 | -1) => () => {
+    const next = Math.round((latest.current + dir * step) * 100) / 100
     if (next < min || next > max) return
-    valueRef.current = next
+    latest.current = next
     onChange(next)
     navigator.vibrate?.(8)
   }
-
-  const press = (dir: 1 | -1) => ({
-    onPointerDown: (e: React.PointerEvent) => {
-      if (e.button !== 0) return
-      apply(dir)
-      stop()
-      timers.current.t = window.setTimeout(() => {
-        timers.current.i = window.setInterval(() => apply(dir), 110)
-      }, 450)
-    },
-    onPointerUp: stop,
-    onPointerLeave: stop,
-    onPointerCancel: stop,
-    onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
-    // Teclado / lector de pantalla (click sin puntero).
-    onClick: (e: React.MouseEvent) => {
-      if (e.detail === 0) apply(dir)
-    },
-  })
 
   return (
     <div className="stepper" role="group" aria-label={label}>
       <span className="stepper__label">{label}</span>
       <div className="stepper__row">
-        <button type="button" className="stepper__btn" aria-label={`Bajar ${label.toLowerCase()}`} disabled={value - step < min} {...press(-1)}>
+        <RepeatButton label={`Bajar ${label.toLowerCase()}`} disabled={value - step < min} onStep={apply(-1)}>
           <Minus size={34} strokeWidth={3} />
-        </button>
+        </RepeatButton>
         <output className="stepper__value" aria-live="polite">
           <span className="stepper__num">{display}</span>
           {unit && <span className="stepper__unit">{unit}</span>}
         </output>
-        <button type="button" className="stepper__btn" aria-label={`Subir ${label.toLowerCase()}`} disabled={value + step > max} {...press(1)}>
+        <RepeatButton label={`Subir ${label.toLowerCase()}`} disabled={value + step > max} onStep={apply(1)}>
           <Plus size={34} strokeWidth={3} />
-        </button>
+        </RepeatButton>
       </div>
     </div>
   )

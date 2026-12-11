@@ -54,3 +54,11 @@ Registro de decisiones tomadas en modo autónomo. Cada una: qué y por qué.
 - **Terminar con series sin marcar** pide confirmación en una hoja inferior (`<dialog>`), no un `confirm()` del navegador.
 - **Datos de prueba visibles:** etiqueta "Rutina de ejemplo (datos de prueba)", nombres con "[Ejemplo]" y foto que dice "Foto de ejemplo".
 - **Capturas automáticas:** `npm run shots` recorre la app con el Chrome instalado a 360×800 y 412×915 y guarda las imágenes en `docs/screenshots/`.
+
+## Progresión (doble progresión)
+- Función pura `planSets` en `src/logic/progression.ts`, con 12 tests.
+- **Sube el peso** solo si la última vez se marcaron **todas** las series previstas, **con el mismo peso** y llegando (o pasando) **al máximo de veces** del rango. Entonces: peso + incremento de esa máquina y vuelta al mínimo de veces. Aviso en mostaza "Hoy sube a X kg", justo debajo del nombre.
+- **Si no**, se repite lo de la última vez serie a serie (la serie que falte copia la última hecha).
+- Si en la última sesión bajaron el peso en alguna serie, no se sube: no llegaron al tope con ese peso.
+- La "última vez" es la sesión más reciente con alguna serie marcada de ese ejercicio, sea del día que sea (un ejercicio puede estar en varios días).
+- Las series que crea la app ya nacen con el peso nuevo; si la subida es demasiado, se baja con − y la próxima vez se parte de lo marcado.

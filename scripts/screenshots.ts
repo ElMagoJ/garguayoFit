@@ -67,6 +67,9 @@ try {
     // Completar todo y terminar.
     for (;;) {
       while (await page.getByRole('button', { name: 'Hecha' }).count()) {
+        // Llegar al tope del rango para provocar la subida de peso la próxima vez.
+        await page.getByRole('button', { name: 'Subir veces' }).click()
+        await page.getByRole('button', { name: 'Subir veces' }).click()
         await page.getByRole('button', { name: 'Hecha' }).click()
         await page.waitForTimeout(120)
       }
@@ -93,6 +96,15 @@ try {
     await page.reload()
     await page.getByText('Ejercicio 1 de').waitFor()
     await shot('09-otro-dia')
+
+    // Volver al día A desde Ajustes: ahí toca subir peso.
+    await page.getByRole('button', { name: 'Ajustes' }).click()
+    await page.getByRole('button', { name: 'Día A' }).click()
+    // La primera serie del ejercicio 1 se marcó con 10 veces; el ejercicio 2 llegó al tope.
+    await page.getByRole('button', { name: 'Siguiente' }).click()
+    await page.getByText('Hoy sube a').waitFor()
+    await page.getByText('Hoy sube a').scrollIntoViewIfNeeded()
+    await shot('10-sube-peso')
 
     if (errors.length) console.error('Errores en consola:\n' + errors.join('\n'))
     await ctx.close()

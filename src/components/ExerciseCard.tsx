@@ -1,6 +1,6 @@
 import { History, Play, Sparkles, TrendingUp } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { mediaUrl } from '../content'
 import { planFor, updateSet } from '../db/repo'
 import type { SessionRow, SetRow } from '../db/schema'
@@ -19,16 +19,13 @@ interface Props {
 
 export function ExerciseCard({ session, exercise, routineEx, sets, onShowMedia, onShowHistory }: Props) {
   const firstPending = sets.findIndex((s) => !s.done)
-  const [open, setOpen] = useState(firstPending)
+  const doneCount = sets.length - sets.filter((s) => !s.done).length
+  // Serie abierta a mano; en cuanto cambia lo marcado, vuelve a abrirse la primera pendiente.
+  const [manual, setManual] = useState<{ doneCount: number; index: number } | null>(null)
+  const open = manual && manual.doneCount === doneCount ? manual.index : firstPending
+  const setOpen = (index: number, atDoneCount = doneCount) => setManual({ doneCount: atDoneCount, index })
   const plan = useLiveQuery(() => planFor(session, exercise.id), [session.id, exercise.id])
   const photo = mediaUrl(exercise.photo)
-
-  // Al marcar una serie, se abre sola la siguiente pendiente.
-  const doneCount = sets.filter((s) => s.done).length
-  useEffect(() => {
-    setOpen(sets.findIndex((s) => !s.done))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [doneCount])
 
   const facts = [
     exercise.accessory && { k: 'Accesorio', v: exercise.accessory },
@@ -43,22 +40,6 @@ export function ExerciseCard({ session, exercise, routineEx, sets, onShowMedia, 
 
       <div className="excard__body">
         <h2 className="excard__name">{exercise.name}</h2>
-
-        {facts.length > 0 && (
-          <dl className="excard__facts">
-            {facts.map((f) => (
-              <div key={f.k} className="fact">
-                <dt>{f.k}</dt>
-                <dd>{f.v}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-
-        <button type="button" className="btn btn--quiet btn--block" onClick={onShowMedia}>
-          <Play size={28} strokeWidth={2.5} aria-hidden />
-          Ver cómo se hace
-        </button>
 
         {plan?.increaseTo != null && (
           <div className="notice notice--up" role="status">
@@ -75,6 +56,22 @@ export function ExerciseCard({ session, exercise, routineEx, sets, onShowMedia, 
             <p>Primera vez. Pon con + y − un peso que puedas mover {routineEx.reps[1]} veces con buena forma.</p>
           </div>
         )}
+
+        {facts.length > 0 && (
+          <dl className="excard__facts">
+            {facts.map((f) => (
+              <div key={f.k} className="fact">
+                <dt>{f.k}</dt>
+                <dd>{f.v}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+
+        <button type="button" className="btn btn--quiet btn--block" onClick={onShowMedia}>
+          <Play size={28} strokeWidth={2.5} aria-hidden />
+          Ver cómo se hace
+        </button>
 
         <div className="excard__sets">
           {sets.map((s, i) => (
@@ -95,7 +92,7 @@ export function ExerciseCard({ session, exercise, routineEx, sets, onShowMedia, 
               }}
               onUndo={() => {
                 updateSet(s.id!, { done: false })
-                setOpen(i)
+                setOpen(i, doneCount - 1)
               }}
             />
           ))}

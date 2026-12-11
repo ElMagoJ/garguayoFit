@@ -6,10 +6,9 @@ import { ConfirmSheet } from '../components/ConfirmSheet'
 import { getExercise } from '../content'
 import { db, dayOf, finishSession } from '../db/repo'
 import type { SessionRow } from '../db/schema'
-import type { Profile, Routine } from '../logic/contentSchema'
+import type { Routine } from '../logic/contentSchema'
 
 interface Props {
-  profile: Profile
   routine: Routine
   session: SessionRow
   onShowMedia: (exerciseId: string) => void
@@ -18,7 +17,7 @@ interface Props {
   onFinished: () => void
 }
 
-export function Workout({ profile, routine, session, onShowMedia, onShowHistory, onSettings, onFinished }: Props) {
+export function Workout({ routine, session, onShowMedia, onShowHistory, onSettings, onFinished }: Props) {
   const day = dayOf(routine, session.dayId)
   const sets = useLiveQuery(() => db.sets.where('sessionId').equals(session.id!).toArray(), [session.id])
   const [index, setIndex] = useState(0)

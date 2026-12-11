@@ -71,3 +71,26 @@ describe('entrenamiento de hoy', () => {
     expect(hist[0].sets[0]).toEqual({ weight: 30, reps: 10 })
   })
 })
+
+describe('progresión de extremo a extremo', () => {
+  it('si la última vez se llegó al tope en todo, hoy las series nacen con el peso subido', async () => {
+    const day = routine.days[0]
+    const re = day.exercises[0]
+    const a = await getToday(profile, routine, t0)
+    await doAll(a.session.id!, 40, re.reps[1], t0 + 1000)
+    await finishSession(a.session.id!, t0 + 2000)
+    // Pasar por el resto de días hasta volver al mismo.
+    let t = t0
+    for (let k = 1; k < routine.days.length; k++) {
+      t += DAY
+      const s = await getToday(profile, routine, t)
+      await finishSession(s.session.id!, t + 1000)
+      // Sin series hechas, la sesión se guarda terminada; no afecta a la progresión.
+    }
+    const again = await getToday(profile, routine, t + DAY)
+    expect(again.session.dayId).toBe(day.id)
+    const sets = (await db.sets.where('sessionId').equals(again.session.id!).toArray()).filter((s) => s.exerciseId === re.exercise)
+    const inc = (await import('../src/content')).getExercise(re.exercise)!.weightIncrement
+    expect(sets.every((s) => s.weight === 40 + inc && s.reps === re.reps[0])).toBe(true)
+  })
+})
