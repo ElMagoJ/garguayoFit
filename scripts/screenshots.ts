@@ -38,6 +38,9 @@ try {
     page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
     const shot = async (name: string, full = false) => {
       await page.waitForTimeout(450)
+      // Nada debe desbordar en horizontal: en móvil Chrome ensancharía la página entera.
+      const overflow = await page.evaluate(`document.documentElement.scrollWidth - innerWidth`)
+      if ((overflow as number) > 0) errors.push(`${name}: desborda ${overflow}px en horizontal`)
       await page.screenshot({ path: resolve(dir, `${name}.png`), fullPage: full })
       console.log(`  ${vp.name}/${name}.png`)
     }
@@ -72,8 +75,21 @@ try {
     await page.getByRole('button', { name: 'Volver' }).click()
 
     // Completar todo y terminar.
+    let zeroShot = false
     for (;;) {
       while (await page.getByRole('button', { name: 'Hecha' }).count()) {
+        // Primera vez con peso 0: comprobar el aviso una vez y poner peso.
+        const peso = page.getByRole('group', { name: 'Peso' }).locator('.stepper__num')
+        if ((await peso.count()) && (await peso.textContent()) === '0') {
+          if (!zeroShot) {
+            await page.getByRole('button', { name: 'Hecha' }).click()
+            await page.getByText('El peso está en 0 kg').waitFor()
+            await shot('15-aviso-peso-cero')
+            await page.getByRole('button', { name: 'Poner el peso' }).click()
+            zeroShot = true
+          }
+          await subirPeso(page, 4)
+        }
         // Llegar al tope del rango para provocar la subida de peso la próxima vez.
         await page.getByRole('button', { name: 'Subir veces' }).click()
         await page.getByRole('button', { name: 'Subir veces' }).click()
@@ -85,6 +101,10 @@ try {
       else break
     }
     await shot('07-ultimo-ejercicio')
+    // Si Android cierra la app entre series, al volver sigue en el ejercicio pendiente.
+    await page.reload()
+    await page.getByText('Ejercicio 2 de 2').waitFor()
+    console.log('  ✓ al recargar sigue en el ejercicio 2')
     await page.getByRole('button', { name: 'Terminar' }).click()
     await shot('08-hecho')
 
@@ -115,6 +135,25 @@ try {
     await page.getByText('Hoy sube a').waitFor()
     await page.getByText('Hoy sube a').scrollIntoViewIfNeeded()
     await shot('10-sube-peso')
+
+    // Mantener pulsado − hasta el mínimo no debe dejar la repetición enganchada.
+    const bajar = page.getByRole('button', { name: 'Bajar veces' })
+    await bajar.scrollIntoViewIfNeeded()
+    const box = (await bajar.boundingBox())!
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await page.mouse.down()
+    await page.waitForTimeout(2500)
+    await page.mouse.up()
+    const veces = page.getByRole('group', { name: 'Veces' }).locator('.stepper__num')
+    if ((await veces.textContent()) !== '1') throw new Error('Mantener pulsado no llegó a 1')
+    await page.getByRole('button', { name: 'Subir veces' }).click()
+    await page.waitForTimeout(400)
+    if ((await veces.textContent()) !== '2') throw new Error(`Repetición enganchada: veces = ${await veces.textContent()}`)
+    console.log('  ✓ mantener pulsado se para en el límite')
+
+    // Caso extremo de ancho: un peso de tres cifras con decimal.
+    for (let k = 0; k < 36; k++) await page.getByRole('button', { name: 'Subir peso' }).click()
+    await shot('10b-peso-grande')
 
     // Instalación: simular que Chrome ofrece instalar (el evento real no salta en modo automatizado).
     await page.getByRole('button', { name: 'Ajustes' }).click()

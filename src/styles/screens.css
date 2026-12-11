@@ -382,7 +382,7 @@
   flex-direction: column;
   align-items: stretch;
   gap: 14px;
-  padding: 16px 14px 14px;
+  padding: 16px 10px 12px;
   background: var(--paper);
   box-shadow: inset 0 0 0 3px var(--cobalt);
 }
@@ -419,9 +419,9 @@
 
 .stepper__row {
   display: grid;
-  grid-template-columns: var(--tap-xl) 1fr var(--tap-xl);
+  grid-template-columns: 68px minmax(0, 1fr) 68px;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   padding: 6px;
   border-radius: var(--r-btn);
   background: var(--well);
@@ -458,17 +458,14 @@
 }
 
 .stepper__num {
-  font-size: var(--fs-number);
+  /* En móviles de 360 px baja un poco para que quepa "102,5". */
+  font-size: min(var(--fs-number), 10.5vw);
+  white-space: nowrap;
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.02em;
 }
 
-.stepper__unit {
-  font-size: var(--fs-lead);
-  font-weight: 700;
-  color: var(--ink-2);
-}
 
 /* ---------- Superposiciones ---------- */
 
@@ -581,7 +578,11 @@
 
 .sheet {
   width: 100%;
-  max-width: 560px;
+  /* Quitar los límites por defecto de <dialog> (dejan la hoja cortada abajo). */
+  max-width: min(560px, 100%);
+  max-height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   margin: auto auto 0;
   padding: 0;
   border: 0;

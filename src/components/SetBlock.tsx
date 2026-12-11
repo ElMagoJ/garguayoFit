@@ -62,7 +62,7 @@ export function SetBlock({ set, total, expanded, weightStep, repRange, onExpand,
         Serie {n} <span className="set__of">de {total}</span>
       </h3>
       {hasWeight && (
-        <Stepper label="Peso" value={set.weight} display={fmtKg(set.weight)} unit="kg" step={weightStep} max={500} onChange={(weight) => onChange({ weight })} />
+        <Stepper label="Peso" unit="kg" value={set.weight} display={fmtKg(set.weight)} step={weightStep} max={500} onChange={(weight) => onChange({ weight })} />
       )}
       <Stepper label="Veces" value={set.reps} display={String(set.reps)} step={1} min={1} max={100} onChange={(reps) => onChange({ reps })} />
       <p className="set__hint">

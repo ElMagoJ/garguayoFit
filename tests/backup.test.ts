@@ -1,9 +1,11 @@
 import 'fake-indexeddb/auto'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { BackupError, exportBackup, parseBackup, restoreBackup } from '../src/db/backup'
 import { db, finishSession, getToday, updateSet, useDb } from '../src/db/repo'
 import { DB_VERSION, openDb } from '../src/db/schema'
 import { getProfile, getRoutine } from '../src/content'
+
+vi.mock('../src/content', () => import('./fixtures/content'))
 
 const profile = getProfile('madre')!
 const routine = getRoutine(profile.routine)!

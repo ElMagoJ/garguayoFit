@@ -17,6 +17,15 @@ import { UpdateBanner } from './pwa/UpdateBanner'
 type Overlay = { kind: 'media'; exerciseId: string } | { kind: 'history'; exerciseId: string } | { kind: 'settings' }
 
 export default function App() {
+  return (
+    <>
+      <UpdateBanner />
+      <AppContent />
+    </>
+  )
+}
+
+function AppContent() {
   const [profileId, setProfileId] = useState<string | null | undefined>(undefined)
   const [today, setToday] = useState<TodayState | null>(null)
   const { overlay, open, close } = useOverlay<Overlay>()
@@ -54,7 +63,6 @@ export default function App() {
   if (!profile || !routine) {
     return (
       <>
-        <UpdateBanner />
         <ProfilePicker
         onPick={async (id) => {
           await setSetting('profileId', id)
@@ -106,7 +114,6 @@ export default function App() {
 
   return (
     <>
-      <UpdateBanner />
       <div inert={overlay ? true : undefined}>
         {today.kind === 'active' ? (
           <Workout

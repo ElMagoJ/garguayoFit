@@ -1,8 +1,10 @@
 import 'fake-indexeddb/auto'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { openDb } from '../src/db/schema'
 import { db, getHistory, getToday, finishSession, updateSet, useDb } from '../src/db/repo'
-import { getProfile, getRoutine } from '../src/content'
+import { getExercise, getProfile, getRoutine } from '../src/content'
+
+vi.mock('../src/content', () => import('./fixtures/content'))
 
 const profile = getProfile('madre')!
 const routine = getRoutine(profile.routine)!
@@ -90,7 +92,7 @@ describe('progresión de extremo a extremo', () => {
     const again = await getToday(profile, routine, t + DAY)
     expect(again.session.dayId).toBe(day.id)
     const sets = (await db.sets.where('sessionId').equals(again.session.id!).toArray()).filter((s) => s.exerciseId === re.exercise)
-    const inc = (await import('../src/content')).getExercise(re.exercise)!.weightIncrement
+    const inc = getExercise(re.exercise)!.weightIncrement
     expect(sets.every((s) => s.weight === 40 + inc && s.reps === re.reps[0])).toBe(true)
   })
 })

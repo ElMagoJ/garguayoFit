@@ -96,3 +96,12 @@ Fuentes revisadas el 11/12/2026, leyendo sus páginas y ficheros de licencia:
 - **Versión visible en Ajustes:** `versión del package.json + commit corto`, para saber qué tiene cada móvil.
 - **Node 24 en CI** (LTS). En local se ha probado con Node 26.
 - No hace falta `404.html`: la app no usa rutas.
+
+## Ajustes tras la revisión final
+- **Al reabrir, la app vuelve al primer ejercicio con algo pendiente** (MIUI/HyperOS cierra las apps en segundo plano y no queremos que vuelvan al ejercicio 1).
+- **Marcar una serie con 0 kg en una máquina con peso pide confirmación.** Es el despiste más probable la primera vez, y si se guarda estropea la progresión ("Hoy sube a 2,5 kg" en una máquina en la que mueven 30). El botón destacado es **Poner el peso**; tocar fuera o "atrás" también cierra sin marcar.
+- **"kg" va en la etiqueta ("Peso en kg")** y no junto al número, para que "102,5" quepa entre los botones +/− a 360 px. Además, el número baja un poco de tamaño en pantallas estrechas.
+- **Mantener pulsado se detiene al llegar al límite** aunque el botón desactivado no reciba el `pointerup`. En Chrome de escritorio ese fallo no se reproduce; es una defensa para el táctil real.
+- **Los tests de datos usan un contenido fijo** (`tests/fixtures/content.ts`), no tu `content/`. Así, al quitar los ejemplos o dejar una rutina de un día, los tests no bloquean el despliegue. Comprobado: con una rutina de un solo día y ejercicios sin peso, los 45 tests pasan. Solo `tests/content.test.ts` valida tu contenido real.
+- **Rama `main`**: el workflow publica desde `main` (git la había creado como `master`).
+- El aviso de versión nueva se monta una sola vez (antes había dos registros del service worker).

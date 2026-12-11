@@ -20,6 +20,10 @@ function RepeatButton({ label, disabled, onStep, children }: { label: string; di
     window.clearInterval(timers.current.i)
   }
   useEffect(() => () => stop(), [])
+  // Un botón desactivado puede no recibir pointerup: si se llega al límite, se para aquí.
+  useEffect(() => {
+    if (disabled) stop()
+  }, [disabled])
 
   return (
     <button
@@ -68,14 +72,14 @@ export function Stepper({ label, value, display, unit, step, min = 0, max = 999,
 
   return (
     <div className="stepper" role="group" aria-label={label}>
-      <span className="stepper__label">{label}</span>
+      {/* La unidad va en la etiqueta: junto al número no cabe "102,5 kg" en un móvil de 360 px. */}
+      <span className="stepper__label">{unit ? `${label} en ${unit}` : label}</span>
       <div className="stepper__row">
         <RepeatButton label={`Bajar ${label.toLowerCase()}`} disabled={value - step < min} onStep={apply(-1)}>
           <Minus size={34} strokeWidth={3} />
         </RepeatButton>
-        <output className="stepper__value" aria-live="polite">
+        <output className="stepper__value" aria-live="polite" aria-label={unit ? `${display} ${unit}` : display}>
           <span className="stepper__num">{display}</span>
-          {unit && <span className="stepper__unit">{unit}</span>}
         </output>
         <RepeatButton label={`Subir ${label.toLowerCase()}`} disabled={value + step > max} onStep={apply(1)}>
           <Plus size={34} strokeWidth={3} />

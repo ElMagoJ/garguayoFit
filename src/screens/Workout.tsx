@@ -21,7 +21,9 @@ interface Props {
 export function Workout({ routine, session, onShowMedia, onShowHistory, onSettings, onFinished }: Props) {
   const day = dayOf(routine, session.dayId)
   const sets = useLiveQuery(() => db.sets.where('sessionId').equals(session.id!).toArray(), [session.id])
-  const [index, setIndex] = useState(0)
+  // null = aún no ha elegido: se abre en el primer ejercicio con algo pendiente
+  // (si Android cerró la app entre series, al volver sigue donde iba).
+  const [index, setIndex] = useState<number | null>(null)
   const [dir, setDir] = useState<'fwd' | 'back'>('fwd')
   const [confirm, setConfirm] = useState(false)
   const top = useRef<HTMLDivElement>(null)
@@ -31,7 +33,8 @@ export function Workout({ routine, session, onShowMedia, onShowHistory, onSettin
   const items = day.exercises
     .map((re) => ({ re, ex: getExercise(re.exercise), sets: sets.filter((s) => s.exerciseId === re.exercise).sort((a, b) => a.setIndex - b.setIndex) }))
     .filter((x) => x.ex)
-  const i = Math.min(index, items.length - 1)
+  const firstPending = items.findIndex((it) => it.sets.some((s) => !s.done))
+  const i = Math.min(index ?? (firstPending === -1 ? items.length - 1 : firstPending), items.length - 1)
   const cur = items[i]
   const isLast = i === items.length - 1
   const curDone = cur.sets.every((s) => s.done)
