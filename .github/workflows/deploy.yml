@@ -1,0 +1,64 @@
+# Publica la app en GitHub Pages en cada push a main (o a mano desde la pestaña Actions).
+# Requisito único: Settings → Pages → Source: "GitHub Actions".
+name: Publicar en GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Tests
+        run: npm test
+
+      - name: Calcular ruta base y versión
+        id: meta
+        run: |
+          REPO="${{ github.event.repository.name }}"
+          # usuario.github.io (o dominio propio) se sirve en la raíz; el resto en /<repo>/
+          if [[ "$REPO" == *.github.io ]]; then echo "base=/" >> "$GITHUB_OUTPUT"; else echo "base=/$REPO/" >> "$GITHUB_OUTPUT"; fi
+          echo "version=$(node -p "require('./package.json').version")+${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        run: npm run build
+        env:
+          BASE_PATH: ${{ steps.meta.outputs.base }}
+          APP_VERSION: ${{ steps.meta.outputs.version }}
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

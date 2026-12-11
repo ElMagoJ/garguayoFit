@@ -89,3 +89,10 @@ Fuentes revisadas el 11/12/2026, leyendo sus páginas y ficheros de licencia:
 - **Navegador que no es Chrome** (p. ej. Mi Browser de Xiaomi, que es el que abre los enlaces por defecto en MIUI/HyperOS): tarjeta "Ábrela en Chrome" con un botón que usa un enlace `intent://…;package=com.android.chrome` para abrir la misma página directamente en Chrome, y otro para copiar el enlace. Detección por User-Agent Client Hints (marca "Google Chrome") y, si no hay, por User-Agent. Aquí sí hace falta saber el navegador; la regla de no "olfatear" el UA es para detectar pantallas táctiles.
 - **Sin conexión:** fotos, GIF, fuentes y código van en el precache (límite subido a 30 MB por archivo para que Workbox no omita GIF grandes sin avisar). Los **vídeos** no van en el precache porque Workbox no responde a peticiones `Range` desde él y Chrome las usa para vídeo; la app los descarga al arrancar a la caché `apunta-videos`, que se sirve con soporte de `Range`. Probado: con la red cortada la app abre y carga las imágenes.
 - `scroll-padding-bottom` en `html` para que lo enfocado nunca quede debajo de la barra inferior fija.
+
+## Despliegue
+- **GitHub Actions → GitHub Pages** (`.github/workflows/deploy.yml`): en cada push a `main` pasa lint y tests, compila y publica `dist/`.
+- **Ruta base automática:** `/<nombre-del-repo>/`, o `/` si el repo es `usuario.github.io`. Manifest (`start_url`, `scope`) y service worker la siguen. Probado sirviendo el build bajo `/apunta/`: el service worker queda con ese ámbito y la app abre sin conexión.
+- **Versión visible en Ajustes:** `versión del package.json + commit corto`, para saber qué tiene cada móvil.
+- **Node 24 en CI** (LTS). En local se ha probado con Node 26.
+- No hace falta `404.html`: la app no usa rutas.
