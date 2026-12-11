@@ -94,3 +94,30 @@ describe('progresión de extremo a extremo', () => {
     expect(sets.every((s) => s.weight === 40 + inc && s.reps === re.reps[0])).toBe(true)
   })
 })
+
+describe('historial', () => {
+  it('ordena del más reciente al más antiguo e ignora series sin marcar', async () => {
+    const exId = routine.days[0].exercises[0].exercise
+    const s1 = await getToday(profile, routine, t0)
+    await doAll(s1.session.id!, 20, 10, t0 + 1000)
+    await finishSession(s1.session.id!, t0 + 2000)
+    // Volver al día A en otra fecha y marcar solo una serie.
+    const { createSession } = await import('../src/db/repo')
+    const s2 = await createSession(profile, routine, routine.days[0].id, t0 + 3 * DAY)
+    const first = (await db.sets.where('sessionId').equals(s2.id!).toArray()).find((r) => r.exerciseId === exId)!
+    await updateSet(first.id!, { weight: 25, reps: 8 })
+    await updateSet(first.id!, { done: true }, t0 + 3 * DAY + 1000)
+
+    const hist = await getHistory(profile.id, exId)
+    expect(hist.map((h) => h.date)).toEqual([t0 + 3 * DAY, t0])
+    expect(hist[0].sets).toEqual([{ weight: 25, reps: 8 }])
+    expect(hist[1].sets).toHaveLength(routine.days[0].exercises[0].sets)
+  })
+
+  it('cada persona solo ve su historial', async () => {
+    const exId = routine.days[0].exercises[0].exercise
+    const s = await getToday(profile, routine, t0)
+    await doAll(s.session.id!, 20, 10, t0 + 1000)
+    expect(await getHistory('padre', exId)).toEqual([])
+  })
+})

@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronLeft, NotebookPen } from 'lucide-react'
+import { NotebookPen } from 'lucide-react'
+import { BackBar } from '../components/BackBar'
 import { getHistory } from '../db/repo'
 import type { Exercise } from '../logic/contentSchema'
 import { longDate, relativeDay } from '../logic/dates'
@@ -19,14 +20,9 @@ export function HistoryScreen({ profileId, exercise, onClose }: Props) {
   return (
     <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="history-title">
       <div className="screen history">
-        <header className="topbar">
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Volver">
-            <ChevronLeft size={34} strokeWidth={2.5} />
-          </button>
-          <p className="topbar__name topbar__title">Lo que hiciste</p>
-        </header>
+        <BackBar onBack={onClose} />
         <h1 id="history-title" className="history__title">
-          {exercise.name}
+          Lo que hiciste en: {exercise.name}
         </h1>
 
         {entries && entries.length === 0 && (

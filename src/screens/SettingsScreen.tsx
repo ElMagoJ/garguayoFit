@@ -1,4 +1,5 @@
-import { CalendarDays, ChevronLeft, UserRound } from 'lucide-react'
+import { CalendarDays, UserRound } from 'lucide-react'
+import { BackBar } from '../components/BackBar'
 import type { ReactNode } from 'react'
 import type { SessionRow } from '../db/schema'
 import type { Profile, Routine } from '../logic/contentSchema'
@@ -17,14 +18,10 @@ export function SettingsScreen({ profile, routine, session, onClose, onChangePro
   return (
     <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="settings-title">
       <div className="screen settings">
-        <header className="topbar">
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Volver">
-            <ChevronLeft size={34} strokeWidth={2.5} />
-          </button>
-          <h1 id="settings-title" className="topbar__name topbar__title">
-            Ajustes
-          </h1>
-        </header>
+        <BackBar onBack={onClose} />
+        <h1 id="settings-title" className="settings__title">
+          Ajustes
+        </h1>
 
         <section className="settings__group">
           <h2 className="settings__h">

@@ -825,3 +825,14 @@
   color: var(--ink-2);
   font-weight: 400;
 }
+
+.backbar__btn {
+  min-height: var(--tap);
+  padding: 0 1.1rem 0 0.6rem;
+  font-size: var(--fs-body);
+}
+
+.settings__title {
+  font-size: var(--fs-hero);
+  line-height: 1.1;
+}
