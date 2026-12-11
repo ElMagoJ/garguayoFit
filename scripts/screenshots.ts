@@ -96,6 +96,9 @@ try {
     await page.reload()
     await page.getByText('Ejercicio 1 de').waitFor()
     await shot('09-otro-dia')
+    await page.getByRole('button', { name: 'Ver cómo se hace' }).click()
+    await shot('09b-gif')
+    await page.getByRole('button', { name: 'Cerrar' }).click()
 
     // Volver al día A desde Ajustes: ahí toca subir peso.
     await page.getByRole('button', { name: 'Ajustes' }).click()

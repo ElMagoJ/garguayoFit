@@ -62,3 +62,21 @@ Registro de decisiones tomadas en modo autónomo. Cada una: qué y por qué.
 - Si en la última sesión bajaron el peso en alguna serie, no se sube: no llegaron al tope con ese peso.
 - La "última vez" es la sesión más reciente con alguna serie marcada de ese ejercicio, sea del día que sea (un ejercicio puede estar en varios días).
 - Las series que crea la app ya nacen con el peso nuevo; si la subida es demasiado, se baja con − y la próxima vez se parte de lo marcado.
+
+## Importador de ejercicios
+Fuentes revisadas el 11/12/2026, leyendo sus páginas y ficheros de licencia:
+
+| Fuente | ¿Sin API key? | Licencia de los datos | Licencia de los medios | Veredicto |
+|---|---|---|---|---|
+| **free-exercise-db** (yuhonas) | Sí: JSON estático en GitHub | **Unlicense** (dominio público), `LICENSE.md` | Sin licencia aparte; el repositorio entero se publica como dominio público | **Elegida** |
+| ExerciseDB v1 gratis (AscendAPI) | Sí (`oss.exercisedb.dev/api/v1/exercises`) | No publicada. El código es AGPL-3.0, pero eso no cubre datos ni GIF | **No publicada**. Los GIF son de AscendAPI; no encontré permiso para redistribuirlos | Descartada para empaquetar sus GIF en la app |
+| wger | No verificado (la web tiene un antibots) | "Creative Commons (see individual entries)", licencia por ejercicio | No verificada | Descartada por ahora: habría que guardar licencia y autor por ejercicio |
+
+- **Por qué free-exercise-db:** es la única con licencia clara que permite copiar las imágenes dentro de la app sin condiciones. 880 ejercicios.
+- **Su punto débil:** no trae GIF, sino 2 fotos (inicio y final del movimiento). El script **las une en un GIF animado de verdad** (`jpeg-js` + `gifenc`, JS puro, solo en desarrollo), con paleta común y 0,9 s por fotograma. Pesan unos 400 KB.
+- **Uso:** `npm run add-exercise -- "seated cable rows"`. Busca por id exacto, nombre exacto o todas las palabras. Si hay varias coincidencias, no toca nada y lista los ids. Si el id ya existe, no duplica.
+- **Nombre en español:** no hay traducción automática fiable sin un servicio externo, así que queda `"[Traducir] Seated Cable Rows"` (o el que pases con `--name`). El accesorio se deduce del nombre en inglés cuando es obvio (rope → Cuerda). El incremento por defecto es 2,5 kg (`--increment`).
+- **Se guarda la procedencia** (`source`: base de datos, id, licencia y URL) y en la app se muestra el crédito "Animación: free-exercise-db (dominio público)", aunque la licencia no lo exige.
+- **La foto de la máquina queda vacía**: debe ser la de vuestro gimnasio.
+- El ejercicio de ejemplo "Polea baja" usa un GIF real importado así, para que veas el tipo `gif` funcionando.
+- El visor también acepta `"frames": [...]` (varias imágenes que se alternan) por si algún día quieres usar fotos sueltas sin convertirlas.
