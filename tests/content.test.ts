@@ -1,0 +1,29 @@
+import { existsSync, readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { validateContent, type ExercisesFile, type RoutinesFile } from '../src/logic/contentSchema'
+
+const root = resolve(import.meta.dirname, '..', 'content')
+const read = (f: string) => JSON.parse(readFileSync(resolve(root, f), 'utf8'))
+
+describe('contenido', () => {
+  it('el contenido real es válido', () => {
+    expect(validateContent(read('exercises.json'), read('routines.json'), (p) => existsSync(resolve(root, p)))).toEqual([])
+  })
+
+  it('detecta ejercicios inexistentes, rangos mal puestos y rutinas que faltan', () => {
+    const ex: ExercisesFile = {
+      exercises: [
+        { id: 'a', name: 'A', photo: null, accessory: null, pulleyHeight: null, weightIncrement: 2.5, media: { type: 'video', src: null } },
+      ],
+    }
+    const ro: RoutinesFile = {
+      profiles: [{ id: 'p', name: 'P', routine: 'nope' }],
+      routines: [{ id: 'r', name: 'R', days: [{ id: 'A', name: 'Día A', exercises: [{ exercise: 'b', sets: 3, reps: [12, 10] }] }] }],
+    }
+    const errors = validateContent(ex, ro, () => true).join('\n')
+    expect(errors).toMatch(/"b": ese ejercicio no está/)
+    expect(errors).toMatch(/"reps" debe ser/)
+    expect(errors).toMatch(/la rutina "nope" no existe/)
+  })
+})

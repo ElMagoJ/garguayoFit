@@ -33,3 +33,13 @@ Registro de decisiones tomadas en modo autónomo. Cada una: qué y por qué.
 - **Iconos:** Lucide (trazo uniforme). Nunca emojis como iconos.
 - **Movimiento:** un solo momento con firma: el tic se dibuja y la serie se pliega en verde al marcarla. El resto, retroalimentación de pulsación (100-160 ms) y deslizamiento lateral entre ejercicios. Respeta `prefers-reduced-motion`.
 - **Lo memorable:** el bloque de la serie en curso, con números enormes en un hueco hundido y el tic verde a todo el ancho.
+
+## Datos
+- **Qué día toca:** el siguiente al último entrenado, en bucle (A → B → A…), sin atarlo a días de la semana. Si un día no van, no se pierde nada. Se puede cambiar a mano en Ajustes.
+- **Sesiones:** al abrir la app se continúa la sesión de hoy si existe. Una sesión a medias de otro día se cierra sola (si tiene algo hecho) o se descarta (si está vacía, y se repite ese día). Si hoy ya terminaron, se muestra "Entrenamiento hecho".
+- **Las series se guardan al instante** en IndexedDB (cada +, −, tic). Si se cierra la app o se apaga el móvil, no se pierde nada.
+- **Si la rutina cambia con una actualización**, las series que falten se crean al abrir; las de ejercicios quitados se quedan en el historial.
+- **Migraciones:** lista `MIGRATIONS` en `src/db/schema.ts`, nunca se edita una versión publicada ni se borra una tabla. La v2 (añadir `doneAt` con relleno desde la hora de la sesión) existe y está probada como ejemplo real del patrón.
+- **Peso de partida:** sin historial no hay peso. No me invento ninguno: arranca en `startWeight` si lo pones en la rutina, o en 0, con un aviso "Primera vez: elige el peso con + y −".
+- **Validación de contenido** (`npm run check-content`) antes de cada build: ids, ejercicios que faltan, rangos de veces, ficheros de medios.
+- **Claves del JSON en inglés** (`name`, `accessory`, `pulleyHeight`…), valores en español. Es lo habitual en código y lo explica el README.

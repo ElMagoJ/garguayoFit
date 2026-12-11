@@ -1,0 +1,32 @@
+{
+  "profiles": [
+    { "id": "madre", "name": "Mamá", "routine": "ejemplo" },
+    { "id": "padre", "name": "Papá", "routine": "ejemplo" },
+    { "id": "hermana", "name": "Hermana", "routine": "ejemplo" }
+  ],
+  "routines": [
+    {
+      "id": "ejemplo",
+      "sample": true,
+      "name": "Rutina de ejemplo (datos de prueba)",
+      "days": [
+        {
+          "id": "A",
+          "name": "Día A",
+          "exercises": [
+            { "exercise": "ejemplo-prensa", "sets": 3, "reps": [10, 12] },
+            { "exercise": "ejemplo-polea-cuerda", "sets": 3, "reps": [10, 12] }
+          ]
+        },
+        {
+          "id": "B",
+          "name": "Día B",
+          "exercises": [
+            { "exercise": "ejemplo-remo", "sets": 3, "reps": [8, 12] },
+            { "exercise": "ejemplo-polea-cuerda", "sets": 2, "reps": [12, 15] }
+          ]
+        }
+      ]
+    }
+  ]
+}

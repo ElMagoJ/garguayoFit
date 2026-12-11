@@ -1,0 +1,30 @@
+/** Clave del día local (AAAA-MM-DD) de un instante en ms. */
+export function dayKey(ms: number): string {
+  const d = new Date(ms)
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+}
+
+export const sameDay = (a: number, b: number) => dayKey(a) === dayKey(b)
+
+const dateFmt = new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })
+
+/** "jueves, 10 de diciembre" → "Jueves 10 de diciembre" */
+export function longDate(ms: number): string {
+  const s = dateFmt.format(new Date(ms)).replace(',', '')
+  return s.charAt(0).toUpperCase() + s.slice(1)
+}
+
+/** "Hoy", "Ayer" o "Hace N días" / fecha. */
+export function relativeDay(ms: number, now = Date.now()): string {
+  const startOf = (t: number) => {
+    const d = new Date(t)
+    d.setHours(0, 0, 0, 0)
+    return d.getTime()
+  }
+  const days = Math.round((startOf(now) - startOf(ms)) / 86_400_000)
+  if (days === 0) return 'Hoy'
+  if (days === 1) return 'Ayer'
+  if (days < 7) return `Hace ${days} días`
+  return longDate(ms)
+}

@@ -1,0 +1,173 @@
+/** Operaciones de datos de la app. Todo es local (IndexedDB). */
+import { getExercise, getRoutine } from '../content'
+import type { Profile, Routine, RoutineDay } from '../logic/contentSchema'
+import { sameDay } from '../logic/dates'
+import { planSets, type Plan } from '../logic/progression'
+import { nextDayId } from '../logic/schedule'
+import { openDb, type AppDb, type SessionRow, type SetRow } from './schema'
+
+export let db: AppDb = openDb()
+
+/** Solo para tests. */
+export function useDb(next: AppDb) {
+  db = next
+}
+
+// ---------- Ajustes ----------
+
+export async function getSetting<T>(key: string): Promise<T | undefined> {
+  return (await db.settings.get(key))?.value as T | undefined
+}
+
+export async function setSetting(key: string, value: unknown) {
+  await db.settings.put({ key, value })
+}
+
+// ---------- Historial ----------
+
+/** Series hechas de la sesión más reciente (anterior a `excludeSessionId`) con este ejercicio. */
+export async function lastDoneSets(profileId: string, exerciseId: string, excludeSessionId?: number): Promise<SetRow[] | null> {
+  const rows = await db.sets.where('[profileId+exerciseId]').equals([profileId, exerciseId]).toArray()
+  const done = rows.filter((r) => r.done && r.sessionId !== excludeSessionId && (excludeSessionId === undefined || r.sessionId < excludeSessionId))
+  if (done.length === 0) return null
+  const lastSession = Math.max(...done.map((r) => r.sessionId))
+  return done.filter((r) => r.sessionId === lastSession).sort((a, b) => a.setIndex - b.setIndex)
+}
+
+export interface HistoryEntry {
+  sessionId: number
+  date: number
+  sets: { weight: number; reps: number }[]
+}
+
+export async function getHistory(profileId: string, exerciseId: string): Promise<HistoryEntry[]> {
+  const rows = (await db.sets.where('[profileId+exerciseId]').equals([profileId, exerciseId]).toArray()).filter((r) => r.done)
+  const bySession = new Map<number, SetRow[]>()
+  for (const r of rows) bySession.set(r.sessionId, [...(bySession.get(r.sessionId) ?? []), r])
+  const sessions = await db.sessions.bulkGet([...bySession.keys()])
+  return sessions
+    .filter((s): s is SessionRow => !!s)
+    .map((s) => ({
+      sessionId: s.id!,
+      date: s.startedAt,
+      sets: bySession
+        .get(s.id!)!
+        .sort((a, b) => a.setIndex - b.setIndex)
+        .map((r) => ({ weight: r.weight, reps: r.reps })),
+    }))
+    .sort((a, b) => b.date - a.date)
+}
+
+// ---------- Sesiones ----------
+
+async function doneCount(sessionId: number) {
+  return (await db.sets.where('sessionId').equals(sessionId).toArray()).filter((r) => r.done).length
+}
+
+export type TodayState = { kind: 'active'; session: SessionRow } | { kind: 'finished'; session: SessionRow }
+
+/**
+ * Decide qué entrenamiento enseñar al abrir la app:
+ * - Una sesión empezada hoy y sin terminar → se continúa.
+ * - Una sesión sin terminar de otro día → se cierra (si tiene algo hecho) o se descarta (si está vacía).
+ * - Si hoy ya se terminó una → pantalla de "hecho".
+ * - Si no → se crea la del siguiente día de la rutina.
+ */
+export async function getToday(profile: Profile, routine: Routine, now = Date.now()): Promise<TodayState> {
+  return db.transaction('rw', db.sessions, db.sets, async () => {
+    const sessions = await db.sessions.where('[profileId+startedAt]').between([profile.id, 0], [profile.id, Infinity]).reverse().toArray()
+    for (const s of sessions) {
+      if (s.finishedAt !== null) break
+      if (sameDay(s.startedAt, now) && s.routineId === routine.id) {
+        await ensureSessionSets(s, routine)
+        return { kind: 'active', session: s }
+      }
+      await closeOrDiscard(s)
+    }
+    const last = (await db.sessions.where('[profileId+startedAt]').between([profile.id, 0], [profile.id, Infinity]).reverse().toArray()).find(
+      (s) => s.finishedAt !== null,
+    )
+    if (last && sameDay(last.finishedAt!, now)) return { kind: 'finished', session: last }
+    const session = await createSession(profile, routine, nextDayId(routine, last?.routineId === routine.id ? last.dayId : null), now)
+    return { kind: 'active', session }
+  })
+}
+
+async function closeOrDiscard(s: SessionRow) {
+  if ((await doneCount(s.id!)) > 0) {
+    const rows = await db.sets.where('sessionId').equals(s.id!).toArray()
+    const lastDone = Math.max(s.startedAt, ...rows.map((r) => r.doneAt ?? 0))
+    await db.sessions.update(s.id!, { finishedAt: lastDone })
+  } else {
+    await db.sets.where('sessionId').equals(s.id!).delete()
+    await db.sessions.delete(s.id!)
+  }
+}
+
+export async function createSession(profile: Profile, routine: Routine, dayId: string, now = Date.now()): Promise<SessionRow> {
+  return db.transaction('rw', db.sessions, db.sets, async () => {
+    const row: SessionRow = { profileId: profile.id, routineId: routine.id, dayId, startedAt: now, finishedAt: null }
+    row.id = (await db.sessions.add(row)) as number
+    await ensureSessionSets(row, routine)
+    return row
+  })
+}
+
+export function dayOf(routine: Routine, dayId: string): RoutineDay {
+  return routine.days.find((d) => d.id === dayId) ?? routine.days[0]
+}
+
+/** Crea las series que falten (p. ej. si la rutina cambió con una actualización). */
+export async function ensureSessionSets(session: SessionRow, routine: Routine) {
+  const day = dayOf(routine, session.dayId)
+  const existing = await db.sets.where('sessionId').equals(session.id!).toArray()
+  const toAdd: SetRow[] = []
+  for (const re of day.exercises) {
+    const have = existing.filter((r) => r.exerciseId === re.exercise).length
+    if (have >= re.sets) continue
+    const plan = await planFor(session, re.exercise)
+    for (let i = have; i < re.sets; i++) {
+      toAdd.push({
+        sessionId: session.id!,
+        profileId: session.profileId,
+        exerciseId: re.exercise,
+        setIndex: i,
+        weight: plan.sets[i].weight,
+        reps: plan.sets[i].reps,
+        done: false,
+        doneAt: null,
+      })
+    }
+  }
+  if (toAdd.length) await db.sets.bulkAdd(toAdd)
+}
+
+/** Plan del ejercicio para esta sesión según la última vez. */
+export async function planFor(session: SessionRow, exerciseId: string): Promise<Plan> {
+  const ex = getExercise(exerciseId)
+  const routineEx = getRoutine(session.routineId)?.days.find((d) => d.id === session.dayId)?.exercises.find((e) => e.exercise === exerciseId)
+  const input = {
+    sets: routineEx?.sets ?? 3,
+    reps: routineEx?.reps ?? ([10, 12] as [number, number]),
+    weightIncrement: ex?.weightIncrement ?? 0,
+    startWeight: routineEx?.startWeight,
+  }
+  return planSets(input, await lastDoneSets(session.profileId, exerciseId, session.id))
+}
+
+export async function updateSet(id: number, patch: Partial<Pick<SetRow, 'weight' | 'reps' | 'done'>>, now = Date.now()) {
+  const extra = patch.done === undefined ? {} : { doneAt: patch.done ? now : null }
+  await db.sets.update(id, { ...patch, ...extra })
+}
+
+export async function finishSession(id: number, now = Date.now()) {
+  await db.sessions.update(id, { finishedAt: now })
+}
+
+/** Cambia el día de hoy. Si ya hay algo hecho, se guarda esa sesión y se empieza otra. */
+export async function switchDay(session: SessionRow, profile: Profile, routine: Routine, dayId: string, now = Date.now()) {
+  return db.transaction('rw', db.sessions, db.sets, async () => {
+    if (session.finishedAt === null) await closeOrDiscard(session)
+    return createSession(profile, routine, dayId, now)
+  })
+}

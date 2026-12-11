@@ -1,0 +1,110 @@
+/** Tipos y validación del contenido editable (content/*.json). Sin dependencias de Vite. */
+
+export type Media =
+  | { type: 'video'; src: string | null; poster?: string | null }
+  | { type: 'gif'; src: string | null; frames?: string[]; credit?: string }
+
+export interface Exercise {
+  id: string
+  sample?: boolean
+  name: string
+  photo: string | null
+  accessory: string | null
+  pulleyHeight: string | null
+  weightIncrement: number
+  media: Media
+  note?: string
+  source?: { db: string; id: string; name: string; license: string; url: string }
+}
+
+export interface RoutineExercise {
+  exercise: string
+  sets: number
+  reps: [number, number]
+  /** Peso de partida opcional (kg) si aún no hay registros. */
+  startWeight?: number
+}
+
+export interface RoutineDay {
+  id: string
+  name: string
+  exercises: RoutineExercise[]
+}
+
+export interface Routine {
+  id: string
+  sample?: boolean
+  name: string
+  days: RoutineDay[]
+}
+
+export interface Profile {
+  id: string
+  name: string
+  routine: string
+}
+
+export interface ExercisesFile {
+  exercises: Exercise[]
+}
+
+export interface RoutinesFile {
+  profiles: Profile[]
+  routines: Routine[]
+}
+
+/** Devuelve la lista de errores (vacía si todo está bien). */
+export function validateContent(
+  ex: ExercisesFile,
+  ro: RoutinesFile,
+  mediaExists: (path: string) => boolean,
+): string[] {
+  const errors: string[] = []
+  const ids = new Set<string>()
+  for (const e of ex.exercises) {
+    const where = `Ejercicio "${e.id}"`
+    if (!e.id || !/^[a-z0-9-]+$/.test(e.id)) errors.push(`${where}: el id solo puede tener minúsculas, números y guiones.`)
+    if (ids.has(e.id)) errors.push(`${where}: id repetido.`)
+    ids.add(e.id)
+    if (!e.name?.trim()) errors.push(`${where}: falta el nombre.`)
+    if (typeof e.weightIncrement !== 'number' || e.weightIncrement < 0)
+      errors.push(`${where}: "weightIncrement" debe ser un número ≥ 0 (0 = sin peso).`)
+    if (e.photo && !mediaExists(e.photo)) errors.push(`${where}: no existe la foto ${e.photo}.`)
+    if (!e.media || (e.media.type !== 'video' && e.media.type !== 'gif'))
+      errors.push(`${where}: "media.type" debe ser "video" o "gif".`)
+    else {
+      if (e.media.src && !mediaExists(e.media.src)) errors.push(`${where}: no existe el medio ${e.media.src}.`)
+      if (e.media.type === 'gif')
+        for (const f of e.media.frames ?? []) if (!mediaExists(f)) errors.push(`${where}: no existe el fotograma ${f}.`)
+    }
+  }
+
+  const routineIds = new Set<string>()
+  for (const r of ro.routines) {
+    routineIds.add(r.id)
+    if (!r.days?.length) errors.push(`Rutina "${r.id}": no tiene días.`)
+    const dayIds = new Set<string>()
+    for (const d of r.days ?? []) {
+      if (dayIds.has(d.id)) errors.push(`Rutina "${r.id}": día "${d.id}" repetido.`)
+      dayIds.add(d.id)
+      if (!d.exercises?.length) errors.push(`Rutina "${r.id}", ${d.name}: no tiene ejercicios.`)
+      for (const re of d.exercises ?? []) {
+        const where = `Rutina "${r.id}", ${d.name}, "${re.exercise}"`
+        if (!ids.has(re.exercise)) errors.push(`${where}: ese ejercicio no está en exercises.json.`)
+        if (!Number.isInteger(re.sets) || re.sets < 1) errors.push(`${where}: "sets" debe ser un entero ≥ 1.`)
+        const [min, max] = re.reps ?? []
+        if (!Number.isInteger(min) || !Number.isInteger(max) || min < 1 || max < min)
+          errors.push(`${where}: "reps" debe ser [mínimo, máximo], p. ej. [10, 12].`)
+      }
+    }
+  }
+
+  const profileIds = new Set<string>()
+  for (const p of ro.profiles) {
+    if (profileIds.has(p.id)) errors.push(`Perfil "${p.id}" repetido.`)
+    profileIds.add(p.id)
+    if (!routineIds.has(p.routine)) errors.push(`Perfil "${p.id}": la rutina "${p.routine}" no existe.`)
+  }
+  if (ro.profiles.length === 0) errors.push('No hay perfiles en routines.json.')
+  return errors
+}
