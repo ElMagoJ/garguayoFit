@@ -35,6 +35,8 @@ Cada uno abre **su** enlace en Chrome en su móvil e instala la app. Así entra 
 - Sin Firebase: `https://<usuario>.github.io/<repo>/#yoli` (`#jaco`, `#yoli`, `#celia`).
 - Con Firebase: genéralos en el panel → **Enlaces** (llevan un código para poder enviar sus entrenos). Botones de copiar y de WhatsApp.
 
+> **Perfil de pruebas:** `pruebas` (en `content/routines.json`, con `"hidden": true`) no sale en "¿Quién va a entrenar?"; solo se entra con su enlace del panel. Úsalo para probar en tu móvil sin tocar los datos de la familia. Cualquier perfil puede ocultarse igual.
+
 ## Firebase y el panel (para ver sus entrenos y editar rutinas sin código)
 
 **Una vez** (unos 5 minutos):

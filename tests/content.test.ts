@@ -26,4 +26,18 @@ describe('contenido', () => {
     expect(errors).toMatch(/"reps" debe ser/)
     expect(errors).toMatch(/la rutina "nope" no existe/)
   })
+  it('perfiles ocultos: "hidden" tiene que ser booleano y al menos uno tiene que verse', () => {
+    const ex: ExercisesFile = { exercises: [] }
+    const base = { routines: [{ id: 'r', name: 'R', days: [{ id: 'A', name: 'Día A', exercises: [] }] }] }
+    const oculto = validateContent(ex, { ...base, profiles: [{ id: 'p', name: 'P', routine: 'r', hidden: true }] }, () => true).join('\n')
+    expect(oculto).toMatch(/Todos los perfiles están ocultos/)
+    const raro = validateContent(ex, { ...base, profiles: [{ id: 'p', name: 'P', routine: 'r', hidden: 'sí' as unknown as boolean }] }, () => true).join('\n')
+    expect(raro).toMatch(/"hidden" tiene que ser true o false/)
+  })
+
+  it('el perfil de pruebas existe, está oculto y la familia sí se ve', () => {
+    const ro: RoutinesFile = read('routines.json')
+    expect(ro.profiles.find((p) => p.id === 'pruebas')?.hidden).toBe(true)
+    expect(ro.profiles.filter((p) => !p.hidden).map((p) => p.id)).toEqual(['jaco', 'yoli', 'celia'])
+  })
 })

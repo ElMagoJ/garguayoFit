@@ -12,7 +12,7 @@ export function ProfilePicker({ onPick }: { onPick: (id: string) => void }) {
         <p className="picker__lead">Toca tu nombre. Solo se pregunta esta vez.</p>
       </div>
       <ul className="picker__list">
-        {profiles.map((p, k) => (
+        {profiles.filter((p) => !p.hidden).map((p, k) => (
           <li key={p.id}>
             <button type="button" className="picker__btn" onClick={() => onPick(p.id)}>
               <span className="picker__avatar" style={{ background: tints[k % tints.length] }} aria-hidden>

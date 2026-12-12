@@ -44,6 +44,8 @@ export interface Profile {
   id: string
   name: string
   routine: string
+  /** Solo se entra con su enlace: no sale en "¿Quién va a entrenar?" (p. ej. el perfil de pruebas). */
+  hidden?: boolean
 }
 
 export interface ExercisesFile {
@@ -117,7 +119,9 @@ export function validateContent(
     if (profileIds.has(p.id)) errors.push(`Perfil "${p.id}" repetido.`)
     profileIds.add(p.id)
     if (!routineIds.has(p.routine)) errors.push(`Perfil "${p.id}": la rutina "${p.routine}" no existe.`)
+    if (p.hidden !== undefined && typeof p.hidden !== 'boolean') errors.push(`Perfil "${p.id}": "hidden" tiene que ser true o false.`)
   }
   if (ro.profiles.length === 0) errors.push('No hay perfiles en routines.json.')
+  if (ro.profiles.length > 0 && ro.profiles.every((p) => p.hidden)) errors.push('Todos los perfiles están ocultos: al menos uno tiene que salir al elegir persona.')
   return errors
 }
