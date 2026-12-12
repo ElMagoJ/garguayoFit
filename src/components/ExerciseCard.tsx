@@ -78,10 +78,13 @@ export function ExerciseCard({ session, exercise, routineEx, sets, onShowMedia, 
           </dl>
         )}
 
-        <button type="button" className="btn btn--quiet btn--block" onClick={onShowMedia}>
-          <Play size={28} strokeWidth={2.5} aria-hidden />
-          Ver cómo se hace
-        </button>
+        {/* Solo si la tarjeta enseña la foto de la máquina: si ya enseña la animación o el vídeo, el botón repetiría lo mismo. */}
+        {photo && (
+          <button type="button" className="btn btn--quiet btn--block" onClick={onShowMedia}>
+            <Play size={28} strokeWidth={2.5} aria-hidden />
+            Ver cómo se hace
+          </button>
+        )}
 
         {plan?.increaseTo != null && (
           <div className="notice notice--up" role="status">

@@ -157,3 +157,6 @@ Fuentes revisadas el 11/12/2026, leyendo sus páginas y ficheros de licencia:
 - Lo pidió el autor: si la última vez la serie 1 fue 60×7, hoy se propone 60×8 y se dice junto a la serie ("La última vez 60 kg × 7 / Hoy intenta 60 kg × 8"), sin tener que ir al historial.
 - Regla: mismo peso que la última vez y una vez más, serie a serie, sin pasar del máximo del rango (si ya se llegó, se repite: "Hoy, igual o más"). Si toca subir de peso, la propuesta es el peso nuevo con el mínimo de veces ("Hoy sube el peso").
 - Las veces vienen ya puestas con la propuesta (8), no con lo de la última vez (7): si se consigue, es un solo toque en "Hecha"; si no, se baja con −.
+
+## Botón "Ver cómo se hace"
+- Solo aparece si la tarjeta enseña la foto de la máquina. Si no hay foto, la tarjeta ya enseña la animación o el vídeo, y el botón abría lo mismo en negro ocupando sitio (lo señaló el autor). Cuando haya foto de la máquina y vídeo propio, vuelve a salir.

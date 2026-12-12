@@ -136,9 +136,13 @@ try {
     await enter(page)
     await shot('09-otro-dia')
     await page.getByRole('button', { name: 'Siguiente' }).click()
-    await page.getByRole('button', { name: 'Ver cómo se hace' }).click()
-    await shot('09b-gif')
-    await page.getByRole('button', { name: 'Cerrar' }).click()
+    // Sin foto de la máquina, la tarjeta ya enseña la animación y no hay botón "Ver cómo se hace".
+    const verComo = page.getByRole('button', { name: 'Ver cómo se hace' })
+    if (await verComo.isVisible()) {
+      await verComo.click()
+      await shot('09b-gif')
+      await page.getByRole('button', { name: 'Cerrar' }).click()
+    } else await shot('09b-gif')
 
     // Volver al día A desde Ajustes: ahí toca subir peso.
     await page.getByRole('button', { name: 'Ajustes' }).click()
