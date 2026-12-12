@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { mediaUrl } from '../content'
 import { lastDoneSets, planFor, updateSet } from '../db/repo'
 import { shortAgo } from '../logic/dates'
+import { DEFAULT_PROGRESS_AT } from '../logic/progression'
 import type { SessionRow, SetRow } from '../db/schema'
 import type { Exercise, RoutineExercise } from '../logic/contentSchema'
 import { fmtKg } from '../logic/format'
@@ -104,6 +105,7 @@ export function ExerciseCard({ session, exercise, routineEx, sets, onShowMedia, 
               expanded={i === open}
               weightStep={exercise.weightIncrement}
               repRange={routineEx.reps}
+              progressAt={routineEx.progressAt ?? DEFAULT_PROGRESS_AT}
               previous={previous?.find((p) => p.setIndex === s.setIndex) ?? null}
               previousWhen={previousWhen}
               onExpand={() => setOpen(i)}

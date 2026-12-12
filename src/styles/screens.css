@@ -447,6 +447,11 @@
   color: var(--ink-2);
 }
 
+.set__hint.set__hint--up {
+  color: var(--leaf-ink);
+  font-weight: 700;
+}
+
 .set__hint {
   font-size: var(--fs-small);
   color: var(--ink-2);

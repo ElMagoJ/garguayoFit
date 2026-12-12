@@ -9,6 +9,8 @@ interface Props {
   expanded: boolean
   weightStep: number
   repRange: [number, number]
+  /** Veces a partir de las que toca subir el peso (10 por defecto). */
+  progressAt: number
   /** Esta misma serie la última vez que se hizo el ejercicio. */
   previous?: SetRow | null
   previousWhen?: string | null
@@ -21,7 +23,7 @@ interface Props {
 const summary = (s: SetRow, hasWeight: boolean) =>
   hasWeight ? `${fmtKg(s.weight)} kg y ${s.reps} veces` : `${s.reps} veces`
 
-export function SetBlock({ set, total, expanded, weightStep, repRange, previous, previousWhen, onExpand, onChange, onDone, onUndo }: Props) {
+export function SetBlock({ set, total, expanded, weightStep, repRange, progressAt, previous, previousWhen, onExpand, onChange, onDone, onUndo }: Props) {
   const n = set.setIndex + 1
   const hasWeight = weightStep > 0
 
@@ -82,9 +84,17 @@ export function SetBlock({ set, total, expanded, weightStep, repRange, previous,
         <Stepper label="Peso" unit="kg" value={set.weight} display={fmtKg(set.weight)} step={weightStep} max={500} decimals onChange={(weight) => onChange({ weight })} />
       )}
       <Stepper label="Veces" value={set.reps} display={String(set.reps)} step={1} min={1} max={100} onChange={(reps) => onChange({ reps })} />
-      <p className="set__hint">
-        Objetivo: entre {repRange[0]} y {repRange[1]} veces
-      </p>
+      {hasWeight ? (
+        set.reps >= progressAt ? (
+          <p className="set__hint set__hint--up">{progressAt} o más veces: la próxima vez sube el peso</p>
+        ) : (
+          <p className="set__hint">Objetivo: llegar a {progressAt} veces para subir el peso</p>
+        )
+      ) : (
+        <p className="set__hint">
+          Objetivo: entre {repRange[0]} y {repRange[1]} veces
+        </p>
+      )}
       <button type="button" className="btn btn--done btn--block btn--xl set__done" onClick={onDone}>
         <Check size={40} strokeWidth={3.5} aria-hidden />
         Hecha
