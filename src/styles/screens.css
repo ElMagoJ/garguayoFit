@@ -475,6 +475,11 @@
   font-weight: 700;
 }
 
+.set__remove {
+  align-self: center;
+  color: var(--ink-2);
+}
+
 .set__hint {
   font-size: var(--fs-small);
   color: var(--ink-2);

@@ -48,7 +48,8 @@ export function progressByExercise(sessions: SessionDoc[], profileId: string): M
     if (s.profileId !== profileId) continue
     for (const g of groupByExercise(s)) {
       const done = g.sets.filter((x) => x.done)
-      const ref = done.find((x) => x.setIndex === referenceSetIndex(g.sets.length)) ?? done[0]
+      if (done.length === 0) continue
+      const ref = done[referenceSetIndex(g.sets.length)] ?? done[0]
       const e = out.get(g.exerciseId) ?? { name: g.exerciseName, points: [] }
       e.name = g.exerciseName
       e.points.push({ date: s.startedAt, weight: ref.weight, reps: ref.reps, sets: done.map(({ weight, reps }) => ({ weight, reps })) })

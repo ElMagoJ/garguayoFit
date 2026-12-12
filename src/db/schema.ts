@@ -34,6 +34,8 @@ export interface SetRow {
   done: boolean
   /** Epoch ms en que se marcó como hecha. Añadido en v2. */
   doneAt: number | null
+  /** Serie de más, añadida en el gimnasio (no viene de la rutina). Sin índice: no necesita migración. */
+  extra?: boolean
 }
 
 /** Sesión pendiente de enviar al dashboard. Añadido en v3. */

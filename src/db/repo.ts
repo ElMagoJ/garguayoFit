@@ -181,7 +181,10 @@ export async function planFor(session: SessionRow, exerciseId: string): Promise<
     startWeight: routineEx?.startWeight,
     progressAt: routineEx?.progressAt,
   }
-  return planSets(input, await lastDoneSets(session.profileId, exerciseId, session.id))
+  const last = await lastDoneSets(session.profileId, exerciseId, session.id)
+  const lastAt = last?.length ? Math.max(...last.map((r) => r.doneAt ?? 0)) : 0
+  const daysSinceLast = lastAt ? (session.startedAt - lastAt) / 86_400_000 : undefined
+  return planSets({ ...input, daysSinceLast }, last)
 }
 
 /** Datos para la pantalla final: lo de hoy y la última vez de cada ejercicio del día. */
@@ -226,6 +229,22 @@ export async function discardSession(session: SessionRow, routine: Routine, now 
     await ensureSessionSets(session, routine)
   })
   await enqueue(session.id!, now)
+}
+
+/** Añade una serie de más al ejercicio, con el peso y las repes de la última. */
+export async function addExtraSet(sessionId: number, exerciseId: string) {
+  const rows = (await db.sets.where('sessionId').equals(sessionId).toArray()).filter((r) => r.exerciseId === exerciseId)
+  if (rows.length === 0) return
+  const last = rows.reduce((a, b) => (b.setIndex > a.setIndex ? b : a))
+  await db.sets.add({ ...last, id: undefined, setIndex: last.setIndex + 1, done: false, doneAt: null, extra: true })
+}
+
+/** Quita una serie de más que aún no se ha hecho (las de la rutina no se pueden quitar). */
+export async function removeExtraSet(id: number, now = Date.now()) {
+  const row = await db.sets.get(id)
+  if (!row?.extra || row.done) return
+  await db.sets.delete(id)
+  await enqueue(row.sessionId, now)
 }
 
 /** Vuelve a abrir un entreno terminado (si le dieron a Terminar sin querer). */

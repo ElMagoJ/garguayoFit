@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { openDb } from '../src/db/schema'
-import { db, discardSession, getHistory, getToday, finishSession, reopenSession, updateSet, useDb } from '../src/db/repo'
+import { addExtraSet, db, discardSession, getHistory, getToday, finishSession, removeExtraSet, reopenSession, updateSet, useDb } from '../src/db/repo'
 import { getExercise, getProfile, getRoutine } from '../src/content'
 
 vi.mock('../src/content', () => import('./fixtures/content'))
@@ -223,5 +223,46 @@ describe('casos raros del día a día', () => {
     expect(e.session.dayId).toBe(day0.id)
     const ex2Sets = (await db.sets.where('sessionId').equals(e.session.id!).toArray()).filter((s) => s.exerciseId === ex2)
     expect(ex2Sets.map((s) => [s.weight, s.reps])).toEqual(ex2Sets.map(() => [30, 10]))
+  })
+})
+
+describe('series de más', () => {
+  it('se añade con el peso y las repes de la última, se guarda en el historial y no pasa a la siguiente vez', async () => {
+    const a = await getToday(profile, routine, t0)
+    await doAll(a.session.id!, 30, 9, t0 + 1000)
+    const ex = routine.days[0].exercises[0]
+    await addExtraSet(a.session.id!, ex.exercise)
+    const extra = (await db.sets.where('sessionId').equals(a.session.id!).toArray()).find((s) => s.extra)!
+    expect([extra.setIndex, extra.weight, extra.reps, extra.done]).toEqual([ex.sets, 30, 9, false])
+    await updateSet(extra.id!, { done: true }, t0 + 1500)
+    await finishSession(a.session.id!, t0 + 2000)
+    expect((await getHistory(profile.id, ex.exercise))[0].sets).toHaveLength(ex.sets + 1)
+    await finishSession((await getToday(profile, routine, t0 + DAY)).session.id!, t0 + DAY)
+    const c = await getToday(profile, routine, t0 + 2 * DAY)
+    expect((await db.sets.where('sessionId').equals(c.session.id!).toArray()).filter((s) => s.exerciseId === ex.exercise)).toHaveLength(ex.sets)
+  })
+
+  it('solo se quitan las de más sin hacer', async () => {
+    const a = await getToday(profile, routine, t0)
+    const ex = routine.days[0].exercises[0].exercise
+    const normal = (await db.sets.where('sessionId').equals(a.session.id!).first())!
+    await removeExtraSet(normal.id!)
+    expect(await db.sets.get(normal.id!)).toBeTruthy()
+    await addExtraSet(a.session.id!, ex)
+    const extra = (await db.sets.where('sessionId').equals(a.session.id!).toArray()).find((s) => s.extra)!
+    await removeExtraSet(extra.id!)
+    expect(await db.sets.get(extra.id!)).toBeUndefined()
+  })
+
+  it('tras un mes sin hacer el ejercicio, propone lo mismo que la última vez', async () => {
+    const a = await getToday(profile, routine, t0)
+    await doAll(a.session.id!, 30, 12, t0 + 1000)
+    await finishSession(a.session.id!, t0 + 2000)
+    const b = await getToday(profile, routine, t0 + 40 * DAY)
+    await finishSession(b.session.id!, t0 + 40 * DAY)
+    const c = await getToday(profile, routine, t0 + 41 * DAY)
+    expect(c.session.dayId).toBe(routine.days[0].id)
+    const rows = (await db.sets.where('sessionId').equals(c.session.id!).toArray()).filter((s) => s.exerciseId === routine.days[0].exercises[0].exercise)
+    expect(rows.every((s) => s.weight === 30 && s.reps === 12)).toBe(true)
   })
 })

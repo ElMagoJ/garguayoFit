@@ -37,7 +37,7 @@ export function Workout({ routine, session, onShowMedia, onShowHistory, onSettin
       re,
       ex: getExercise(re.exercise),
       // Si la rutina bajó de series a mitad de entreno, la que sobra solo se ve si ya estaba hecha.
-      sets: sets.filter((s) => s.exerciseId === re.exercise && (s.done || s.setIndex < re.sets)).sort((a, b) => a.setIndex - b.setIndex),
+      sets: sets.filter((s) => s.exerciseId === re.exercise && (s.done || s.extra || s.setIndex < re.sets)).sort((a, b) => a.setIndex - b.setIndex),
     }))
     .filter((x) => x.ex)
 
@@ -59,6 +59,9 @@ export function Workout({ routine, session, onShowMedia, onShowHistory, onSettin
 
   const firstPending = items.findIndex((it) => it.sets.some((s) => !s.done))
   const i = Math.min(index ?? (firstPending === -1 ? items.length - 1 : firstPending), items.length - 1)
+  // Al abrir se fija ese ejercicio: al completar sus series no salta solo al siguiente
+  // (así se ve "Hacer otra serie" y se pasa con Siguiente, como en el resto).
+  if (index === null) setIndex(i)
   const cur = items[i]
   const isLast = i === items.length - 1
   const curDone = cur.sets.every((s) => s.done)

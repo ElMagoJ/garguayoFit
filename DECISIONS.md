@@ -177,10 +177,13 @@ Fuentes revisadas el 11/12/2026, leyendo sus páginas y ficheros de licencia:
 - **Terminar sin marcar nada** no cuenta como entreno: sale «No has marcado ninguna serie» con «Seguir entrenando» de botón principal y «Salir sin guardar». Antes se guardaba un entreno vacío, se felicitaba y al día siguiente se saltaba ese día de la rutina.
 - **Terminar sin querer:** en la pantalla final, «Me faltó algo: volver al entreno» reabre el mismo entreno con lo marcado.
 - **Saltarse ejercicios o hacer menos series:** se puede (Siguiente y Terminar siempre funcionan, con aviso de las series sin marcar). Lo no hecho no cuenta: la próxima vez propone lo de la última vez que sí se hizo; una serie no hecha copia la última hecha.
-- **La 2.ª serie decide:** si no se hizo la 2.ª, no sube de peso aunque las otras lleguen. Es la regla al pie de la letra (pregunta abierta en QUESTIONS.md).
+- **La 2.ª serie hecha decide** (lo decidió el autor): si se saltan la 2.ª, decide la siguiente que hagan. Con una sola serie hecha, no sube.
 - **Pasar de medianoche:** un entreno empezado hace menos de 5 h sigue abierto.
 - **Llega una rutina nueva del panel a mitad de entreno:** si tiene el mismo día, se sigue con el mismo entreno (antes se cerraba y saltaba a «Hecho»). Y al guardar por primera vez la rutina de alguien desde el panel, sigue por el día que le tocaba en vez de volver al primero.
 - **La rutina baja de series a mitad de entreno:** la serie que sobra no se ve (salvo que ya estuviera hecha).
 - **Mismo ejercicio dos veces en un día:** no se admite (compartirían las series). Pon más series en uno.
 - **Avisos en el panel (no impiden guardar):** mínimo del rango ≥ «sube con» (subiría cada semana solo con marcar lo propuesto) o máximo < «sube con» (nunca subiría). Las rutinas de ejemplo con [10, 12] pasan a [8, 12] por eso.
 - **Día sin ejercicios** (no debería pasar, el contenido se valida): mensaje en vez de pantalla en blanco.
+- **Tras un descanso** (lo decidió el autor): si hace 30 días o más que no se hace un ejercicio, se propone lo mismo que la última vez, sin subir ni pedir una repe más. Junto a la serie pone «Tras el descanso, lo mismo».
+- **Series de más** (lo pidió el autor): con todas las series del ejercicio hechas sale «Hacer otra serie» (copia el peso y las repes de la última, hasta 10). Una serie de más sin hacer se puede quitar; las de la rutina no. Cuentan para el historial y la pantalla final, pero no cambian qué serie decide ni pasan a la siguiente vez.
+- **El ejercicio en pantalla se queda fijo al abrir el entreno:** antes, al completar las series de un ejercicio, saltaba solo al siguiente (no era a propósito). Ahora se pasa con Siguiente, que se enciende en amarillo.

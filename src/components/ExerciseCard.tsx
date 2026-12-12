@@ -1,8 +1,8 @@
-import { History, Play, TrendingUp } from 'lucide-react'
+import { History, Play, Plus, TrendingUp } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { mediaUrl } from '../content'
-import { lastDoneSets, planFor, updateSet } from '../db/repo'
+import { addExtraSet, lastDoneSets, planFor, removeExtraSet, updateSet } from '../db/repo'
 import { shortAgo } from '../logic/dates'
 import { DEFAULT_PROGRESS_AT } from '../logic/progression'
 import type { SessionRow, SetRow } from '../db/schema'
@@ -109,6 +109,8 @@ export function ExerciseCard({ session, exercise, routineEx, sets, onShowMedia, 
               previous={previous?.find((p) => p.setIndex === s.setIndex) ?? null}
               previousWhen={previousWhen}
               target={plan && !plan.firstTime ? (plan.sets[s.setIndex] ?? null) : null}
+              afterBreak={plan?.afterBreak}
+              onRemove={s.extra && !s.done ? () => removeExtraSet(s.id!) : undefined}
               onExpand={() => setOpen(i)}
               onChange={(patch) => updateSet(s.id!, patch)}
               onDone={() => (exercise.weightIncrement > 0 && s.weight === 0 ? setZeroCheck(s) : markDone(s))}
@@ -119,6 +121,14 @@ export function ExerciseCard({ session, exercise, routineEx, sets, onShowMedia, 
             />
           ))}
         </div>
+
+        {/* Con todas hechas, por si les apetece una más. */}
+        {sets.length > 0 && sets.every((s) => s.done) && sets.length < 10 && (
+          <button type="button" className="btn btn--quiet btn--block" onClick={() => addExtraSet(session.id!, exercise.id)}>
+            <Plus size={28} strokeWidth={2.5} aria-hidden />
+            Hacer otra serie
+          </button>
+        )}
 
         <button type="button" className="link-btn excard__history" onClick={onShowHistory}>
           <History size={24} aria-hidden />

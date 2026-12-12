@@ -1,4 +1,4 @@
-import { Check, ChevronDown, RotateCcw } from 'lucide-react'
+import { Check, ChevronDown, RotateCcw, X } from 'lucide-react'
 import type { SetRow } from '../db/schema'
 import { fmtKg } from '../logic/format'
 import { Stepper } from './Stepper'
@@ -16,6 +16,10 @@ interface Props {
   previousWhen?: string | null
   /** Lo que propone la app para hoy en esta serie (una vez más, o el peso nuevo si toca subir). */
   target?: { weight: number; reps: number } | null
+  /** Hace un mes o más que no se hace: hoy se propone lo mismo. */
+  afterBreak?: boolean
+  /** Solo en las series de más sin hacer: quitarla. */
+  onRemove?: () => void
   onExpand: () => void
   onChange: (patch: { weight?: number; reps?: number }) => void
   onDone: () => void
@@ -28,13 +32,14 @@ const summary = (s: SetRow, hasWeight: boolean) =>
 const line = (weight: number, reps: number, hasWeight: boolean) =>
   hasWeight ? `${fmtKg(weight)}\u00a0kg × ${reps}` : `${reps}\u00a0${reps === 1 ? 'repe' : 'repes'}`
 
-function goalLabel(prev: SetRow, target: { weight: number; reps: number }, hasWeight: boolean) {
+function goalLabel(prev: SetRow, target: { weight: number; reps: number }, hasWeight: boolean, afterBreak: boolean) {
+  if (afterBreak) return 'Tras el descanso, lo mismo'
   if (hasWeight && target.weight > prev.weight) return 'Hoy sube el peso'
   if (target.reps > prev.reps) return 'Hoy intenta'
   return 'Hoy, igual o más'
 }
 
-export function SetBlock({ set, total, expanded, weightStep, repRange, progressAt, previous, previousWhen, target, onExpand, onChange, onDone, onUndo }: Props) {
+export function SetBlock({ set, total, expanded, weightStep, repRange, progressAt, previous, previousWhen, target, afterBreak = false, onRemove, onExpand, onChange, onDone, onUndo }: Props) {
   const n = set.setIndex + 1
   const hasWeight = weightStep > 0
 
@@ -88,7 +93,7 @@ export function SetBlock({ set, total, expanded, weightStep, repRange, progressA
           </div>
           {target && (
             <div className="set__prev-row set__prev-row--goal">
-              <span className="set__prev-label">{goalLabel(previous, target, hasWeight)}</span>
+              <span className="set__prev-label">{goalLabel(previous, target, hasWeight, afterBreak)}</span>
               <span className="set__prev-value">{line(target.weight, target.reps, hasWeight)}</span>
             </div>
           )}
@@ -113,6 +118,12 @@ export function SetBlock({ set, total, expanded, weightStep, repRange, progressA
         <Check size={40} strokeWidth={3.5} aria-hidden />
         Hecha
       </button>
+      {onRemove && (
+        <button type="button" className="link-btn set__remove" onClick={onRemove}>
+          <X size={24} aria-hidden />
+          Quitar esta serie
+        </button>
+      )}
     </section>
   )
 }

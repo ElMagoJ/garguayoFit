@@ -42,9 +42,11 @@ describe('progresión por la 2.ª serie', () => {
     ])
   })
 
-  it('la 2.ª serie sin marcar → no sube', () => {
+  it('la 2.ª serie sin marcar → decide la 3.ª (la nueva 2.ª); con una sola hecha no sube', () => {
     const rows = logged([[20, 12], [20, 12], [20, 12]])
     rows[1].done = false
+    expect(planSets(input, rows).increaseTo).toBe(22.5)
+    rows[2].done = false
     expect(planSets(input, rows).increaseTo).toBeNull()
   })
 
@@ -101,10 +103,26 @@ describe('casos raros de la progresión', () => {
     expect(p.sets).toEqual(Array(3).fill({ weight: 40, reps: 12 }))
   })
 
-  it('hicieron la 1.ª y la 3.ª pero no la 2.ª: no sube (la regla mira solo la 2.ª)', () => {
-    const p = planSets(input, at([[0, 40, 12], [2, 40, 12]]))
+  it('se saltaron la 2.ª: decide la siguiente hecha (la nueva 2.ª)', () => {
+    expect(planSets(input, at([[0, 40, 12], [2, 40, 10]])).increaseTo).toBe(42.5)
+    const p = planSets(input, at([[0, 40, 12], [2, 40, 9]]))
     expect(p.increaseTo).toBeNull()
-    expect(p.sets[1]).toEqual({ weight: 40, reps: 12 })
+    expect(p.sets[1]).toEqual({ weight: 40, reps: 10 })
+  })
+
+  it('una serie de más no cambia cuál decide y no pasa a la siguiente vez', () => {
+    const p = planSets(input, at([[0, 40, 10], [1, 40, 9], [2, 40, 8], [3, 40, 7]]))
+    expect(p.increaseTo).toBeNull()
+    expect(p.sets).toHaveLength(3)
+  })
+
+  it('tras un mes sin hacerlo: lo mismo que la última vez, sin subir ni pedir una más', () => {
+    const last = at([[0, 40, 12], [1, 40, 11], [2, 40, 9]])
+    const p = planSets({ ...input, daysSinceLast: 30 }, last)
+    expect(p.afterBreak).toBe(true)
+    expect(p.increaseTo).toBeNull()
+    expect(p.sets).toEqual([{ weight: 40, reps: 12 }, { weight: 40, reps: 11 }, { weight: 40, reps: 9 }])
+    expect(planSets({ ...input, daysSinceLast: 29 }, last).increaseTo).toBe(42.5)
   })
 
   it('una serie con menos peso del propuesto: se respeta su peso la próxima vez', () => {
