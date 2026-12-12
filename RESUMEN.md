@@ -78,7 +78,7 @@ El commit de la **fase 3 (`a086f0e`) no pasa `tsc`**: tiene una variable sin usa
 - **Rotación de días** (siguiente al último hecho, sin calendario). Si quieres días fijos de la semana, se cambia en `src/logic/schedule.ts`.
 - **Copiar peso a las series siguientes:** al marcar una serie, las siguientes sin marcar se ponen con su peso. Me pareció lo natural.
 - **Copias:** restaurar sustituye todo, no mezcla.
-- La paleta y la tipografía están justificadas en DECISIONS.md → "Identidad visual". Lo único llamativo es el aviso en mostaza de subida de peso.
+- La paleta y la tipografía están justificadas en DECISIONS.md → "Identidad visual". Regla 60-30-10: negro grafito, gris y un solo acento amarillo (los ojos de la gata) para lo que hay que tocar, lo hecho y la subida de peso.
 
 ## Pendiente / ideas fuera del alcance de esta noche
 - Botón de compartir la copia a un contacto fijo (necesitaría saber cuál).

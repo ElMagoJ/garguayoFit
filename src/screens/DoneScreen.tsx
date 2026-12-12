@@ -159,7 +159,7 @@ export function DoneScreen({ profile, routine, session, onSettings, onAnother }:
                   <span className="win__name">
                     {firsts === 1 ? 'Un ejercicio nuevo' : `${firsts} ejercicios nuevos`}
                   </span>
-                  <span className="win__text">Ya tienen tu marca para comparar la próxima vez</span>
+                  <span className="win__text">{firsts === 1 ? 'Ya tiene' : 'Ya tienen'} tu marca para comparar la próxima vez</span>
                 </span>
               </li>
             )}

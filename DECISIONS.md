@@ -47,7 +47,7 @@ Registro de decisiones tomadas en modo autónomo. Cada una: qué y por qué.
 - **Claves del JSON en inglés** (`name`, `accessory`, `pulleyHeight`…), valores en español. Es lo habitual en código y lo explica el README.
 
 ## Pantalla de hoy
-- **Una serie abierta cada vez.** La serie en curso se ve grande (peso, veces, tic); las hechas se pliegan en verde con su resumen y un botón para desmarcar; las pendientes son una fila que se abre al tocarla. Al marcar una, se abre sola la siguiente.
+- **Una serie abierta cada vez.** La serie en curso se ve grande (peso, veces, tic); las hechas se pliegan (con el tic en el acento) con su resumen y un botón para desmarcar; las pendientes son una fila que se abre al tocarla. Al marcar una, se abre sola la siguiente.
 - **Mantener pulsado + o − repite** (tras 0,45 s, cada 0,11 s), para no dar 16 toques de 0 a 40 kg. El valor cambia al apoyar el dedo. Vibración corta al pulsar (si el móvil lo permite).
 - **Si cambias el peso en una serie, las siguientes sin marcar se ponen con ese peso** al marcarla. Es lo que haría cualquiera a mano.
 - **Ejercicios sin peso** (`weightIncrement: 0`): solo se muestran las veces.
@@ -61,7 +61,7 @@ Registro de decisiones tomadas en modo autónomo. Cada una: qué y por qué.
 - Función pura `planSets` en `src/logic/progression.ts`, con 13 tests.
 - **Regla del autor:** sube el peso si la última vez la **2.ª serie** llegó a **10 veces o más**. No se mira la última serie a propósito: puede salir peor por cansancio. Con una sola serie, decide esa.
 - El 10 se puede cambiar por ejercicio con `progressAt` en la rutina (o "Sube con" en el panel).
-- Al subir: peso de la 2.ª serie + incremento de esa máquina, y todas las series vuelven al mínimo de veces. Aviso en mostaza "Hoy sube a X kg" con el porqué ("La última vez hiciste N veces en la 2.ª serie").
+- Al subir: peso de la 2.ª serie + incremento de esa máquina, y todas las series vuelven al mínimo de veces. Aviso en el acento "Hoy sube a X kg" con el porqué ("La última vez hiciste N veces en la 2.ª serie").
 - **Si no**, se repite lo de la última vez serie a serie (la serie que falte copia la última hecha).
 - Si la 2.ª serie no se marcó, no se sube.
 - La "última vez" es la sesión más reciente con alguna serie marcada de ese ejercicio, sea del día que sea (un ejercicio puede estar en varios días).
