@@ -46,7 +46,11 @@ function AppContent() {
       const link = parseProfileLink(location.hash, profiles.map((p) => p.id))
       if (link) {
         await setSetting('profileId', link.profileId)
-        if (link.token) await setSetting('syncToken', link.token)
+        if (link.token) {
+          // El código solo vale para el perfil de su enlace: se guardan juntos.
+          await setSetting('syncToken', link.token)
+          await setSetting('syncProfile', link.profileId)
+        }
         history.replaceState(history.state, '', location.pathname + location.search)
       }
       const id = await getSetting<string>('profileId')

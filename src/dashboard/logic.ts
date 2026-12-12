@@ -5,7 +5,14 @@ import type { SessionDoc } from '../sync/types'
 
 /** Entrenos con al menos una serie hecha, del más reciente al más antiguo. */
 export function realSessions(sessions: SessionDoc[]): SessionDoc[] {
-  return sessions.filter((s) => s.sets.some((x) => x.done)).sort((a, b) => b.startedAt - a.startedAt)
+  // El mismo entreno puede estar en dos sitios si se cambió el código del enlace: se queda la versión más nueva.
+  const byKey = new Map<string, SessionDoc>()
+  for (const s of sessions) {
+    const k = `${s.profileId}-${s.startedAt}`
+    const prev = byKey.get(k)
+    if (!prev || s.updatedAt > prev.updatedAt) byKey.set(k, s)
+  }
+  return [...byKey.values()].filter((s) => s.sets.some((x) => x.done)).sort((a, b) => b.startedAt - a.startedAt)
 }
 
 export interface ExerciseGroup {

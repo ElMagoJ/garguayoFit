@@ -9,11 +9,13 @@
 | (este) | Documentación al día |
 
 ### Verificado en esta ronda
-- Build, lint y `tsc` limpios. **80 tests** (antes 45): progresión por la 2.ª serie (13), enlaces, migración v2 → v3, cola de envío (sin red, cambios durante el envío, desmarcar), rutina remota (válida, rota → se queda la última buena, borrada → empaquetada, sin red), rutina que cambia a mitad de entreno o pierde el día que tocaba, lógica del panel.
+- Build, lint y `tsc` limpios. **84 tests** (antes 45): progresión por la 2.ª serie (13), enlaces, migración v2 → v3, cola de envío (sin red, cambios durante el envío, desmarcar), rutina remota (válida, rota → se queda la última buena, borrada → empaquetada, sin red), rutina que cambia a mitad de entreno o pierde el día que tocaba, lógica del panel.
 - Un test destapó un fallo real que ya está arreglado: desmarcar la única serie hecha no llegaba al panel.
 - Capturas de la app otra vez a 360 y 412 (oscuro, claro y enlace `#celia`). Actualización y modo sin conexión siguen funcionando.
 - Panel en modo demo, revisado con capturas a 1366 px y 412 px (`docs/screenshots/dashboard/`): sin errores en consola ni desbordes.
-- Firebase y el panel no entran en la caché sin conexión de los móviles (comprobado en `sw.js`).
+- Firebase y el panel no entran en la caché sin conexión de los móviles. Comprobado en `sw.js` **con y sin** configuración de Firebase: con configuración, el empaquetador metía Firebase en el fichero de React y la app no habría abierto sin conexión. Ya está arreglado: Firebase va en ficheros propios y los móviles solo descargan Firestore (39 KB comprimidos), nunca el inicio de sesión.
+- **Cobertura mala al abrir:** compilando con una configuración falsa y con Firebase bloqueado sin responder, la pantalla de hoy aparece en unos 3 s.
+- Envíos rechazados por el servidor (código borrado, otra persona en un móvil compartido) se descartan sin bloquear la cola; si el problema es la red, se reintenta.
 
 ### No verificado en esta ronda
 - **Nada contra un Firebase real:** no hay proyecto todavía. La sincronización está probada con un transporte simulado, no con Firestore.

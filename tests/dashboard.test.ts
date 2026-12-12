@@ -31,6 +31,14 @@ describe('dashboard: entrenos', () => {
     expect(realSessions(data).map((s) => s.startedAt)).toEqual([3 * DAY, 2 * DAY, 1 * DAY])
   })
 
+  it('el mismo entreno subido con dos códigos sale una vez (la versión más nueva)', () => {
+    const a = session('jaco', 5 * DAY, [['prensa', 60, 10, true]])
+    const b = { ...a, updatedAt: a.updatedAt + 1, sets: [{ ...a.sets[0], weight: 65 }] }
+    const r = realSessions([a, b])
+    expect(r).toHaveLength(1)
+    expect(r[0].sets[0].weight).toBe(65)
+  })
+
   it('la evolución usa el peso de la 2.ª serie', () => {
     const p = progressByExercise(data, 'yoli').get('polea')!
     expect(p.points.map((x) => x.weight)).toEqual([22.5, 22.5])

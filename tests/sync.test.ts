@@ -67,7 +67,7 @@ describe('envío de entrenos al dashboard', () => {
     const t = await getToday(profile, routineFor(profile)!, t0)
     await markFirst(t.session.id!)
     const tr = fakeTransport()
-    expect(await flushOutbox(tr, 'tok', '1.0')).toEqual({ sent: 1, failed: false })
+    expect(await flushOutbox(tr, 'tok', 'madre', '1.0')).toEqual({ sent: 1, failed: false, dropped: 0 })
     expect(await db.outbox.count()).toBe(0)
     const key = `madre-${t0}`
     const doc = tr.pushed.get(key)!
@@ -77,7 +77,7 @@ describe('envío de entrenos al dashboard', () => {
     expect(doc.sets[0].exerciseName).toBeTruthy()
 
     await finishSession(t.session.id!, t0 + 60_000)
-    await flushOutbox(tr, 'tok', '1.0')
+    await flushOutbox(tr, 'tok', 'madre', '1.0')
     expect(tr.pushed.size).toBe(1)
     expect(tr.pushed.get(key)!.finishedAt).toBe(t0 + 60_000)
   })
@@ -86,10 +86,10 @@ describe('envío de entrenos al dashboard', () => {
     const t = await getToday(profile, routineFor(profile)!, t0)
     const s = await markFirst(t.session.id!)
     const tr = fakeTransport()
-    await flushOutbox(tr, 'tok', '1.0')
+    await flushOutbox(tr, 'tok', 'madre', '1.0')
     await markFirst(t.session.id!) // otra
     await updateSet(s.id!, { done: false })
-    await flushOutbox(tr, 'tok', '1.0')
+    await flushOutbox(tr, 'tok', 'madre', '1.0')
     const doc = tr.pushed.get(`madre-${t0}`)!
     expect(doc.sets.find((x) => x.exerciseId === s.exerciseId && x.setIndex === s.setIndex)!.done).toBe(false)
   })
@@ -99,10 +99,10 @@ describe('envío de entrenos al dashboard', () => {
     await markFirst(t.session.id!)
     const tr = fakeTransport()
     tr.setFail(true)
-    expect((await flushOutbox(tr, 'tok', '1.0')).failed).toBe(true)
+    expect((await flushOutbox(tr, 'tok', 'madre', '1.0')).failed).toBe(true)
     expect(await db.outbox.count()).toBe(1)
     tr.setFail(false)
-    await flushOutbox(tr, 'tok', '1.0')
+    await flushOutbox(tr, 'tok', 'madre', '1.0')
     expect(await db.outbox.count()).toBe(0)
     expect(tr.pushed.size).toBe(1)
   })
@@ -116,7 +116,7 @@ describe('envío de entrenos al dashboard', () => {
       await original(...a)
       await db.outbox.put({ sessionId: t.session.id!, queuedAt: Date.now() + 999 })
     }
-    await flushOutbox(tr, 'tok', '1.0')
+    await flushOutbox(tr, 'tok', 'madre', '1.0')
     expect(await db.outbox.count()).toBe(1)
   })
 
@@ -124,16 +124,59 @@ describe('envío de entrenos al dashboard', () => {
     const t = await getToday(profile, routineFor(profile)!, t0)
     const s = await markFirst(t.session.id!)
     const tr = fakeTransport()
-    await flushOutbox(tr, 'tok', '1.0')
+    await flushOutbox(tr, 'tok', 'madre', '1.0')
     await updateSet(s.id!, { done: false })
-    await flushOutbox(tr, 'tok', '1.0')
+    await flushOutbox(tr, 'tok', 'madre', '1.0')
     expect(tr.pushed.get(`madre-${t0}`)!.sets.some((x) => x.done)).toBe(false)
+  })
+
+  it('móvil compartido: lo de otra persona se queda en local y no bloquea lo suyo', async () => {
+    const padre = getProfile('padre')!
+    const a = await getToday(padre, routineFor(padre)!, t0) // primero en la cola
+    await markFirst(a.session.id!)
+    const b = await getToday(profile, routineFor(profile)!, t0)
+    await markFirst(b.session.id!)
+    const tr = fakeTransport()
+    const r = await flushOutbox(tr, 'tok', 'madre', '1.0')
+    expect(r).toMatchObject({ failed: false, dropped: 1, sent: 1 })
+    expect([...tr.pushed.keys()]).toEqual([`madre-${t0}`])
+    expect(await db.outbox.count()).toBe(0)
+  })
+
+  it('un rechazo del servidor descarta ese entreno y sigue con los demás', async () => {
+    const a = await getToday(profile, routineFor(profile)!, t0)
+    await markFirst(a.session.id!)
+    await finishSession(a.session.id!, t0 + 1000)
+    const b = await getToday(profile, routineFor(profile)!, t0 + 86_400_000)
+    await markFirst(b.session.id!, t0 + 86_400_000)
+    const tr = fakeTransport()
+    const original = tr.pushSession
+    tr.pushSession = async (token, key, doc) => {
+      if (doc.startedAt === t0) throw Object.assign(new Error('no'), { code: 'permission-denied' })
+      return original(token, key, doc)
+    }
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const r = await flushOutbox(tr, 'tok', 'madre', '1.0')
+    expect(r).toMatchObject({ failed: false, dropped: 1, sent: 1 })
+    expect(tr.pushed.has(`madre-${t0 + 86_400_000}`)).toBe(true)
+    expect(await db.outbox.count()).toBe(0)
+  })
+
+  it('un error pasajero (sin servicio) no descarta nada', async () => {
+    const t = await getToday(profile, routineFor(profile)!, t0)
+    await markFirst(t.session.id!)
+    const tr = fakeTransport()
+    tr.pushSession = async () => {
+      throw Object.assign(new Error('x'), { code: 'unavailable' })
+    }
+    expect((await flushOutbox(tr, 'tok', 'madre', '1.0')).failed).toBe(true)
+    expect(await db.outbox.count()).toBe(1)
   })
 
   it('un entreno que ya no existe sale de la cola sin enviar nada', async () => {
     await db.outbox.put({ sessionId: 999, queuedAt: 1 })
     const tr = fakeTransport()
-    await flushOutbox(tr, 'tok', '1.0')
+    await flushOutbox(tr, 'tok', 'madre', '1.0')
     expect(tr.pushed.size).toBe(0)
     expect(await db.outbox.count()).toBe(0)
   })

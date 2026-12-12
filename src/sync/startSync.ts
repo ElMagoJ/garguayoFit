@@ -20,12 +20,16 @@ function transport(): Promise<SyncTransport | null> {
 
 export const syncEnabled = () => firebaseConfig !== null
 
-/** Antes de enseñar el entreno: rutina guardada y, si hay red rápida, la más reciente. */
-export async function prepareContent(profileId: string): Promise<void> {
+/**
+ * Antes de enseñar el entreno: rutina guardada y, si hay red rápida, la más reciente.
+ * El tiempo límite cubre TODO (descargar Firebase + la rutina): con mala cobertura nunca se queda la pantalla en blanco.
+ */
+export async function prepareContent(profileId: string, timeoutMs = 2500): Promise<void> {
   await loadCachedRemote()
-  if (!navigator.onLine) return
-  const t = await transport()
-  if (t) await refreshRemote(t, profileId)
+  if (!navigator.onLine || !syncEnabled()) return
+  const update = transport().then((t) => (t ? refreshRemote(t, profileId, timeoutMs) : null))
+  update.catch(() => {})
+  await Promise.race([update, new Promise((r) => setTimeout(r, timeoutMs))])
 }
 
 let flushing = false
@@ -34,12 +38,13 @@ let timer: ReturnType<typeof setTimeout> | undefined
 async function flush() {
   if (flushing || !navigator.onLine) return
   const token = await getSetting<string>('syncToken')
-  if (!token) return
+  const tokenProfile = await getSetting<string>('syncProfile')
+  if (!token || !tokenProfile) return
   const t = await transport()
   if (!t) return
   flushing = true
   try {
-    await flushOutbox(t, token, __APP_VERSION__)
+    await flushOutbox(t, token, tokenProfile, __APP_VERSION__)
   } finally {
     flushing = false
   }

@@ -5,7 +5,9 @@ import { resolve } from 'node:path'
 
 // Lo que solo hace falta con red (Firebase) o solo en tu ordenador (el panel) va en ficheros "online-*",
 // que NO entran en la caché sin conexión de los móviles: así la app de la familia no pesa más.
-const onlineOnly = (ids: string[]) => ids.some((id) => /[\\/](firebase|@firebase|src[\\/]dashboard|src[\\/]sync[\\/]firestoreTransport)/.test(id))
+// "every": un fichero mezclado (con React, p. ej.) nunca se queda fuera de la caché; como mucho pesa algo más.
+const onlineOnly = (ids: string[]) =>
+  ids.length > 0 && ids.every((id) => /[\\/](firebase|@firebase|idb|tslib|src[\\/]dashboard|src[\\/]sync[\\/]firestoreTransport)[\\/.]/.test(id) || id.startsWith('\0'))
 
 // En GitHub Pages la app vive en /<nombre-del-repo>/. El workflow pasa BASE_PATH.
 const base = process.env.BASE_PATH ?? '/'
@@ -18,6 +20,14 @@ export default defineConfig({
       input: { main: resolve(import.meta.dirname, 'index.html'), dashboard: resolve(import.meta.dirname, 'dashboard.html') },
       output: {
         entryFileNames: (c) => (c.name === 'dashboard' ? 'assets/online-dashboard-[hash].js' : 'assets/[name]-[hash].js'),
+        // Firebase siempre en ficheros propios: si no, el empaquetador puede mezclarlo con React.
+        // El inicio de sesión (solo lo usa el panel) aparte, para que los móviles no lo descarguen.
+        advancedChunks: {
+          groups: [
+            { name: 'firebase-auth', test: /node_modules[\\/]@?firebase[\\/]auth/, priority: 2 },
+            { name: 'firebase', test: /node_modules[\\/](@?firebase|idb)[\\/]/, priority: 1 },
+          ],
+        },
         chunkFileNames: (c) => (onlineOnly(c.moduleIds) ? 'assets/online-[name]-[hash].js' : 'assets/[name]-[hash].js'),
         assetFileNames: (a) => (a.names.some((n) => n.startsWith('dashboard')) ? 'assets/online-[name]-[hash][extname]' : 'assets/[name]-[hash][extname]'),
       },

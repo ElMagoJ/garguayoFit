@@ -83,7 +83,7 @@ export function ExercisesTab({ api, edits, onSaved }: { api: DashboardApi; edits
                   </label>
                   <label className="field">
                     <span>Sube de (kg)</span>
-                    <input type="number" min={0} step={0.5} value={Number(value(e.id, 'weightIncrement'))} onChange={(ev) => set(e.id, 'weightIncrement', Number(ev.target.value))} />
+                    <input type="number" min={0} step={0.5} value={Number.isNaN(Number(value(e.id, 'weightIncrement'))) ? '' : Number(value(e.id, 'weightIncrement'))} onChange={(ev) => set(e.id, 'weightIncrement', ev.target.value.trim() === '' ? NaN : Number(ev.target.value))} />
                   </label>
                 </div>
                 <label className="field">

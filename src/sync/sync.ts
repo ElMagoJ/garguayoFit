@@ -41,16 +41,34 @@ export async function buildSessionDoc(sessionId: number, appVersion: string, now
   }
 }
 
-/** Envía todo lo pendiente. Se para en el primer fallo (sin red) y lo reintenta la próxima vez. */
-export async function flushOutbox(transport: SyncTransport, token: string, appVersion: string): Promise<{ sent: number; failed: boolean }> {
+/** Errores de Firestore que no se arreglan reintentando (el servidor dice "no"): ese entreno se descarta y se sigue. */
+const PERMANENT = new Set(['permission-denied', 'invalid-argument', 'not-found', 'failed-precondition', 'out-of-range', 'unauthenticated'])
+export const isPermanent = (e: unknown) => typeof e === 'object' && e !== null && PERMANENT.has(String((e as { code?: unknown }).code))
+
+/**
+ * Envía todo lo pendiente de `profileId` (el perfil del enlace con el que se obtuvo el código).
+ * - Entrenos de otro perfil (móvil compartido): se quedan solo en local.
+ * - Rechazo permanente (código borrado, datos no válidos): se descarta ese y se sigue con los demás.
+ * - Sin red o error pasajero: se para y se reintenta la próxima vez.
+ */
+export async function flushOutbox(
+  transport: SyncTransport,
+  token: string,
+  profileId: string,
+  appVersion: string,
+): Promise<{ sent: number; failed: boolean; dropped: number }> {
   let sent = 0
+  let dropped = 0
   for (const row of await db.outbox.toArray()) {
     const built = await buildSessionDoc(row.sessionId, appVersion)
     try {
       // Se envía aunque no quede nada hecho: así un "desmarcar" también llega (el dashboard oculta los vacíos).
-      if (built) await transport.pushSession(token, built.key, built.doc)
-    } catch {
-      return { sent, failed: true }
+      if (built && built.doc.profileId === profileId) await transport.pushSession(token, built.key, built.doc)
+      else if (built) dropped++
+    } catch (e) {
+      if (!isPermanent(e)) return { sent, failed: true, dropped }
+      console.warn('[sync] Entreno rechazado, se queda solo en el móvil:', built?.key, e)
+      dropped++
     }
     // Si cambió mientras se enviaba, se queda en la cola para el siguiente envío.
     await db.transaction('rw', db.outbox, async () => {
@@ -59,7 +77,7 @@ export async function flushOutbox(transport: SyncTransport, token: string, appVe
     })
     sent++
   }
-  return { sent, failed: false }
+  return { sent: sent - dropped, failed: false, dropped }
 }
 
 /** Aplica la última rutina guardada (sirve sin conexión). */

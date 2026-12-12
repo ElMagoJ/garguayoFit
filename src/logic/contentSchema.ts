@@ -95,6 +95,7 @@ export function validateContent(
       dayIds.add(d.id)
       if (typeof d.id !== 'string' || !d.id || typeof d.name !== 'string' || !d.name.trim())
         errors.push(`Rutina "${r.id}": cada día necesita id y nombre.`)
+      else if (d.id.length > 60 || d.name.length > 60) errors.push(`Rutina "${r.id}": el nombre del día "${d.name.slice(0, 20)}…" es demasiado largo (máx. 60).`)
       if (!Array.isArray(d.exercises) || !d.exercises.length) errors.push(`Rutina "${r.id}", ${d.name}: no tiene ejercicios.`)
       for (const re of Array.isArray(d.exercises) ? d.exercises : []) {
         const where = `Rutina "${r.id}", ${d.name}, "${re.exercise}"`
