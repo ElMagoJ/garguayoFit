@@ -712,6 +712,98 @@
   margin-top: 8px;
 }
 
+/* ---------- Inicio ---------- */
+
+.home {
+  gap: 1.1rem;
+  padding-bottom: calc(var(--tap-xl) + 40px + var(--safe-bottom));
+}
+
+.home__logo {
+  width: 48px;
+  height: 48px;
+}
+
+.home__hero {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.home__hello {
+  font-size: var(--fs-lead);
+  font-weight: 700;
+  color: var(--ink-2);
+  margin-bottom: 0.75rem;
+}
+
+.home__label {
+  font-size: var(--fs-body);
+  color: var(--ink-2);
+}
+
+.home__day {
+  font-size: 3.25rem;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.home__meta {
+  margin-top: 0.4rem;
+  font-size: var(--fs-body);
+  font-weight: 700;
+}
+
+.home__last {
+  font-size: var(--fs-small);
+  color: var(--ink-2);
+}
+
+.home__list {
+  list-style: none;
+  margin: 0;
+  padding: 0.35rem 1.1rem;
+}
+
+.home__ex {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.85rem 0;
+}
+
+.home__ex + .home__ex {
+  border-top: 1px solid var(--line);
+}
+
+.home__ex-name {
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.home__ex-meta {
+  font-size: var(--fs-small);
+  color: var(--ink-2);
+}
+
+.home__ex-up {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.2rem;
+  font-size: var(--fs-small);
+  font-weight: 800;
+  color: var(--leaf-ink);
+}
+
+.home__other {
+  align-self: center;
+}
+
+.bottombar--single {
+  grid-template-columns: 1fr;
+}
+
 /* ---------- Hecho ----------
  * El único momento "fuerte" de la app: la gata con el tic, la frase de ánimo y lo que ha
  * mejorado hoy. Una sola entrada orquestada (la gata y luego las mejoras, una a una).

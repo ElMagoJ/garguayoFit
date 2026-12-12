@@ -1,0 +1,102 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { ChevronRight, Settings, TrendingUp } from 'lucide-react'
+import { getExercise } from '../content'
+import { db, dayOf, planFor } from '../db/repo'
+import type { SessionRow } from '../db/schema'
+import type { Profile, Routine } from '../logic/contentSchema'
+import { shortAgo } from '../logic/dates'
+import { fmtKg } from '../logic/format'
+
+interface Props {
+  profile: Profile
+  routine: Routine
+  session: SessionRow
+  onStart: () => void
+  onSettings: () => void
+}
+
+const shortName = (id: string) => (getExercise(id)?.name ?? id).replace(/^\[Ejemplo\]\s*/, '').split(':')[0]
+
+const greeting = (h: number) => (h < 6 ? 'Hola' : h < 14 ? 'Buenos días' : h < 21 ? 'Buenas tardes' : 'Buenas noches')
+
+/**
+ * Inicio: qué toca hoy, cuándo fue el último entreno y un botón grande para empezar.
+ * Solo sale si el entreno de hoy aún no tiene ninguna serie marcada; si ya se empezó, la app
+ * entra directa al ejercicio pendiente.
+ */
+export function HomeScreen({ profile, routine, session, onStart, onSettings }: Props) {
+  const day = dayOf(routine, session.dayId)
+
+  const last = useLiveQuery(async () => {
+    const rows = await db.sessions.where('[profileId+startedAt]').between([profile.id, 0], [profile.id, Infinity]).reverse().toArray()
+    const s = rows.find((r) => r.finishedAt !== null && r.id !== session.id)
+    return s ? { when: shortAgo(s.finishedAt!), day: routine.days.find((d) => d.id === s.dayId)?.name ?? null } : null
+  }, [profile.id, session.id, routine])
+
+  // Lo que sube de peso hoy, para verlo antes de empezar.
+  const ups = useLiveQuery(
+    async () => Object.fromEntries(await Promise.all(day.exercises.map(async (e) => [e.exercise, (await planFor(session, e.exercise)).increaseTo] as const))),
+    [session.id, day],
+  )
+
+  const sets = day.exercises.reduce((t, e) => t + e.sets, 0)
+
+  return (
+    <main className="screen home">
+      <header className="topbar">
+        <img className="home__logo" src={`${import.meta.env.BASE_URL}icons/favicon.svg`} alt="" width={48} height={48} />
+        <div className="topbar__title" />
+        <button type="button" className="icon-btn" onClick={onSettings} aria-label="Ajustes">
+          <Settings size={30} strokeWidth={2.25} />
+        </button>
+      </header>
+
+      <section className="home__hero">
+        <p className="home__hello">
+          {greeting(new Date().getHours())}, {profile.name}
+        </p>
+        <p className="home__label">Hoy toca</p>
+        <h1 className="home__day">{day.name}</h1>
+        <p className="home__meta">
+          {day.exercises.length} {day.exercises.length === 1 ? 'ejercicio' : 'ejercicios'} y {sets} series
+        </p>
+        {last !== undefined && (
+          <p className="home__last">{last ? `Último entreno: ${last.when}${last.day ? `, ${last.day}` : ''}` : 'Es tu primer entreno con la app'}</p>
+        )}
+      </section>
+
+      {routine.sample && <p className="sample-tag">Rutina de ejemplo (datos de prueba)</p>}
+
+      <ol className="home__list card">
+        {day.exercises.map((e) => {
+          const up = ups?.[e.exercise]
+          return (
+            <li key={e.exercise} className="home__ex">
+              <span className="home__ex-name">{shortName(e.exercise)}</span>
+              <span className="home__ex-meta">
+                {e.sets} series de {e.reps[0]} a {e.reps[1]} veces
+              </span>
+              {up != null && (
+                <span className="home__ex-up">
+                  <TrendingUp size={20} strokeWidth={2.5} aria-hidden />
+                  Hoy sube a {fmtKg(up)}&nbsp;kg
+                </span>
+              )}
+            </li>
+          )
+        })}
+      </ol>
+
+      <button type="button" className="link-btn home__other" onClick={onSettings}>
+        Hoy prefiero hacer otro día
+      </button>
+
+      <nav className="bottombar bottombar--single" aria-label="Empezar">
+        <button type="button" className="btn btn--primary btn--xl" onClick={onStart}>
+          Empezar
+          <ChevronRight size={34} strokeWidth={2.75} aria-hidden />
+        </button>
+      </nav>
+    </main>
+  )
+}

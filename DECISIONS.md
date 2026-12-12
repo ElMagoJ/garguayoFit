@@ -138,3 +138,8 @@ Fuentes revisadas el 11/12/2026, leyendo sus páginas y ficheros de licencia:
 - **Tocar el número** (peso o veces) abre el teclado numérico del móvil para escribirlo: 100 kg o un peso que no es múltiplo del incremento sin pulsar + veinte veces. Acepta coma o punto; si lo escrito no vale o se sale de rango, se queda el valor anterior. Los +/− siguen para retocar. Lo pidió el autor.
 - **La última vez, dentro de la serie en curso:** "La última vez, hace 7 días: 30 kg, 10 veces", de esa misma serie, encima del peso de hoy. Así se compara de un vistazo sin entrar al historial, que sigue en su enlace para ver más atrás.
 - **Texto de objetivo según las veces marcadas** (lo pidió el autor): con 10 o más veces dice "10 o más veces: la próxima vez sube el peso", en el color del acento; por debajo, "Objetivo: llegar a 10 veces para subir el peso". El 10 es el `progressAt` del ejercicio en la rutina. En ejercicios sin peso se mantiene "entre X e Y veces".
+
+## Pantalla de inicio
+- Lo pidió el autor y cambia el "cero navegación" del plan original por un toque más. Al abrir la app sale **Inicio**: saludo, qué día toca con sus ejercicios (series y rango de veces), cuándo fue el último entreno, qué ejercicios suben hoy de peso y un botón enorme **Empezar**.
+- Solo sale mientras el entreno de hoy no tenga ninguna serie marcada. Si ya se empezó (o Android cerró la app a mitad), se entra directo al ejercicio pendiente, como antes. Al cambiar de día desde Ajustes o al "entrenar otra vez hoy" también se entra directo.
+- "Hoy prefiero hacer otro día" abre Ajustes, donde ya estaba el selector de día.

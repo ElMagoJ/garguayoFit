@@ -2,10 +2,12 @@ import { useCallback, useEffect, useState } from 'react'
 import { getExercise, getProfile, profiles, routineFor } from './content'
 import { parseProfileLink } from './logic/link'
 import { prepareContent } from './sync/startSync'
-import { createSession, getSetting, getToday, setSetting, switchDay, type TodayState } from './db/repo'
+import { createSession, db, getSetting, getToday, setSetting, switchDay, type TodayState } from './db/repo'
 import { useOverlay } from './components/useOverlay'
 import { nextDayId } from './logic/schedule'
 import { DoneScreen } from './screens/DoneScreen'
+import { HomeScreen } from './screens/HomeScreen'
+import { useLiveQuery } from 'dexie-react-hooks'
 import { HistoryScreen } from './screens/HistoryScreen'
 import { MediaViewer } from './screens/MediaViewer'
 import { ProfilePicker } from './screens/ProfilePicker'
@@ -31,6 +33,8 @@ function AppContent() {
   const [profileId, setProfileId] = useState<string | null | undefined>(undefined)
   const [today, setToday] = useState<TodayState | null>(null)
   const { overlay, open, close } = useOverlay<Overlay>()
+  // Inicio: se enseña al abrir mientras el entreno de hoy no tenga ninguna serie marcada.
+  const [started, setStarted] = useState<number | null>(null)
 
   // Rutina del dashboard (si la hay) lista antes de enseñar nada; contentRev fuerza el repintado al cambiar.
   const [preparedFor, setPreparedFor] = useState<string | null>(null)
@@ -98,6 +102,9 @@ function AppContent() {
     return () => document.removeEventListener('visibilitychange', onVisible)
   }, [load, profileId])
 
+  const activeId = today?.kind === 'active' ? today.session.id! : null
+  const anyDone = useLiveQuery(async () => (activeId == null ? false : (await db.sets.where('sessionId').equals(activeId).filter((r) => r.done).count()) > 0), [activeId])
+
   if (profileId === undefined || (profile && !ready)) return <div className="screen" aria-busy="true" data-rev={contentRev} />
 
   if (!profile || !routine) {
@@ -144,6 +151,7 @@ function AppContent() {
       onChangeDay={async (dayId) => {
         const s = today.kind === 'active' ? await switchDay(today.session, profile, routine, dayId) : await createSession(profile, routine, dayId)
         setToday({ kind: 'active', session: s })
+        setStarted(s.id!)
         close()
       }}
     />
@@ -155,7 +163,11 @@ function AppContent() {
   return (
     <>
       <div inert={overlay ? true : undefined}>
-        {today.kind === 'active' ? (
+        {today.kind === 'active' && anyDone === undefined ? (
+          <div className="screen" aria-busy="true" />
+        ) : today.kind === 'active' && !anyDone && started !== today.session.id ? (
+          <HomeScreen profile={profile} routine={routine} session={today.session} onStart={() => setStarted(today.session.id!)} onSettings={() => open({ kind: 'settings' })} />
+        ) : today.kind === 'active' ? (
           <Workout
             key={today.session.id}
             routine={routine}
@@ -173,6 +185,7 @@ function AppContent() {
             onSettings={() => open({ kind: 'settings' })}
             onAnother={async () => {
               const s = await createSession(profile, routine, nextDayId(routine, today.session.dayId))
+              setStarted(s.id!)
               setToday({ kind: 'active', session: s })
             }}
           />

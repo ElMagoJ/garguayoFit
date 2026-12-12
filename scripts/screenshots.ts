@@ -21,6 +21,15 @@ const viewports = [
   { name: '412', width: 412, height: 915 }, // Redmi Note
 ]
 
+/** Al abrir, la app enseña el inicio si el entreno de hoy no tiene nada marcado: se pulsa Empezar. */
+async function enter(p: Page) {
+  const empezar = p.getByRole('button', { name: 'Empezar' })
+  const ejercicio = p.getByText('Ejercicio 1 de')
+  await empezar.or(ejercicio).first().waitFor()
+  if (await empezar.isVisible()) await empezar.click()
+  await ejercicio.waitFor()
+}
+
 const browser = await chromium.launch({ channel: 'chrome' })
 try {
   for (const vp of viewports) {
@@ -51,7 +60,9 @@ try {
     await shot('01-elegir-persona')
 
     await page.getByRole('button', { name: /Yoli/ }).click()
-    await page.getByText('Ejercicio 1 de').waitFor()
+    await page.getByRole('button', { name: 'Empezar' }).waitFor()
+    await shot('01b-inicio')
+    await enter(page)
     await shot('02-hoy-ejercicio-1')
     await shot('02b-hoy-ejercicio-1-completo', true)
 
@@ -122,7 +133,7 @@ try {
       await new Promise((r) => (tx.oncomplete = r))
     })
     await page.reload()
-    await page.getByText('Ejercicio 1 de').waitFor()
+    await enter(page)
     await shot('09-otro-dia')
     await page.getByRole('button', { name: 'Siguiente' }).click()
     await page.getByRole('button', { name: 'Ver cómo se hace' }).click()
@@ -207,7 +218,7 @@ try {
     const linkCtx = await browser.newContext({ ...devices['Pixel 7'], viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: 2 })
     const p3 = await linkCtx.newPage()
     await p3.goto(url + '#celia')
-    await p3.getByText('Ejercicio 1 de').waitFor()
+    await enter(p3)
     if (p3.url().includes('#')) throw new Error('El enlace personal no limpia la URL')
     await p3.getByRole('button', { name: 'Ajustes' }).click()
     await p3.getByText('Ahora entrena: Celia').waitFor()
@@ -240,7 +251,7 @@ try {
   // Sin conexión: la app instalada sigue funcionando.
   await ctx.setOffline(true)
   await page.reload()
-  await page.getByText('Ejercicio 1 de').waitFor()
+  await enter(page)
   const gifOk = await page.evaluate(`(() => {
     const imgs = [...document.images]
     return imgs.length > 0 && imgs.every((i) => i.complete && i.naturalWidth > 0)
