@@ -165,3 +165,7 @@ Fuentes revisadas el 11/12/2026, leyendo sus páginas y ficheros de licencia:
 - Lo pidió el autor: papelera arriba a la izquierda en el entreno, con confirmación ("Seguir entrenando" destacado, "Descartar entreno" debajo). Borra lo apuntado hoy y vuelve a la pantalla de inicio; lo de días anteriores no se toca.
 - Se queda la misma sesión con las series como al empezar (con la propuesta de la última vez) y se reenvía al dashboard: como ya no tiene nada marcado, el dashboard la oculta. Los móviles no pueden borrar en Firestore (solo escribir), así no hace falta abrir ese permiso.
 - No se puede deshacer, y se avisa en la confirmación.
+
+## Sin pantallas sin salida
+- "Cambiar de persona" (Ajustes) abre la elección encima, con "Volver" y con el botón atrás de Android; la persona de ahora sale marcada ("Ahora"). Antes borraba el perfil al entrar y dejaba en una pantalla sin vuelta atrás (lo señaló el autor). Solo cambia si se toca otro nombre.
+- Repaso del resto: Ajustes, Historial y "Cómo se hace" tienen "Volver"/"Cerrar" y atrás de Android; Inicio, Entreno y Hecho tienen Ajustes (y el entreno, la papelera). La elección de la primera vez es la única sin "Volver", porque no hay a dónde volver.

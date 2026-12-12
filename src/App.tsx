@@ -18,7 +18,7 @@ import { BackupSection } from './screens/BackupSection'
 import { InstallCard } from './pwa/InstallCard'
 import { UpdateBanner } from './pwa/UpdateBanner'
 
-type Overlay = { kind: 'media'; exerciseId: string } | { kind: 'history'; exerciseId: string } | { kind: 'settings' }
+type Overlay = { kind: 'media'; exerciseId: string } | { kind: 'history'; exerciseId: string } | { kind: 'settings' } | { kind: 'picker' }
 
 export default function App() {
   return (
@@ -129,12 +129,8 @@ function AppContent() {
       routine={routine}
       session={today.session}
       onClose={close}
-      onChangeProfile={async () => {
-        close()
-        await setSetting('profileId', null)
-        setToday(null)
-        setProfileId(null)
-      }}
+      // Se elige encima de lo que hay, con "Volver": hasta que no toque otro nombre, sigue siendo quien era.
+      onChangeProfile={() => open({ kind: 'picker' })}
       extra={
         <>
           <InstallCard />
@@ -159,6 +155,23 @@ function AppContent() {
 
   const media = overlay?.kind === 'media' ? getExercise(overlay.exerciseId) : undefined
   const historyEx = overlay?.kind === 'history' ? getExercise(overlay.exerciseId) : undefined
+
+  if (overlay?.kind === 'picker') {
+    return (
+      <ProfilePicker
+        current={profile.id}
+        onBack={close}
+        onPick={async (id) => {
+          close()
+          if (id === profile.id) return
+          await setSetting('profileId', id)
+          setToday(null)
+          setStarted(null)
+          setProfileId(id)
+        }}
+      />
+    )
+  }
 
   return (
     <>
