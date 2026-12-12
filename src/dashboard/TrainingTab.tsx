@@ -82,7 +82,7 @@ export function TrainingTab({ sessions, onReload }: { sessions: SessionDoc[]; on
                       <thead>
                         <tr>
                           <th scope="col">Ejercicio</th>
-                          <th scope="col">Series (kg × veces)</th>
+                          <th scope="col">Series (kg × repes)</th>
                         </tr>
                       </thead>
                       <tbody>

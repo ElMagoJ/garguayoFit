@@ -170,3 +170,17 @@ Fuentes revisadas el 11/12/2026, leyendo sus páginas y ficheros de licencia:
 - "Cambiar de persona" (Ajustes) abre la elección encima, con "Volver" y con el botón atrás de Android; la persona de ahora sale marcada ("Ahora"). Antes borraba el perfil al entrar y dejaba en una pantalla sin vuelta atrás (lo señaló el autor). Solo cambia si se toca otro nombre.
 - Repaso del resto: Ajustes, Historial y "Cómo se hace" tienen "Volver"/"Cerrar" y atrás de Android; Inicio, Entreno y Hecho tienen Ajustes (y el entreno, la papelera). La elección de la primera vez es la única sin "Volver", porque no hay a dónde volver.
 - **Pruebas visible en «Cambiar de persona» (provisional):** al elegir otra persona desde Ajustes no había forma de volver a Pruebas sin el enlace. Ahora los perfiles ocultos salen en esa lista (no en la primera elección). Antes de dar la app a la familia, decidir si se quita.
+
+## Casos raros del entreno (blindaje)
+
+- **«Repes» en vez de «veces»** en todos los textos (lo pidió el autor: es la palabra que usan).
+- **Terminar sin marcar nada** no cuenta como entreno: sale «No has marcado ninguna serie» con «Seguir entrenando» de botón principal y «Salir sin guardar». Antes se guardaba un entreno vacío, se felicitaba y al día siguiente se saltaba ese día de la rutina.
+- **Terminar sin querer:** en la pantalla final, «Me faltó algo: volver al entreno» reabre el mismo entreno con lo marcado.
+- **Saltarse ejercicios o hacer menos series:** se puede (Siguiente y Terminar siempre funcionan, con aviso de las series sin marcar). Lo no hecho no cuenta: la próxima vez propone lo de la última vez que sí se hizo; una serie no hecha copia la última hecha.
+- **La 2.ª serie decide:** si no se hizo la 2.ª, no sube de peso aunque las otras lleguen. Es la regla al pie de la letra (pregunta abierta en QUESTIONS.md).
+- **Pasar de medianoche:** un entreno empezado hace menos de 5 h sigue abierto.
+- **Llega una rutina nueva del panel a mitad de entreno:** si tiene el mismo día, se sigue con el mismo entreno (antes se cerraba y saltaba a «Hecho»). Y al guardar por primera vez la rutina de alguien desde el panel, sigue por el día que le tocaba en vez de volver al primero.
+- **La rutina baja de series a mitad de entreno:** la serie que sobra no se ve (salvo que ya estuviera hecha).
+- **Mismo ejercicio dos veces en un día:** no se admite (compartirían las series). Pon más series en uno.
+- **Avisos en el panel (no impiden guardar):** mínimo del rango ≥ «sube con» (subiría cada semana solo con marcar lo propuesto) o máximo < «sube con» (nunca subiría). Las rutinas de ejemplo con [10, 12] pasan a [8, 12] por eso.
+- **Día sin ejercicios** (no debería pasar, el contenido se valida): mensaje en vez de pantalla en blanco.

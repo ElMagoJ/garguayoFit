@@ -136,6 +136,13 @@
   align-self: flex-start;
 }
 
+.workout__empty {
+  margin: 2rem 0;
+  font-size: var(--fs-lead);
+  color: var(--ink-2);
+  text-align: center;
+}
+
 .workout__slide {
   animation: slide-fwd 260ms var(--ease-out) both;
 }
@@ -1012,8 +1019,11 @@
   font-weight: 800;
 }
 
-.done__again {
-  align-self: center;
+.done__more {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
 }
 
 /* ---------- Ajustes ---------- */

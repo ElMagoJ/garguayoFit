@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { openDb } from '../src/db/schema'
-import { db, discardSession, getHistory, getToday, finishSession, updateSet, useDb } from '../src/db/repo'
+import { db, discardSession, getHistory, getToday, finishSession, reopenSession, updateSet, useDb } from '../src/db/repo'
 import { getExercise, getProfile, getRoutine } from '../src/content'
 
 vi.mock('../src/content', () => import('./fixtures/content'))
@@ -148,5 +148,80 @@ describe('historial', () => {
     const s = await getToday(profile, routine, t0)
     await doAll(s.session.id!, 20, 10, t0 + 1000)
     expect(await getHistory('padre', exId)).toEqual([])
+  })
+})
+
+describe('casos raros del día a día', () => {
+  it('Terminar sin querer: se puede volver al mismo entreno con lo marcado', async () => {
+    const a = await getToday(profile, routine, t0)
+    const first = (await db.sets.where('sessionId').equals(a.session.id!).first())!
+    await updateSet(first.id!, { done: true }, t0 + 1000)
+    await finishSession(a.session.id!, t0 + 2000)
+    expect((await getToday(profile, routine, t0 + 3000)).kind).toBe('finished')
+    await reopenSession(a.session.id!, t0 + 4000)
+    const b = await getToday(profile, routine, t0 + 5000)
+    expect(b.kind).toBe('active')
+    expect(b.session.id).toBe(a.session.id)
+    expect((await db.sets.get(first.id!))!.done).toBe(true)
+    expect(await db.outbox.get(a.session.id!)).toBeTruthy()
+  })
+
+  it('salir sin marcar nada no avanza la rutina: la próxima vez toca el mismo día', async () => {
+    const a = await getToday(profile, routine, t0)
+    await discardSession(a.session, routine, t0 + 1000)
+    const next = await getToday(profile, routine, t0 + DAY)
+    expect(next.session.dayId).toBe(routine.days[0].id)
+  })
+
+  it('un entreno que pasa de medianoche sigue abierto', async () => {
+    const late = new Date(2026, 11, 1, 23, 30).getTime()
+    const a = await getToday(profile, routine, late)
+    const first = (await db.sets.where('sessionId').equals(a.session.id!).first())!
+    await updateSet(first.id!, { done: true }, late + 60_000)
+    const b = await getToday(profile, routine, late + 50 * 60_000)
+    expect(b.kind).toBe('active')
+    expect(b.session.id).toBe(a.session.id)
+  })
+
+  it('si a mitad de entreno llega la rutina nueva del panel, se sigue con el mismo entreno', async () => {
+    const a = await getToday(profile, routine, t0)
+    const first = (await db.sets.where('sessionId').equals(a.session.id!).first())!
+    await updateSet(first.id!, { done: true }, t0 + 1000)
+    const fromPanel = { ...structuredClone(routine), id: profile.id }
+    const b = await getToday(profile, fromPanel, t0 + 2000)
+    expect(b.kind).toBe('active')
+    expect(b.session.id).toBe(a.session.id)
+    expect((await db.sessions.get(a.session.id!))!.routineId).toBe(profile.id)
+  })
+
+  it('con la rutina nueva del panel, al día siguiente sigue por donde iba (no vuelve al primer día)', async () => {
+    const a = await getToday(profile, routine, t0)
+    await doAll(a.session.id!, 20, 10, t0 + 1000)
+    await finishSession(a.session.id!, t0 + 2000)
+    const fromPanel = { ...structuredClone(routine), id: profile.id }
+    const next = await getToday(profile, fromPanel, t0 + DAY)
+    expect(next.session.dayId).toBe(routine.days[1].id)
+  })
+
+  it('saltarse un ejercicio: la próxima vez propone lo de la última vez que sí se hizo', async () => {
+    const day0 = routine.days[0]
+    const [ex1, ex2] = day0.exercises.map((e) => e.exercise)
+    const a = await getToday(profile, routine, t0)
+    await doAll(a.session.id!, 30, 9, t0 + 1000)
+    await finishSession(a.session.id!, t0 + 2000)
+    // Siguiente vuelta al mismo día: solo hacen el 1.º ejercicio.
+    const b = await getToday(profile, routine, t0 + DAY)
+    await finishSession(b.session.id!, t0 + DAY) // otro día de la rutina, sin nada
+    const c = await getToday(profile, routine, t0 + 2 * DAY)
+    expect(c.session.dayId).toBe(day0.id)
+    for (const s of await db.sets.where('sessionId').equals(c.session.id!).toArray())
+      if (s.exerciseId === ex1) await updateSet(s.id!, { done: true }, t0 + 2 * DAY + 1000)
+    await finishSession(c.session.id!, t0 + 2 * DAY + 2000)
+    const d = await getToday(profile, routine, t0 + 4 * DAY)
+    await finishSession(d.session.id!, t0 + 4 * DAY)
+    const e = await getToday(profile, routine, t0 + 5 * DAY)
+    expect(e.session.dayId).toBe(day0.id)
+    const ex2Sets = (await db.sets.where('sessionId').equals(e.session.id!).toArray()).filter((s) => s.exerciseId === ex2)
+    expect(ex2Sets.map((s) => [s.weight, s.reps])).toEqual(ex2Sets.map(() => [30, 10]))
   })
 })

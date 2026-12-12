@@ -81,3 +81,34 @@ describe('progresión por la 2.ª serie', () => {
     expect(p.sets).toEqual([{ weight: 60, reps: 8 }])
   })
 })
+
+describe('casos raros de la progresión', () => {
+  const at = (rows: [number, number, number][]): LoggedSet[] => rows.map(([setIndex, weight, reps]) => ({ setIndex, weight, reps, done: true }))
+
+  it('solo hicieron 2 de 3 series: la 3.ª copia la última hecha y se decide por la 2.ª', () => {
+    const p = planSets(input, at([[0, 40, 9], [1, 40, 8]]))
+    expect(p.increaseTo).toBeNull()
+    expect(p.sets).toEqual([{ weight: 40, reps: 10 }, { weight: 40, reps: 9 }, { weight: 40, reps: 9 }])
+  })
+
+  it('2 de 3 series con la 2.ª en 10 → sube igual', () => {
+    expect(planSets(input, at([[0, 40, 12], [1, 40, 10]])).increaseTo).toBe(42.5)
+  })
+
+  it('solo la 1.ª serie: no sube (no hay 2.ª) y las demás copian la 1.ª', () => {
+    const p = planSets(input, at([[0, 40, 12]]))
+    expect(p.increaseTo).toBeNull()
+    expect(p.sets).toEqual(Array(3).fill({ weight: 40, reps: 12 }))
+  })
+
+  it('hicieron la 1.ª y la 3.ª pero no la 2.ª: no sube (la regla mira solo la 2.ª)', () => {
+    const p = planSets(input, at([[0, 40, 12], [2, 40, 12]]))
+    expect(p.increaseTo).toBeNull()
+    expect(p.sets[1]).toEqual({ weight: 40, reps: 12 })
+  })
+
+  it('una serie con menos peso del propuesto: se respeta su peso la próxima vez', () => {
+    const p = planSets(input, at([[0, 40, 8], [1, 35, 9], [2, 35, 8]]))
+    expect(p.sets.map((x) => x.weight)).toEqual([40, 35, 35])
+  })
+})

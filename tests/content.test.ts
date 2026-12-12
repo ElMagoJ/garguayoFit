@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { validateContent, type ExercisesFile, type RoutinesFile } from '../src/logic/contentSchema'
+import { routineWarnings, validateContent, type ExercisesFile, type RoutinesFile } from '../src/logic/contentSchema'
 
 const root = resolve(import.meta.dirname, '..', 'content')
 const read = (f: string) => JSON.parse(readFileSync(resolve(root, f), 'utf8'))
@@ -39,5 +39,26 @@ describe('contenido', () => {
     const ro: RoutinesFile = read('routines.json')
     expect(ro.profiles.find((p) => p.id === 'pruebas')?.hidden).toBe(true)
     expect(ro.profiles.filter((p) => !p.hidden).map((p) => p.id)).toEqual(['jaco', 'yoli', 'celia'])
+  })
+
+  it('el mismo ejercicio dos veces en un día no se admite (compartirían series)', () => {
+    const ex: ExercisesFile = {
+      exercises: [{ id: 'a', name: 'A', photo: null, accessory: null, pulleyHeight: null, weightIncrement: 2.5, media: { type: 'video', src: null } }],
+    }
+    const ro: RoutinesFile = {
+      profiles: [{ id: 'p', name: 'P', routine: 'r' }],
+      routines: [{ id: 'r', name: 'R', days: [{ id: 'A', name: 'Día A', exercises: [{ exercise: 'a', sets: 3, reps: [8, 12] }, { exercise: 'a', sets: 2, reps: [8, 12] }] }] }],
+    }
+    expect(validateContent(ex, ro, () => true).join('\n')).toMatch(/dos veces en el mismo día/)
+  })
+
+  it('avisa de rangos con los que la subida de peso no funciona', () => {
+    const day = (reps: [number, number], progressAt?: number) => ({
+      id: 'r', name: 'R', days: [{ id: 'A', name: 'Día A', exercises: [{ exercise: 'a', sets: 3, reps, progressAt }] }],
+    })
+    expect(routineWarnings(day([8, 12]))).toEqual([])
+    expect(routineWarnings(day([10, 12])).join()).toMatch(/subiría de peso cada semana/)
+    expect(routineWarnings(day([6, 8])).join()).toMatch(/nunca propondrá subir/)
+    expect(routineWarnings(day([12, 15], 15))).toEqual([])
   })
 })

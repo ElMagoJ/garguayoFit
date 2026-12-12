@@ -33,15 +33,37 @@ export function Workout({ routine, session, onShowMedia, onShowHistory, onSettin
   if (!sets) return <div className="screen" aria-busy="true" />
 
   const items = day.exercises
-    .map((re) => ({ re, ex: getExercise(re.exercise), sets: sets.filter((s) => s.exerciseId === re.exercise).sort((a, b) => a.setIndex - b.setIndex) }))
+    .map((re) => ({
+      re,
+      ex: getExercise(re.exercise),
+      // Si la rutina bajó de series a mitad de entreno, la que sobra solo se ve si ya estaba hecha.
+      sets: sets.filter((s) => s.exerciseId === re.exercise && (s.done || s.setIndex < re.sets)).sort((a, b) => a.setIndex - b.setIndex),
+    }))
     .filter((x) => x.ex)
+
+  // No debería pasar (el contenido se valida), pero mejor un mensaje que una pantalla en blanco.
+  if (items.length === 0)
+    return (
+      <div className="screen workout">
+        <header className="topbar">
+          <div className="topbar__title">
+            <p className="topbar__name">{day.name}</p>
+          </div>
+          <button type="button" className="icon-btn" onClick={onSettings} aria-label="Ajustes">
+            <Settings size={30} strokeWidth={2.25} />
+          </button>
+        </header>
+        <p className="workout__empty">Hoy no hay ejercicios en tu rutina. Avisa a quien te la prepara.</p>
+      </div>
+    )
+
   const firstPending = items.findIndex((it) => it.sets.some((s) => !s.done))
   const i = Math.min(index ?? (firstPending === -1 ? items.length - 1 : firstPending), items.length - 1)
   const cur = items[i]
   const isLast = i === items.length - 1
   const curDone = cur.sets.every((s) => s.done)
   const done = sets.filter((s) => s.done).length
-  const pending = sets.filter((s) => !s.done && items.some((it) => it.re.exercise === s.exerciseId)).length
+  const pending = items.reduce((n, it) => n + it.sets.filter((s) => !s.done).length, 0)
 
   const go = (to: number) => {
     setDir(to > i ? 'fwd' : 'back')
@@ -116,18 +138,36 @@ export function Workout({ routine, session, onShowMedia, onShowHistory, onSettin
         )}
       </nav>
 
-      <ConfirmSheet
-        open={confirm}
-        title={`Te ${pending === 1 ? 'queda 1 serie' : `quedan ${pending} series`} sin marcar`}
-        body="Si terminas ahora, se guarda lo que has marcado."
-        confirmLabel="Terminar igualmente"
-        cancelLabel="Seguir entrenando"
-        onConfirm={() => {
-          setConfirm(false)
-          finish()
-        }}
-        onCancel={() => setConfirm(false)}
-      />
+      {done === 0 ? (
+        // Terminar sin nada marcado no cuenta como entreno: si no, al día siguiente se saltaría este día.
+        <ConfirmSheet
+          open={confirm}
+          title="No has marcado ninguna serie"
+          body="Marca con el tic cada serie que hagas. Si sales ahora, no se guarda nada y la próxima vez te toca este mismo día."
+          confirmLabel="Salir sin guardar"
+          cancelLabel="Seguir entrenando"
+          safeFirst
+          onConfirm={async () => {
+            setConfirm(false)
+            await discardSession(session, routine)
+            onDiscarded()
+          }}
+          onCancel={() => setConfirm(false)}
+        />
+      ) : (
+        <ConfirmSheet
+          open={confirm}
+          title={`Te ${pending === 1 ? 'queda 1 serie' : `quedan ${pending} series`} sin marcar`}
+          body="Si terminas ahora, se guarda lo que has marcado. Lo que no hayas hecho no cuenta para la próxima vez."
+          confirmLabel="Terminar igualmente"
+          cancelLabel="Seguir entrenando"
+          onConfirm={() => {
+            setConfirm(false)
+            finish()
+          }}
+          onCancel={() => setConfirm(false)}
+        />
+      )}
 
       <ConfirmSheet
         open={discard}

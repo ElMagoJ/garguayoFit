@@ -80,11 +80,15 @@ async function doneCount(sessionId: number) {
   return (await db.sets.where('sessionId').equals(sessionId).toArray()).filter((r) => r.done).length
 }
 
+/** Un entreno empezado hace menos de esto se sigue aunque haya pasado la medianoche. */
+const ONGOING_MS = 5 * 60 * 60 * 1000
+
 export type TodayState = { kind: 'active'; session: SessionRow } | { kind: 'finished'; session: SessionRow }
 
 /**
  * Decide qué entrenamiento enseñar al abrir la app:
- * - Una sesión empezada hoy y sin terminar → se continúa.
+ * - Una sesión sin terminar de hoy (o de hace menos de 5 h, por si pasa de medianoche) → se continúa.
+ *   Si entretanto llegó una rutina nueva y tiene ese mismo día, se sigue con ella.
  * - Una sesión sin terminar de otro día → se cierra (si tiene algo hecho) o se descarta (si está vacía).
  * - Si hoy ya se terminó una → pantalla de "hecho".
  * - Si no → se crea la del siguiente día de la rutina.
@@ -94,7 +98,12 @@ export async function getToday(profile: Profile, routine: Routine, now = Date.no
     const sessions = await db.sessions.where('[profileId+startedAt]').between([profile.id, 0], [profile.id, Infinity]).reverse().toArray()
     for (const s of sessions) {
       if (s.finishedAt !== null) break
-      if (sameDay(s.startedAt, now) && s.routineId === routine.id) {
+      const ongoing = sameDay(s.startedAt, now) || now - s.startedAt < ONGOING_MS
+      if (ongoing && (s.routineId === routine.id || routine.days.some((d) => d.id === s.dayId))) {
+        if (s.routineId !== routine.id) {
+          await db.sessions.update(s.id!, { routineId: routine.id })
+          s.routineId = routine.id
+        }
         await ensureSessionSets(s, routine)
         return { kind: 'active', session: s }
       }
@@ -104,7 +113,9 @@ export async function getToday(profile: Profile, routine: Routine, now = Date.no
       (s) => s.finishedAt !== null,
     )
     if (last && sameDay(last.finishedAt!, now)) return { kind: 'finished', session: last }
-    const session = await createSession(profile, routine, nextDayId(routine, last?.routineId === routine.id ? last.dayId : null), now)
+    // Si la rutina cambió (p. ej. la primera vez que se guarda desde el panel) pero tiene el mismo
+    // día, se sigue por donde iba en vez de volver al primero.
+    const session = await createSession(profile, routine, nextDayId(routine, last?.dayId), now)
     return { kind: 'active', session }
   })
 }
@@ -215,6 +226,12 @@ export async function discardSession(session: SessionRow, routine: Routine, now 
     await ensureSessionSets(session, routine)
   })
   await enqueue(session.id!, now)
+}
+
+/** Vuelve a abrir un entreno terminado (si le dieron a Terminar sin querer). */
+export async function reopenSession(id: number, now = Date.now()) {
+  await db.sessions.update(id, { finishedAt: null })
+  await enqueue(id, now)
 }
 
 export async function finishSession(id: number, now = Date.now()) {

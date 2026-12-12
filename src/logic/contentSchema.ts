@@ -99,8 +99,11 @@ export function validateContent(
         errors.push(`Rutina "${r.id}": cada día necesita id y nombre.`)
       else if (d.id.length > 60 || d.name.length > 60) errors.push(`Rutina "${r.id}": el nombre del día "${d.name.slice(0, 20)}…" es demasiado largo (máx. 60).`)
       if (!Array.isArray(d.exercises) || !d.exercises.length) errors.push(`Rutina "${r.id}", ${d.name}: no tiene ejercicios.`)
+      const seen = new Set<string>()
       for (const re of Array.isArray(d.exercises) ? d.exercises : []) {
         const where = `Rutina "${r.id}", ${d.name}, "${re.exercise}"`
+        if (seen.has(re.exercise)) errors.push(`${where}: está dos veces en el mismo día. Pon más series en uno solo.`)
+        seen.add(re.exercise)
         if (!ids.has(re.exercise)) errors.push(`${where}: ese ejercicio no está en exercises.json.`)
         if (!Number.isInteger(re.sets) || re.sets < 1 || re.sets > 10) errors.push(`${where}: "sets" debe ser un entero entre 1 y 10.`)
         const [min, max] = (Array.isArray(re.reps) ? re.reps : []) as number[]
@@ -124,4 +127,23 @@ export function validateContent(
   if (ro.profiles.length === 0) errors.push('No hay perfiles en routines.json.')
   if (ro.profiles.length > 0 && ro.profiles.every((p) => p.hidden)) errors.push('Todos los perfiles están ocultos: al menos uno tiene que salir al elegir persona.')
   return errors
+}
+
+/**
+ * Avisos que no impiden guardar: rangos que hacen que la subida de peso no funcione bien.
+ * - Mínimo ≥ "sube con": tras subir, la app propone el mínimo, así que basta marcar lo propuesto
+ *   para volver a subir la semana siguiente (sube cada semana sin esfuerzo).
+ * - Máximo < "sube con": la app nunca propone llegar a la cifra que hace subir.
+ */
+export function routineWarnings(routine: Routine, nameOf: (id: string) => string = (id) => id): string[] {
+  const out: string[] = []
+  for (const d of routine.days ?? [])
+    for (const re of d.exercises ?? []) {
+      const at = re.progressAt ?? 10
+      const [min, max] = re.reps ?? [0, 0]
+      const where = `${d.name}, ${nameOf(re.exercise)}`
+      if (min >= at) out.push(`${where}: el mínimo (${min}) llega ya a "sube con" (${at}), así que subiría de peso cada semana solo con marcar lo propuesto. Baja el mínimo o sube "sube con".`)
+      else if (max < at) out.push(`${where}: el máximo (${max}) no llega a "sube con" (${at}), así que la app nunca propondrá subir de peso.`)
+    }
+  return out
 }

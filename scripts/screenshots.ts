@@ -103,8 +103,8 @@ try {
           await subirPeso(page, 4)
         }
         // Llegar al tope del rango para provocar la subida de peso la próxima vez.
-        await page.getByRole('button', { name: 'Subir veces' }).click()
-        await page.getByRole('button', { name: 'Subir veces' }).click()
+        await page.getByRole('button', { name: 'Subir repes' }).click()
+        await page.getByRole('button', { name: 'Subir repes' }).click()
         await page.getByRole('button', { name: 'Hecha' }).click()
         await page.waitForTimeout(120)
       }
@@ -154,16 +154,16 @@ try {
     await shot('10-sube-peso')
 
     // Mantener pulsado − hasta el mínimo no debe dejar la repetición enganchada.
-    const bajar = page.getByRole('button', { name: 'Bajar veces' })
+    const bajar = page.getByRole('button', { name: 'Bajar repes' })
     await bajar.scrollIntoViewIfNeeded()
     const box = (await bajar.boundingBox())!
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
     await page.mouse.down()
     await page.waitForTimeout(2500)
     await page.mouse.up()
-    const veces = page.getByRole('group', { name: 'Veces' }).locator('.stepper__num')
+    const veces = page.getByRole('group', { name: 'Repes' }).locator('.stepper__num')
     if ((await veces.textContent()) !== '1') throw new Error('Mantener pulsado no llegó a 1')
-    await page.getByRole('button', { name: 'Subir veces' }).click()
+    await page.getByRole('button', { name: 'Subir repes' }).click()
     await page.waitForTimeout(400)
     if ((await veces.textContent()) !== '2') throw new Error(`Repetición enganchada: veces = ${await veces.textContent()}`)
     console.log('  ✓ mantener pulsado se para en el límite')

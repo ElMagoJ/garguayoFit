@@ -15,6 +15,8 @@ interface Props {
   session: SessionRow
   onSettings: () => void
   onAnother: () => void
+  /** Volver al mismo entreno (si le dieron a Terminar sin querer). */
+  onResume: () => void
 }
 
 /** "Polea alta con agarre en V: empujar hacia abajo" → "Polea alta con agarre en V" */
@@ -23,7 +25,7 @@ const kgNum = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 })
 
 /** Número y unidad nunca se separan en dos líneas. */
 const kg = (n: number) => `${fmtKg(n)}\u00a0kg`
-const times = (n: number) => `${n}\u00a0${n === 1 ? 'vez' : 'veces'}`
+const times = (n: number) => `${n}\u00a0${n === 1 ? 'repe' : 'repes'}`
 
 interface Line {
   key: string
@@ -75,7 +77,7 @@ function linesFor(wins: Win[]): { lines: Line[]; quietFirsts: number } {
   return { lines, quietFirsts }
 }
 
-export function DoneScreen({ profile, routine, session, onSettings, onAnother }: Props) {
+export function DoneScreen({ profile, routine, session, onSettings, onAnother, onResume }: Props) {
   const report = useLiveQuery(async () => sessionReport(await sessionResults(session)), [session.id, session.routineId, session.dayId])
   const next = dayOf(routine, nextDayId(routine, session.dayId))
   const mood = report ? cheer(report, session.startedAt) : null
@@ -117,7 +119,7 @@ export function DoneScreen({ profile, routine, session, onSettings, onAnother }:
             <dd>{report.sets}</dd>
           </div>
           <div>
-            <dt>Veces</dt>
+            <dt>Repes</dt>
             <dd>{report.reps}</dd>
           </div>
           <div>
@@ -172,9 +174,14 @@ export function DoneScreen({ profile, routine, session, onSettings, onAnother }:
         <p className="done__next-day">{next.name}</p>
       </div>
 
-      <button type="button" className="link-btn done__again" onClick={onAnother}>
-        Quiero entrenar otra vez hoy
-      </button>
+      <div className="done__more">
+        <button type="button" className="link-btn" onClick={onResume}>
+          Me faltó algo: volver al entreno
+        </button>
+        <button type="button" className="link-btn" onClick={onAnother}>
+          Quiero entrenar otra vez hoy
+        </button>
+      </div>
     </main>
   )
 }

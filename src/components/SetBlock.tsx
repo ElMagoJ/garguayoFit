@@ -23,10 +23,10 @@ interface Props {
 }
 
 const summary = (s: SetRow, hasWeight: boolean) =>
-  hasWeight ? `${fmtKg(s.weight)} kg y ${s.reps} veces` : `${s.reps} veces`
+  hasWeight ? `${fmtKg(s.weight)} kg y ${s.reps} repes` : `${s.reps} repes`
 
 const line = (weight: number, reps: number, hasWeight: boolean) =>
-  hasWeight ? `${fmtKg(weight)}\u00a0kg × ${reps}` : `${reps}\u00a0${reps === 1 ? 'vez' : 'veces'}`
+  hasWeight ? `${fmtKg(weight)}\u00a0kg × ${reps}` : `${reps}\u00a0${reps === 1 ? 'repe' : 'repes'}`
 
 function goalLabel(prev: SetRow, target: { weight: number; reps: number }, hasWeight: boolean) {
   if (hasWeight && target.weight > prev.weight) return 'Hoy sube el peso'
@@ -97,16 +97,16 @@ export function SetBlock({ set, total, expanded, weightStep, repRange, progressA
       {hasWeight && (
         <Stepper label="Peso" unit="kg" value={set.weight} display={fmtKg(set.weight)} step={weightStep} max={500} decimals onChange={(weight) => onChange({ weight })} />
       )}
-      <Stepper label="Veces" value={set.reps} display={String(set.reps)} step={1} min={1} max={100} onChange={(reps) => onChange({ reps })} />
+      <Stepper label="Repes" value={set.reps} display={String(set.reps)} step={1} min={1} max={100} onChange={(reps) => onChange({ reps })} />
       {hasWeight ? (
         set.reps >= progressAt ? (
-          <p className="set__hint set__hint--up">{progressAt} o más veces: la próxima vez sube el peso</p>
+          <p className="set__hint set__hint--up">{progressAt} o más repes: la próxima vez sube el peso</p>
         ) : (
-          <p className="set__hint">Objetivo: llegar a {progressAt} veces para subir el peso</p>
+          <p className="set__hint">Objetivo: llegar a {progressAt} repes para subir el peso</p>
         )
       ) : (
         <p className="set__hint">
-          Objetivo: entre {repRange[0]} y {repRange[1]} veces
+          Objetivo: entre {repRange[0]} y {repRange[1]} repes
         </p>
       )}
       <button type="button" className="btn btn--done btn--block btn--xl set__done" onClick={onDone}>

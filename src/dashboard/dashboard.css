@@ -89,6 +89,7 @@ select.btn { appearance: auto; }
 .banner { margin: 14px 0 0; padding: 10px 14px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); }
 .banner--ok { border-color: color-mix(in srgb, var(--leaf) 50%, transparent); background: color-mix(in srgb, var(--leaf) 12%, var(--panel)); }
 .banner--error { border-color: color-mix(in srgb, var(--danger) 55%, transparent); background: color-mix(in srgb, var(--danger) 12%, var(--panel)); }
+.banner--warn { border-color: color-mix(in srgb, var(--mustard) 55%, transparent); background: color-mix(in srgb, var(--mustard) 12%, var(--panel)); }
 ul.banner { padding-left: 32px; }
 
 .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { getExercise, getProfile, profiles, routineFor } from './content'
 import { parseProfileLink } from './logic/link'
 import { prepareContent } from './sync/startSync'
-import { createSession, db, getSetting, getToday, setSetting, switchDay, type TodayState } from './db/repo'
+import { createSession, db, getSetting, getToday, reopenSession, setSetting, switchDay, type TodayState } from './db/repo'
 import { useOverlay } from './components/useOverlay'
 import { nextDayId } from './logic/schedule'
 import { DoneScreen } from './screens/DoneScreen'
@@ -201,6 +201,12 @@ function AppContent() {
               const s = await createSession(profile, routine, nextDayId(routine, today.session.dayId))
               setStarted(s.id!)
               setToday({ kind: 'active', session: s })
+            }}
+            onResume={async () => {
+              const s = today.session
+              await reopenSession(s.id!)
+              setStarted(s.id!)
+              setToday({ kind: 'active', session: { ...s, finishedAt: null } })
             }}
           />
         )}

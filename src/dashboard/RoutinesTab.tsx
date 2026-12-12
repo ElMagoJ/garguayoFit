@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { allExercises, bundledExercises, getRoutine, mediaExists, profiles } from '../content'
-import { validateContent, type Routine } from '../logic/contentSchema'
+import { routineWarnings, validateContent, type Routine } from '../logic/contentSchema'
 import { DEFAULT_PROGRESS_AT } from '../logic/progression'
 import { applyEdit, type ExerciseEdit, type RemotePlan } from '../logic/remoteContent'
 import type { DashboardApi } from './api'
@@ -30,6 +30,8 @@ export function RoutinesTab({ api, plans, edits, onSaved }: { api: DashboardApi;
     () => validateContent({ exercises: catalog }, { profiles: [{ id: who, name: who, routine: routine.id }], routines: [routine] }, mediaExists),
     [catalog, routine, who],
   )
+
+  const warnings = useMemo(() => routineWarnings(routine, (id) => catalog.find((e) => e.id === id)?.name ?? id), [catalog, routine])
 
   const save = async () => {
     if (errors.length) return setStatus({ kind: 'error', text: 'Corrige lo marcado antes de guardar.' })
@@ -94,6 +96,13 @@ export function RoutinesTab({ api, plans, edits, onSaved }: { api: DashboardApi;
             ))}
           </ul>
         )}
+        {warnings.length > 0 && (
+          <ul className="banner banner--warn">
+            {warnings.map((w) => (
+              <li key={w}>{w}</li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <div className="days">
@@ -137,14 +146,14 @@ export function RoutinesTab({ api, plans, edits, onSaved }: { api: DashboardApi;
                       <input type="number" min={1} max={10} value={re.sets} onChange={(e) => setRoutine(updateExercise(routine, di, ei, { sets: num(e.target.value) }))} />
                     </label>
                     <label className="field">
-                      <span>Veces mín.</span>
+                      <span>Repes mín.</span>
                       <input type="number" min={1} value={re.reps[0]} onChange={(e) => setRoutine(updateExercise(routine, di, ei, { reps: [num(e.target.value), re.reps[1]] }))} />
                     </label>
                     <label className="field">
-                      <span>Veces máx.</span>
+                      <span>Repes máx.</span>
                       <input type="number" min={1} value={re.reps[1]} onChange={(e) => setRoutine(updateExercise(routine, di, ei, { reps: [re.reps[0], num(e.target.value)] }))} />
                     </label>
-                    <label className="field" title="Si en la 2.ª serie llega a estas veces, la próxima vez sube de peso">
+                    <label className="field" title="Si en la 2.ª serie llega a estas repes, la próxima vez sube de peso">
                       <span>Sube con</span>
                       <input
                         type="number"

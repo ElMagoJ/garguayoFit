@@ -74,7 +74,7 @@ export function HomeScreen({ profile, routine, session, onStart, onSettings }: P
             <li key={e.exercise} className="home__ex">
               <span className="home__ex-name">{shortName(e.exercise)}</span>
               <span className="home__ex-meta">
-                {e.sets} series de {e.reps[0]} a {e.reps[1]} veces
+                {e.sets} series de {e.reps[0]} a {e.reps[1]} repes
               </span>
               {up != null && (
                 <span className="home__ex-up">

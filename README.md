@@ -1,6 +1,6 @@
 # GarguayoFit
 
-PWA para Android (Chrome) con la que mi familia (Jaco, Yoli y Celia) sigue la rutina del gimnasio y apunta peso y veces de cada serie. Todo se guarda primero en el móvil (IndexedDB) y funciona sin conexión. Si configuras Firebase, además:
+PWA para Android (Chrome) con la que mi familia (Jaco, Yoli y Celia) sigue la rutina del gimnasio y apunta peso y repes de cada serie. Todo se guarda primero en el móvil (IndexedDB) y funciona sin conexión. Si configuras Firebase, además:
 
 - **Panel** en tu ordenador (`dashboard.html`) para ver sus entrenos y su evolución.
 - **Editar rutinas y ejercicios desde el panel**, sin tocar código ni publicar: les llega al abrir la app.
@@ -54,7 +54,7 @@ Cada uno abre **su** enlace en Chrome en su móvil e instala la app. Así entra 
 | Pestaña | Para qué |
 |---|---|
 | Entrenos | Cuándo entrenó cada uno, evolución del peso de la 2.ª serie por ejercicio y cada entreno en detalle |
-| Rutinas | Días, ejercicios, series, rango de veces, "Sube con" (veces en la 2.ª serie para subir; 10 si lo dejas vacío) y peso inicial. **Guardar** → les llega la próxima vez que abran la app con conexión. "Copiar a…" para pasar una rutina a otra persona |
+| Rutinas | Días, ejercicios, series, rango de repes, "Sube con" (repes en la 2.ª serie para subir; 10 si lo dejas vacío) y peso inicial. **Guardar** → les llega la próxima vez que abran la app con conexión. "Copiar a…" para pasar una rutina a otra persona |
 | Ejercicios | Nombre que leen, accesorio, altura de la polea, cuánto sube el peso y nota |
 | Enlaces | Generar, copiar, mandar por WhatsApp o borrar el enlace de cada uno |
 
@@ -115,8 +115,8 @@ Todo el contenido base está en `content/` y se empaqueta en la app. Con Firebas
 }
 ```
 
-- `sets`: número de series (1-10). `reps`: rango `[mínimo, máximo]` de veces.
-- **Subida de peso:** si la última vez la **2.ª serie** llegó a 10 veces o más, la próxima sube el incremento de la máquina y vuelve al mínimo de veces. `progressAt` (opcional) cambia ese 10 para un ejercicio.
+- `sets`: número de series (1-10). `reps`: rango `[mínimo, máximo]` de repes.
+- **Subida de peso:** si la última vez la **2.ª serie** llegó a 10 repes o más, la próxima sube el incremento de la máquina y vuelve al mínimo de repes. `progressAt` (opcional) cambia ese 10 para un ejercicio.
 - `startWeight` (opcional): peso con el que aparece el ejercicio la primera vez. Sin él, empieza en 0 y la app les pide que elijan el peso.
 - Los días se hacen en orden (A → B → A…), sin importar el día de la semana.
 - **Quita los datos de prueba** (`"sample": true` y los ejercicios `ejemplo-*`) cuando pongas los reales.

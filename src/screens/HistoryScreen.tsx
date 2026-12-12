@@ -45,7 +45,7 @@ export function HistoryScreen({ profileId, exercise, onClose }: Props) {
                   <tr>
                     <th scope="col">Serie</th>
                     {hasWeight && <th scope="col">Peso</th>}
-                    <th scope="col">Veces</th>
+                    <th scope="col">Repes</th>
                   </tr>
                 </thead>
                 <tbody>

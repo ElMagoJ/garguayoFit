@@ -44,7 +44,7 @@
               "exercise": "ejemplo-polea-cuerda",
               "sets": 3,
               "reps": [
-                10,
+                8,
                 12
               ]
             }
@@ -80,7 +80,7 @@
               "exercise": "ejemplo-prensa",
               "sets": 3,
               "reps": [
-                10,
+                8,
                 12
               ]
             },
@@ -88,7 +88,7 @@
               "exercise": "ejemplo-femoral",
               "sets": 3,
               "reps": [
-                10,
+                8,
                 12
               ]
             }
@@ -208,7 +208,7 @@
               "exercise": "ejemplo-prensa",
               "sets": 3,
               "reps": [
-                10,
+                8,
                 12
               ]
             },
@@ -216,7 +216,7 @@
               "exercise": "ejemplo-femoral",
               "sets": 3,
               "reps": [
-                10,
+                8,
                 12
               ]
             }
