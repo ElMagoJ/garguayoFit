@@ -1,4 +1,4 @@
-import { History, Play, Sparkles, TrendingUp } from 'lucide-react'
+import { History, Play, TrendingUp } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { mediaUrl } from '../content'
@@ -93,12 +93,6 @@ export function ExerciseCard({ session, exercise, routineEx, sets, onShowMedia, 
               <strong className="notice__big">Hoy sube a {fmtKg(plan.increaseTo)} kg</strong>
               La última vez hiciste {plan.referenceReps} veces en la 2.ª serie. Hoy empieza con {routineEx.reps[0]} veces.
             </p>
-          </div>
-        )}
-        {plan?.firstTime && exercise.weightIncrement > 0 && (
-          <div className="notice notice--info" role="status">
-            <Sparkles size={28} strokeWidth={2.5} aria-hidden />
-            <p>Primera vez. Toca el número para escribir un peso que puedas mover {routineEx.reps[1]} veces con buena forma.</p>
           </div>
         )}
 

@@ -42,7 +42,7 @@ Registro de decisiones tomadas en modo autónomo. Cada una: qué y por qué.
 - **Las series se guardan al instante** en IndexedDB (cada +, −, tic). Si se cierra la app o se apaga el móvil, no se pierde nada.
 - **Si la rutina cambia con una actualización**, las series que falten se crean al abrir; las de ejercicios quitados se quedan en el historial.
 - **Migraciones:** lista `MIGRATIONS` en `src/db/schema.ts`, nunca se edita una versión publicada ni se borra una tabla. La v2 (añadir `doneAt` con relleno desde la hora de la sesión) existe y está probada como ejemplo real del patrón.
-- **Peso de partida:** sin historial no hay peso. No me invento ninguno: arranca en `startWeight` si lo pones en la rutina, o en 0, con un aviso "Primera vez: elige el peso con + y −".
+- **Peso de partida:** sin historial no hay peso. No me invento ninguno: arranca en `startWeight` si lo pones en la rutina, o en 0. Sin aviso de "primera vez" (lo quitó el autor por ocupar sitio); si marcan la serie con 0 kg en una máquina con peso, sigue saliendo la confirmación.
 - **Validación de contenido** (`npm run check-content`) antes de cada build: ids, ejercicios que faltan, rangos de veces, ficheros de medios.
 - **Claves del JSON en inglés** (`name`, `accessory`, `pulleyHeight`…), valores en español. Es lo habitual en código y lo explica el README.
 
