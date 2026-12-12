@@ -91,6 +91,111 @@
       "accessory": null,
       "pulleyHeight": null,
       "weightIncrement": 2.5
+    },
+    {
+      "id": "press-inclinado-smith",
+      "name": "Press de pecho inclinado en la máquina Smith",
+      "photo": null,
+      "accessory": "Barra de la máquina Smith (banco inclinado)",
+      "pulleyHeight": null,
+      "weightIncrement": 2.5,
+      "media": {
+        "type": "gif",
+        "src": "media/gifs/press-inclinado-smith.gif",
+        "credit": "Animación: free-exercise-db (dominio público)"
+      },
+      "note": "Importado. Revisa nombre, accesorio, altura de la polea e incremento, y añade la foto de la máquina.",
+      "source": {
+        "db": "free-exercise-db",
+        "id": "Smith_Machine_Incline_Bench_Press",
+        "name": "Smith Machine Incline Bench Press",
+        "license": "Unlicense (dominio público)",
+        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Smith_Machine_Incline_Bench_Press"
+      }
+    },
+    {
+      "id": "aperturas-pec-dec",
+      "name": "Aperturas en la máquina de pecho (pec deck)",
+      "photo": null,
+      "accessory": null,
+      "pulleyHeight": null,
+      "weightIncrement": 2.5,
+      "media": {
+        "type": "gif",
+        "src": "media/gifs/aperturas-pec-dec.gif",
+        "credit": "Animación: free-exercise-db (dominio público)"
+      },
+      "note": "Importado. Revisa nombre, accesorio, altura de la polea e incremento, y añade la foto de la máquina.",
+      "source": {
+        "db": "free-exercise-db",
+        "id": "Butterfly",
+        "name": "Butterfly",
+        "license": "Unlicense (dominio público)",
+        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Butterfly"
+      }
+    },
+    {
+      "id": "elevaciones-laterales-polea",
+      "name": "Elevaciones laterales en polea: subir el brazo hacia el lado",
+      "photo": null,
+      "accessory": "Maneral de una mano",
+      "pulleyHeight": "Abajo del todo",
+      "weightIncrement": 2.5,
+      "media": {
+        "type": "gif",
+        "src": "media/gifs/elevaciones-laterales-polea.gif",
+        "credit": "Animación: free-exercise-db (dominio público)"
+      },
+      "note": "Importado. Revisa nombre, accesorio, altura de la polea e incremento, y añade la foto de la máquina.",
+      "source": {
+        "db": "free-exercise-db",
+        "id": "Standing_Low-Pulley_Deltoid_Raise",
+        "name": "Standing Low-Pulley Deltoid Raise",
+        "license": "Unlicense (dominio público)",
+        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Standing_Low-Pulley_Deltoid_Raise"
+      }
+    },
+    {
+      "id": "pushdown-agarre-v",
+      "name": "Polea alta con agarre en V: empujar hacia abajo",
+      "photo": null,
+      "accessory": "Agarre en V",
+      "pulleyHeight": "Arriba del todo",
+      "weightIncrement": 2.5,
+      "media": {
+        "type": "gif",
+        "src": "media/gifs/pushdown-agarre-v.gif",
+        "credit": "Animación: free-exercise-db (dominio público)"
+      },
+      "note": "Importado. Revisa nombre, accesorio, altura de la polea e incremento, y añade la foto de la máquina.",
+      "source": {
+        "db": "free-exercise-db",
+        "id": "Triceps_Pushdown_-_V-Bar_Attachment",
+        "name": "Triceps Pushdown - V-Bar Attachment",
+        "license": "Unlicense (dominio público)",
+        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Triceps_Pushdown_-_V-Bar_Attachment"
+      }
+    },
+    {
+      "id": "extension-triceps-polea-alta",
+      "name": "Extensión de tríceps por encima de la cabeza en polea alta",
+      "photo": null,
+      "accessory": "Cuerda",
+      "pulleyHeight": "Arriba del todo",
+      "weightIncrement": 2.5,
+      "media": {
+        "type": "gif",
+        "src": "media/gifs/extension-triceps-polea-alta.gif",
+        "credit": "Animación: free-exercise-db (dominio público)"
+      },
+      "note": "Importado. Revisa nombre, accesorio, altura de la polea e incremento, y añade la foto de la máquina.",
+      "source": {
+        "db": "free-exercise-db",
+        "id": "Triceps_Overhead_Extension_with_Rope",
+        "name": "Triceps Overhead Extension with Rope",
+        "license": "Unlicense (dominio público)",
+        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Triceps_Overhead_Extension_with_Rope"
+      }
     }
   ]
 }
