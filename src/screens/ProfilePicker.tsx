@@ -19,7 +19,7 @@ export function ProfilePicker({ onPick, onBack, current }: Props) {
         <p className="picker__lead">{onBack ? 'Toca otro nombre para cambiar, o vuelve atrás para seguir igual.' : 'Toca tu nombre. Solo se pregunta esta vez.'}</p>
       </div>
       <ul className="picker__list">
-        {profiles.filter((p) => !p.hidden).map((p) => (
+        {profiles.filter((p) => onBack || !p.hidden).map((p) => (
           <li key={p.id}>
             <button type="button" className="picker__btn" aria-current={p.id === current ? 'true' : undefined} onClick={() => onPick(p.id)}>
               <span className="picker__avatar" aria-hidden>

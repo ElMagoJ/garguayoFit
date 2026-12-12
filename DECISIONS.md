@@ -169,3 +169,4 @@ Fuentes revisadas el 11/12/2026, leyendo sus páginas y ficheros de licencia:
 ## Sin pantallas sin salida
 - "Cambiar de persona" (Ajustes) abre la elección encima, con "Volver" y con el botón atrás de Android; la persona de ahora sale marcada ("Ahora"). Antes borraba el perfil al entrar y dejaba en una pantalla sin vuelta atrás (lo señaló el autor). Solo cambia si se toca otro nombre.
 - Repaso del resto: Ajustes, Historial y "Cómo se hace" tienen "Volver"/"Cerrar" y atrás de Android; Inicio, Entreno y Hecho tienen Ajustes (y el entreno, la papelera). La elección de la primera vez es la única sin "Volver", porque no hay a dónde volver.
+- **Pruebas visible en «Cambiar de persona» (provisional):** al elegir otra persona desde Ajustes no había forma de volver a Pruebas sin el enlace. Ahora los perfiles ocultos salen en esa lista (no en la primera elección). Antes de dar la app a la familia, decidir si se quita.
