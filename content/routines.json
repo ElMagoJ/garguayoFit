@@ -18,7 +18,7 @@
     {
       "id": "pruebas",
       "name": "Pruebas",
-      "routine": "ppl-ejemplo",
+      "routine": "ppl",
       "hidden": true
     }
   ],
@@ -75,6 +75,110 @@
         {
           "id": "pierna",
           "name": "Pierna",
+          "exercises": [
+            {
+              "exercise": "ejemplo-prensa",
+              "sets": 3,
+              "reps": [
+                10,
+                12
+              ]
+            },
+            {
+              "exercise": "ejemplo-femoral",
+              "sets": 3,
+              "reps": [
+                10,
+                12
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ppl",
+      "name": "PPL",
+      "days": [
+        {
+          "id": "empuje",
+          "name": "Empuje",
+          "exercises": [
+            {
+              "exercise": "press-inclinado-smith",
+              "sets": 3,
+              "reps": [
+                8,
+                12
+              ]
+            },
+            {
+              "exercise": "aperturas-pec-dec",
+              "sets": 3,
+              "reps": [
+                8,
+                12
+              ]
+            },
+            {
+              "exercise": "press-hombros-maquina",
+              "sets": 3,
+              "reps": [
+                8,
+                12
+              ]
+            },
+            {
+              "exercise": "elevaciones-laterales-polea",
+              "sets": 3,
+              "reps": [
+                8,
+                12
+              ]
+            },
+            {
+              "exercise": "pushdown-agarre-v",
+              "sets": 3,
+              "reps": [
+                8,
+                12
+              ]
+            },
+            {
+              "exercise": "extension-triceps-polea-alta",
+              "sets": 3,
+              "reps": [
+                8,
+                12
+              ]
+            }
+          ]
+        },
+        {
+          "id": "tiron",
+          "name": "Tirón (ejemplo)",
+          "exercises": [
+            {
+              "exercise": "ejemplo-jalon",
+              "sets": 3,
+              "reps": [
+                8,
+                12
+              ]
+            },
+            {
+              "exercise": "ejemplo-remo",
+              "sets": 3,
+              "reps": [
+                8,
+                12
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pierna",
+          "name": "Pierna (ejemplo)",
           "exercises": [
             {
               "exercise": "ejemplo-prensa",

@@ -196,6 +196,27 @@
         "license": "Unlicense (dominio público)",
         "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Triceps_Overhead_Extension_with_Rope"
       }
+    },
+    {
+      "id": "press-hombros-maquina",
+      "name": "Press de hombros en máquina: empujar hacia arriba",
+      "photo": null,
+      "accessory": null,
+      "pulleyHeight": null,
+      "weightIncrement": 2.5,
+      "media": {
+        "type": "gif",
+        "src": "media/gifs/press-hombros-maquina.gif",
+        "credit": "Animación: free-exercise-db (dominio público)"
+      },
+      "note": "Importado. Revisa nombre, accesorio, altura de la polea e incremento, y añade la foto de la máquina.",
+      "source": {
+        "db": "free-exercise-db",
+        "id": "Machine_Shoulder_Military_Press",
+        "name": "Machine Shoulder (Military) Press",
+        "license": "Unlicense (dominio público)",
+        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Machine_Shoulder_Military_Press"
+      }
     }
   ]
 }
