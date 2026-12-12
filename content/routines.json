@@ -156,10 +156,10 @@
         },
         {
           "id": "tiron",
-          "name": "Tirón (ejemplo)",
+          "name": "Tirón",
           "exercises": [
             {
-              "exercise": "ejemplo-jalon",
+              "exercise": "jalon-divergente-maquina",
               "sets": 3,
               "reps": [
                 8,
@@ -167,7 +167,31 @@
               ]
             },
             {
-              "exercise": "ejemplo-remo",
+              "exercise": "remo-sentado-polea-cerrado",
+              "sets": 3,
+              "reps": [
+                8,
+                12
+              ]
+            },
+            {
+              "exercise": "aperturas-inversas-pec-dec",
+              "sets": 3,
+              "reps": [
+                8,
+                12
+              ]
+            },
+            {
+              "exercise": "curl-biceps-maquina",
+              "sets": 3,
+              "reps": [
+                8,
+                12
+              ]
+            },
+            {
+              "exercise": "curl-bayesian",
               "sets": 3,
               "reps": [
                 8,

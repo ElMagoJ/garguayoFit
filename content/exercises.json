@@ -217,6 +217,103 @@
         "license": "Unlicense (dominio público)",
         "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Machine_Shoulder_Military_Press"
       }
+    },
+    {
+      "id": "jalon-divergente-maquina",
+      "name": "Jalón al pecho en máquina de dos brazos (divergente)",
+      "photo": null,
+      "accessory": "Agarres de la máquina",
+      "pulleyHeight": null,
+      "weightIncrement": 2.5,
+      "media": {
+        "type": "gif",
+        "src": "media/gifs/jalon-divergente-maquina.gif",
+        "credit": "Animación: free-exercise-db (dominio público)"
+      },
+      "note": "Importado. Revisa nombre, accesorio, altura de la polea e incremento, y añade la foto de la máquina.",
+      "source": {
+        "db": "free-exercise-db",
+        "id": "Leverage_High_Row",
+        "name": "Leverage High Row",
+        "license": "Unlicense (dominio público)",
+        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Leverage_High_Row"
+      }
+    },
+    {
+      "id": "aperturas-inversas-pec-dec",
+      "name": "Aperturas inversas en pec deck, un brazo cada vez",
+      "photo": null,
+      "accessory": "Agarre de la máquina (un brazo)",
+      "pulleyHeight": null,
+      "weightIncrement": 2.5,
+      "media": {
+        "type": "gif",
+        "src": "media/gifs/aperturas-inversas-pec-dec.gif",
+        "credit": "Animación: free-exercise-db (dominio público)"
+      },
+      "note": "Importado. Revisa nombre, accesorio, altura de la polea e incremento, y añade la foto de la máquina.",
+      "source": {
+        "db": "free-exercise-db",
+        "id": "Reverse_Machine_Flyes",
+        "name": "Reverse Machine Flyes",
+        "license": "Unlicense (dominio público)",
+        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Reverse_Machine_Flyes"
+      }
+    },
+    {
+      "id": "curl-biceps-maquina",
+      "name": "Curl de bíceps en máquina",
+      "photo": null,
+      "accessory": "Agarres de la máquina",
+      "pulleyHeight": null,
+      "weightIncrement": 2.5,
+      "media": {
+        "type": "gif",
+        "src": "media/gifs/curl-biceps-maquina.gif",
+        "credit": "Animación: free-exercise-db (dominio público)"
+      },
+      "note": "Importado. Revisa nombre, accesorio, altura de la polea e incremento, y añade la foto de la máquina.",
+      "source": {
+        "db": "free-exercise-db",
+        "id": "Machine_Bicep_Curl",
+        "name": "Machine Bicep Curl",
+        "license": "Unlicense (dominio público)",
+        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Machine_Bicep_Curl"
+      }
+    },
+    {
+      "id": "curl-bayesian",
+      "name": "Curl bayesian: de espaldas a la polea, doblar el codo",
+      "photo": null,
+      "accessory": "Maneral de una mano",
+      "pulleyHeight": "Abajo del todo",
+      "weightIncrement": 2.5,
+      "media": {
+        "type": "gif",
+        "src": "media/gifs/curl-bayesian.gif",
+        "credit": "Animación: free-exercise-db (dominio público)"
+      },
+      "note": "Importado. Revisa nombre, accesorio, altura de la polea e incremento, y añade la foto de la máquina.",
+      "source": {
+        "db": "free-exercise-db",
+        "id": "Standing_One-Arm_Cable_Curl",
+        "name": "Standing One-Arm Cable Curl",
+        "license": "Unlicense (dominio público)",
+        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Standing_One-Arm_Cable_Curl"
+      }
+    },
+    {
+      "id": "remo-sentado-polea-cerrado",
+      "name": "Remo sentado en polea con agarre cerrado: tirar hacia la tripa",
+      "photo": null,
+      "accessory": "Agarre cerrado (triángulo o V)",
+      "pulleyHeight": "Abajo del todo",
+      "weightIncrement": 2.5,
+      "media": {
+        "type": "gif",
+        "src": "media/gifs/seated-cable-rows.gif",
+        "credit": "Animación: free-exercise-db (dominio público)"
+      }
     }
   ]
 }
