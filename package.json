@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "panel": "vite --open /dashboard.html",
     "build": "npm run check-content && tsc -b && vite build",
     "preview": "vite preview",
     "lint": "eslint .",

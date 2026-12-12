@@ -1,6 +1,9 @@
-# Apunta
+# GarguayoFit
 
-PWA para Android (Chrome) con la que mi familia sigue la rutina del gimnasio y apunta peso y veces de cada serie. Todo se guarda en el móvil (IndexedDB). No tiene servidor ni cuentas.
+PWA para Android (Chrome) con la que mi familia (Jaco, Yoli y Celia) sigue la rutina del gimnasio y apunta peso y veces de cada serie. Todo se guarda primero en el móvil (IndexedDB) y funciona sin conexión. Si configuras Firebase, además:
+
+- **Panel** en tu ordenador (`dashboard.html`) para ver sus entrenos y su evolución.
+- **Editar rutinas y ejercicios desde el panel**, sin tocar código ni publicar: les llega al abrir la app.
 
 Decisiones y su porqué: [DECISIONS.md](DECISIONS.md). Lo que queda pendiente: [RESUMEN.md](RESUMEN.md) y [QUESTIONS.md](QUESTIONS.md).
 
@@ -13,6 +16,7 @@ npm run dev          # http://localhost:5173 (sin service worker)
 
 | Comando | Qué hace |
 |---|---|
+| `npm run panel` | Abre el panel en `http://localhost:5173/dashboard.html` (modo demo si no hay Firebase) |
 | `npm run build` | Valida `content/`, comprueba tipos y compila a `dist/` |
 | `npm run preview` | Sirve `dist/` (con service worker, como en producción) |
 | `npm test` | Tests: progresión, migraciones, sesiones, historial, copia, importador, contenido |
@@ -24,9 +28,41 @@ npm run dev          # http://localhost:5173 (sin service worker)
 
 Para probarla en el móvil durante el desarrollo, ejecuta `npm run dev -- --host` y abre la IP del PC desde Chrome en el móvil (misma wifi). Para instalarla hace falta HTTPS, así que la prueba de instalación se hace con la versión publicada.
 
-## Contenido: ejercicios y rutinas
+## Enlaces personales
 
-Todo el contenido está en `content/` y se empaqueta en la app. **Para cambiar una rutina, edita el JSON y publica**: los móviles verán "Hay una versión nueva" y, al pulsar Actualizar, tendrán la rutina nueva. Su historial no se toca.
+Cada uno abre **su** enlace en Chrome en su móvil e instala la app. Así entra directo en su entreno, sin elegir persona:
+
+- Sin Firebase: `https://<usuario>.github.io/<repo>/#yoli` (`#jaco`, `#yoli`, `#celia`).
+- Con Firebase: genéralos en el panel → **Enlaces** (llevan un código para poder enviar sus entrenos). Botones de copiar y de WhatsApp.
+
+## Firebase y el panel (para ver sus entrenos y editar rutinas sin código)
+
+**Una vez** (unos 5 minutos):
+
+1. [Consola de Firebase](https://console.firebase.google.com) → **Crear proyecto** (`garguayofit`; Analytics no hace falta).
+2. **Firestore Database** → Crear → modo **producción** → región **eur3 (Europa)**.
+3. Firestore → **Reglas** → pega el contenido de [`firestore.rules`](firestore.rules) → Publicar.
+4. **Authentication** → Comenzar → activa **Google**. En Authentication → Configuración → **Dominios autorizados**, añade `<usuario>.github.io` (`localhost` ya viene).
+5. ⚙ Configuración del proyecto → Tus apps → **Web** (`</>`) → copia el objeto `firebaseConfig` en [`src/sync/firebaseConfig.ts`](src/sync/firebaseConfig.ts) (sustituye el `null`). Es público por diseño: la seguridad la ponen las reglas.
+6. `npm run panel` → **Entrar con Google** → **Ser el administrador**. Hazlo tú primero: el primero que entra se queda el panel y se cierra para los demás.
+7. Panel → **Enlaces** → genera el de cada uno y mándaselo. Publica la app (abajo).
+
+**Día a día**, desde `https://<usuario>.github.io/<repo>/dashboard.html` (o `npm run panel`):
+
+| Pestaña | Para qué |
+|---|---|
+| Entrenos | Cuándo entrenó cada uno, evolución del peso de la 2.ª serie por ejercicio y cada entreno en detalle |
+| Rutinas | Días, ejercicios, series, rango de veces, "Sube con" (veces en la 2.ª serie para subir; 10 si lo dejas vacío) y peso inicial. **Guardar** → les llega la próxima vez que abran la app con conexión. "Copiar a…" para pasar una rutina a otra persona |
+| Ejercicios | Nombre que leen, accesorio, altura de la polea, cuánto sube el peso y nota |
+| Enlaces | Generar, copiar, mandar por WhatsApp o borrar el enlace de cada uno |
+
+- Si guardas una rutina con un error, el panel no te deja; y si algo raro llegara a los móviles, lo ignoran y siguen con la última buena.
+- Lo que **no** se hace desde el panel: ejercicios con foto o vídeo nuevos (los medios van dentro de la app). Para eso, importador o JSON + publicar, y después ya los eliges en el panel.
+- Sin Firebase (o con `?demo` en la URL) el panel abre en **modo demo** con entrenos inventados.
+
+## Contenido empaquetado: ejercicios y rutinas
+
+Todo el contenido base está en `content/` y se empaqueta en la app. Con Firebase, las rutinas se editan mejor desde el panel; el JSON es la rutina de partida (y la única si no usas Firebase). **Para cambiarla por JSON, edítalo y publica**: los móviles verán "Hay una versión nueva" y, al pulsar Actualizar, tendrán la rutina nueva. Su historial no se toca.
 
 ### `content/exercises.json`
 
@@ -56,19 +92,19 @@ Todo el contenido está en `content/` y se empaqueta en la app. **Para cambiar u
 ```jsonc
 {
   "profiles": [
-    { "id": "madre", "name": "Mamá", "routine": "rutina-madre" }   // no cambies el id del perfil: su historial va por id
+    { "id": "yoli", "name": "Yoli", "routine": "rutina-yoli" }   // no cambies el id del perfil: su historial y su enlace van por id
   ],
   "routines": [
     {
-      "id": "rutina-madre",
-      "name": "Rutina de mamá",
+      "id": "rutina-yoli",
+      "name": "Rutina de Yoli",
       "days": [
         {
           "id": "A",
           "name": "Día A",
           "exercises": [
             { "exercise": "polea-cuerda-triceps", "sets": 3, "reps": [10, 12] },
-            { "exercise": "prensa", "sets": 3, "reps": [12, 15], "startWeight": 40 }
+            { "exercise": "prensa", "sets": 3, "reps": [12, 15], "startWeight": 40, "progressAt": 14 }
           ]
         }
       ]
@@ -77,7 +113,8 @@ Todo el contenido está en `content/` y se empaqueta en la app. **Para cambiar u
 }
 ```
 
-- `sets`: número de series. `reps`: rango `[mínimo, máximo]` de veces. Es el rango de la doble progresión.
+- `sets`: número de series (1-10). `reps`: rango `[mínimo, máximo]` de veces.
+- **Subida de peso:** si la última vez la **2.ª serie** llegó a 10 veces o más, la próxima sube el incremento de la máquina y vuelve al mínimo de veces. `progressAt` (opcional) cambia ese 10 para un ejercicio.
 - `startWeight` (opcional): peso con el que aparece el ejercicio la primera vez. Sin él, empieza en 0 y la app les pide que elijan el peso.
 - Los días se hacen en orden (A → B → A…), sin importar el día de la semana.
 - **Quita los datos de prueba** (`"sample": true` y los ejercicios `ejemplo-*`) cuando pongas los reales.
@@ -109,7 +146,7 @@ Elige bien el nombre del repo antes de instalarla: si la URL cambia, la app inst
 
 ## Datos y copias
 
-- Todo vive en IndexedDB en cada móvil. Ajustes → **Guardar copia** abre el menú de compartir (WhatsApp, Drive…) con un JSON; **Recuperar copia** lo restaura (sustituye lo que haya).
+- Todo vive en IndexedDB en cada móvil (y, con Firebase, una copia de los entrenos en tu proyecto). Ajustes → **Guardar copia** abre el menú de compartir (WhatsApp, Drive…) con un JSON; **Recuperar copia** lo restaura (sustituye lo que haya).
 - Esquema versionado con migraciones en `src/db/schema.ts`. Reglas: no editar versiones publicadas, no borrar tablas con datos y añadir un test por versión en `tests/migrations.test.ts`.
 
 ## Estructura
@@ -122,7 +159,10 @@ src/
   screens/          pantallas (elegir persona, hoy, vídeo, historial, ajustes, hecho)
   components/       tarjeta de ejercicio, serie, +/−, hoja de confirmación
   pwa/              instalación, aviso de actualización, vídeos sin conexión
+  sync/             Firebase: configuración, cola de envío, rutinas remotas
+  dashboard/        el panel (dashboard.html): entrenos, rutinas, ejercicios, enlaces
   styles/           tokens de diseño y estilos
 scripts/            importador, validador, capturas, iconos
 tests/              Vitest + fake-indexeddb
+firestore.rules     reglas de seguridad de Firestore (pégalas en la consola)
 ```

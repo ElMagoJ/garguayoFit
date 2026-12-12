@@ -15,17 +15,18 @@ Registro de decisiones tomadas en modo autónomo. Cada una: qué y por qué.
 - **Iconos generados con el Chrome instalado** (`npm run icons`, Playwright con `channel: 'chrome'`), sin descargar navegadores.
 
 ## Identidad visual
-- **Nombre:** *Apunta*. Es justo lo que hoy no hacen; imperativo, corto, español.
-- **Tema claro.** Elegido por la escena (gimnasio muy iluminado, vista cansada), no por categoría.
-- **Paleta**
-  | Token | Hex | Uso |
-  |---|---|---|
-  | Tiza | `#EEF1F5` | Fondo |
-  | Papel | `#FFFFFF` | Tarjetas |
-  | Tinta | `#0F1E36` | Texto (16.9:1) |
-  | Cobalto | `#1F45D6` | Acción principal: Siguiente, Instalar, Actualizar |
-  | Hoja | `#13723A` | "Hecha": el tic y las series completadas |
-  | Mostaza | `#FFC83D` | Solo para "Hoy sube a X kg" (texto en tinta) |
+- **Nombre:** *GarguayoFit* (lo eligió el autor). Antes se llamaba *Apunta*.
+- **Logo:** la gata de casa, semi-minimalista: cabeza gris con la V blanca en la cara, orejas rosas y ojos verde-amarillo, sobre azul noche (`public/icons/favicon.svg`, PNG con `npm run icons`). Se reconoce a 48 px.
+- **Tema oscuro por defecto** (lo pidió el autor) y **claro** en Ajustes → Aspecto. El tema se fija en `<html data-theme>` con un script en `index.html` antes de pintar, para que no parpadee; la elección se guarda en `localStorage` de ese móvil.
+- **Paleta** (oscuro / claro)
+  | Token | Oscuro | Claro | Uso |
+  |---|---|---|---|
+  | Fondo | `#0D1525` | `#EEF1F5` | Fondo (azul noche, no negro puro) |
+  | Superficie | `#172238` | `#FFFFFF` | Tarjetas |
+  | Tinta | `#EEF2F8` | `#0F1E36` | Texto (14.6:1 / 16.9:1) |
+  | Cobalto | `#4467F0` | `#1F45D6` | Acción principal: Siguiente, Instalar, Actualizar |
+  | Hoja | `#1E8549` | `#13723A` | "Hecha": el tic y las series completadas |
+  | Mostaza | `#FFC83D` | `#FFC83D` | Solo para "Hoy sube a X kg" (texto oscuro siempre) |
   Cobalto y hoja no se mezclan: azul = moverse, verde = hecho, mostaza = progreso.
 - **Tipografía:** *Atkinson Hyperlegible Next* (variable, autoalojada con Fontsource). Diseñada por el Braille Institute para baja visión: distingue 1/l/I y 0/O, ideal para leer pesos de un vistazo. Una sola familia; cifras tabulares para que los números no bailen al pulsar + y −. Cuerpo a 20 px, mínimo 18 px, números a 44 px.
 - **Formas:** radio según jerarquía (tarjeta 28, botón 20, hueco de número 16). Sombra suave con desplazamiento, sin halos.
@@ -55,11 +56,13 @@ Registro de decisiones tomadas en modo autónomo. Cada una: qué y por qué.
 - **Datos de prueba visibles:** etiqueta "Rutina de ejemplo (datos de prueba)", nombres con "[Ejemplo]" y foto que dice "Foto de ejemplo".
 - **Capturas automáticas:** `npm run shots` recorre la app con el Chrome instalado a 360×800 y 412×915 y guarda las imágenes en `docs/screenshots/`.
 
-## Progresión (doble progresión)
-- Función pura `planSets` en `src/logic/progression.ts`, con 12 tests.
-- **Sube el peso** solo si la última vez se marcaron **todas** las series previstas, **con el mismo peso** y llegando (o pasando) **al máximo de veces** del rango. Entonces: peso + incremento de esa máquina y vuelta al mínimo de veces. Aviso en mostaza "Hoy sube a X kg", justo debajo del nombre.
+## Progresión (por la 2.ª serie)
+- Función pura `planSets` en `src/logic/progression.ts`, con 13 tests.
+- **Regla del autor:** sube el peso si la última vez la **2.ª serie** llegó a **10 veces o más**. No se mira la última serie a propósito: puede salir peor por cansancio. Con una sola serie, decide esa.
+- El 10 se puede cambiar por ejercicio con `progressAt` en la rutina (o "Sube con" en el panel).
+- Al subir: peso de la 2.ª serie + incremento de esa máquina, y todas las series vuelven al mínimo de veces. Aviso en mostaza "Hoy sube a X kg" con el porqué ("La última vez hiciste N veces en la 2.ª serie").
 - **Si no**, se repite lo de la última vez serie a serie (la serie que falte copia la última hecha).
-- Si en la última sesión bajaron el peso en alguna serie, no se sube: no llegaron al tope con ese peso.
+- Si la 2.ª serie no se marcó, no se sube.
 - La "última vez" es la sesión más reciente con alguna serie marcada de ese ejercicio, sea del día que sea (un ejercicio puede estar en varios días).
 - Las series que crea la app ya nacen con el peso nuevo; si la subida es demasiado, se baja con − y la próxima vez se parte de lo marcado.
 
@@ -96,6 +99,23 @@ Fuentes revisadas el 11/12/2026, leyendo sus páginas y ficheros de licencia:
 - **Versión visible en Ajustes:** `versión del package.json + commit corto`, para saber qué tiene cada móvil.
 - **Node 24 en CI** (LTS). En local se ha probado con Node 26.
 - No hace falta `404.html`: la app no usa rutas.
+
+## Enlaces personales
+- Cada persona tiene su enlace: `…/#yoli` o, con sincronización, `…/#yoli.<código>`. Al abrirlo, el móvil queda con ese perfil sin pasar por "¿Quién va a entrenar?", y la dirección se limpia (para que al instalar no se guarde el código en el icono). Ids de perfil: `jaco` (padre), `yoli` (madre), `celia` (hermana).
+- Cada uno instala la app en su móvil: los datos son de ese móvil, así que rutinas distintas el mismo día no se mezclan.
+
+## Sincronización y panel (Firebase)
+- **Por qué Firebase:** el autor quiere ver sus entrenos y editar rutinas desde su PC sin tocar código. Supabase (gratis) pausa el proyecto tras ~7 días sin actividad y alguna semana no irán; Firestore gratis no se pausa.
+- **Local primero:** la app sigue guardándolo todo en IndexedDB. Sin red, o sin Firebase configurado, funciona exactamente igual que antes.
+- **Recibir rutinas:** al abrir, la app descarga `plans/{perfil}` y `catalog/edits` con un tiempo límite de 2,5 s (si no llega, sigue con lo guardado). Lo descargado **se valida contra el catálogo empaquetado**: una rutina mal escrita se ignora y se mantiene la última buena; si no hay ninguna, se usa la empaquetada. Un error en el panel nunca deja la app inservible.
+- **Enviar entrenos:** cola `outbox` (Dexie v3, con su test de migración). Se encola al marcar o desmarcar una serie y al terminar; se envía al abrir, al recuperar la red, al salir de la app y 1,5 s después de cada cambio. Cada entreno va a un documento con id estable (`perfil-inicio`), así que reenviar no duplica. Al migrar a v3 se encola todo el historial, para que el panel lo vea desde el primer día.
+- **Firestore "lite"** y carga bajo demanda: Firebase y el panel van en ficheros `online-*` que **no** entran en la caché sin conexión (la app solo crece ~22 KB).
+- **Seguridad** (`firestore.rules`): la configuración web es pública por diseño. Los móviles no inician sesión: escriben con el código de su enlace (128 bits aleatorios), solo para su perfil y con un id coherente; no pueden leer nada de nadie. El panel usa Google; el primero que entra **reclama** la administración y queda un candado (`meta/lock`), sin poner tu email en ningún fichero del repo (que puede ser público).
+- **Privacidad:** los entrenos de la familia (fecha, ejercicio, peso, veces) se guardan en **tu** proyecto de Firebase, en la UE (`eur3`). Nada más: ni nombres reales ni ubicación.
+- **Lo que el panel no puede hacer:** añadir ejercicios **con foto o vídeo nuevos**. Los medios siguen empaquetados en la app (Firebase Storage exige plan de pago). Para un ejercicio nuevo: `npm run add-exercise` + publicar; después ya se puede meter en rutinas desde el panel.
+- **Panel** (`dashboard.html`, segunda entrada de Vite): Entrenos (resumen, evolución por ejercicio del peso de la 2.ª serie, lista con detalle), Rutinas (editor por persona, copiar a otra persona, validación antes de guardar), Ejercicios (nombre, accesorio, altura, incremento, nota) y Enlaces (generar, copiar, WhatsApp, borrar). El service worker de la app no intercepta `dashboard` (`navigateFallbackDenylist`).
+- **Modo demo:** sin Firebase (o con `?demo`) el panel funciona con entrenos **inventados** y guardados solo en ese navegador, con un aviso fijo arriba. Sirve para probarlo y para las capturas.
+- **Gráfico:** una línea por ejercicio (una sola serie, sin leyenda), marcadores de 8 px, rejilla tenue, tooltip con todas las series de ese día y navegación con flechas del teclado.
 
 ## Ajustes tras la revisión final
 - **Al reabrir, la app vuelve al primer ejercicio con algo pendiente** (MIUI/HyperOS cierra las apps en segundo plano y no queremos que vuelvan al ejercicio 1).

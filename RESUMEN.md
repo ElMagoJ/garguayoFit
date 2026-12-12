@@ -1,4 +1,35 @@
-# Resumen de la noche
+# Resumen
+
+## Ronda 2 (12/12): lo que pediste al volver
+| Commit | Qué |
+|---|---|
+| `d54d1ae` | **GarguayoFit**; perfiles **Jaco (padre), Yoli (madre), Celia (hermana)**; **enlaces personales** `…/#yoli` que entran directos sin elegir persona; **PPL de prueba** (Empuje / Tirón / Pierna, ejercicios `ejemplo-*`); **sube de peso si la 2.ª serie llega a 10 veces** (configurable por ejercicio con `progressAt`) |
+| `7fee217` | **Logo de la gata** (icono, favicon y *maskable*); **modo oscuro por defecto** con interruptor a claro en Ajustes → Aspecto |
+| `953583d` | **Firebase**: los móviles reciben la rutina que edites y envían sus entrenos (cola sin conexión); **panel** `dashboard.html` con entrenos, evolución, editor de rutinas y ejercicios y enlaces; `firestore.rules`; modo demo |
+| (este) | Documentación al día |
+
+### Verificado en esta ronda
+- Build, lint y `tsc` limpios. **80 tests** (antes 45): progresión por la 2.ª serie (13), enlaces, migración v2 → v3, cola de envío (sin red, cambios durante el envío, desmarcar), rutina remota (válida, rota → se queda la última buena, borrada → empaquetada, sin red), rutina que cambia a mitad de entreno o pierde el día que tocaba, lógica del panel.
+- Un test destapó un fallo real que ya está arreglado: desmarcar la única serie hecha no llegaba al panel.
+- Capturas de la app otra vez a 360 y 412 (oscuro, claro y enlace `#celia`). Actualización y modo sin conexión siguen funcionando.
+- Panel en modo demo, revisado con capturas a 1366 px y 412 px (`docs/screenshots/dashboard/`): sin errores en consola ni desbordes.
+- Firebase y el panel no entran en la caché sin conexión de los móviles (comprobado en `sw.js`).
+
+### No verificado en esta ronda
+- **Nada contra un Firebase real:** no hay proyecto todavía. La sincronización está probada con un transporte simulado, no con Firestore.
+- **Las reglas de `firestore.rules` no están probadas:** el emulador de Firestore necesita Java y en este PC no hay. Si instalas un JDK (p. ej. Temurin 21), se pueden probar con `@firebase/rules-unit-testing`.
+- El inicio de sesión con Google del panel (popup) y el flujo "Ser el administrador".
+
+### Lo que tienes que hacer tú (ronda 2)
+1. Crear el proyecto de Firebase y pegar el `firebaseConfig` (README → "Firebase y el panel"). Publicar las reglas.
+2. `npm run panel` → entrar → **Ser el administrador** (antes de publicar la web).
+3. Decidir lo de [QUESTIONS.md](QUESTIONS.md) (repo y si es público) y publicar.
+4. Panel → Enlaces → mandar a cada uno el suyo.
+5. Cambiar el PPL de prueba por el real: desde el panel (Rutinas) si los ejercicios ya existen; si no, importador o JSON.
+
+---
+
+# Ronda 1 (noche del 11/12)
 
 ## Hecho (un commit por fase)
 | Fase | Qué |
@@ -41,13 +72,12 @@ El commit de la **fase 3 (`a086f0e`) no pasa `tsc`**: tiene una variable sin usa
 4. Probar en un móvil los puntos de "No verificado".
 
 ## Qué revisar con calma
-- **Regla de progresión** (`src/logic/progression.ts`): solo sube si se hicieron todas las series previstas, con el mismo peso y al tope del rango. Si prefieres otra regla (p. ej. permitir subir con una serie a 1 vez del tope), es una función pura con sus tests.
+- **Regla de progresión** (`src/logic/progression.ts`): ya es la tuya (2.ª serie ≥ 10). Ojo: si en un ejercicio el rango es [12, 15], con 10 en la 2.ª serie ya sube; para esos pon "Sube con" en el panel.
 - **Rotación de días** (siguiente al último hecho, sin calendario). Si quieres días fijos de la semana, se cambia en `src/logic/schedule.ts`.
 - **Copiar peso a las series siguientes:** al marcar una serie, las siguientes sin marcar se ponen con su peso. Me pareció lo natural.
 - **Copias:** restaurar sustituye todo, no mezcla.
 - La paleta y la tipografía están justificadas en DECISIONS.md → "Identidad visual". Lo único llamativo es el aviso en mostaza de subida de peso.
 
 ## Pendiente / ideas fuera del alcance de esta noche
-- Un "modo para ti" que lea las copias JSON que te manden y te enseñe su evolución (está fuera del alcance: no hay sincronización).
 - Botón de compartir la copia a un contacto fijo (necesitaría saber cuál).
 - wger como segunda fuente del importador (licencia por ejercicio, habría que guardar autor y licencia de cada uno).
