@@ -18,12 +18,12 @@
 - Envíos rechazados por el servidor (código borrado, otra persona en un móvil compartido) se descartan sin bloquear la cola; si el problema es la red, se reintenta.
 
 ### No verificado en esta ronda
-- **Nada contra un Firebase real:** no hay proyecto todavía. La sincronización está probada con un transporte simulado, no con Firestore.
+- **Firebase real (12/12):** probado de punta a punta en local: enlace de prueba de Celia → serie marcada → la cola se vació → el panel mostró "Celia · Hoy · 1 entreno". Después borré el entreno y el enlace de prueba. Falta probarlo desde un móvil con la app publicada.
 - **Las reglas de `firestore.rules` no están probadas:** el emulador de Firestore necesita Java y en este PC no hay. Si instalas un JDK (p. ej. Temurin 21), se pueden probar con `@firebase/rules-unit-testing`.
 - El inicio de sesión con Google del panel (popup) y el flujo "Ser el administrador".
 
 ### Lo que tienes que hacer tú (ronda 2)
-1. Crear el proyecto de Firebase y pegar el `firebaseConfig` (README → "Firebase y el panel"). Publicar las reglas.
+1. ~~Crear el proyecto de Firebase~~ Hecho. Al publicar, añadir el dominio `<tu-usuario>.github.io` en Authentication → Dominios autorizados.
 2. `npm run panel` → entrar → **Ser el administrador** (antes de publicar la web).
 3. Decidir lo de [QUESTIONS.md](QUESTIONS.md) (repo y si es público) y publicar.
 4. Panel → Enlaces → mandar a cada uno el suyo.
