@@ -32,12 +32,12 @@ describe('progresión por la 2.ª serie', () => {
     expect(planSets(input, logged([[20, 12], [20, 11], [20, 6]])).increaseTo).toBe(22.5)
   })
 
-  it('2.ª serie con 9 veces → no sube aunque la 1.ª y la 3.ª lleguen', () => {
+  it('2.ª serie con 9 veces → no sube aunque la 1.ª y la 3.ª lleguen; propone una vez más sin pasar del máximo', () => {
     const p = planSets(input, logged([[20, 12], [20, 9], [20, 12]]))
     expect(p.increaseTo).toBeNull()
     expect(p.sets).toEqual([
       { weight: 20, reps: 12 },
-      { weight: 20, reps: 9 },
+      { weight: 20, reps: 10 },
       { weight: 20, reps: 12 },
     ])
   })
@@ -70,9 +70,14 @@ describe('progresión por la 2.ª serie', () => {
     expect(planSets({ ...input, weightIncrement: 0.1 }, logged([[0.2, 10], [0.2, 10]])).increaseTo).toBe(0.3)
   })
 
-  it('si hoy hay más series que la última vez, las nuevas copian la última hecha', () => {
+  it('si hoy hay más series que la última vez, las nuevas copian la última hecha (con una vez más)', () => {
     const p = planSets({ ...input, sets: 4 }, logged([[20, 9], [20, 8], [20, 8]]))
     expect(p.sets).toHaveLength(4)
-    expect(p.sets[3]).toEqual({ weight: 20, reps: 8 })
+    expect(p.sets[3]).toEqual({ weight: 20, reps: 9 })
+  })
+
+  it('60×7 la última vez → hoy 60×8', () => {
+    const p = planSets({ sets: 1, reps: [8, 12], weightIncrement: 2.5 }, logged([[60, 7]]))
+    expect(p.sets).toEqual([{ weight: 60, reps: 8 }])
   })
 })

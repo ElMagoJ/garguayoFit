@@ -111,6 +111,7 @@ export function ExerciseCard({ session, exercise, routineEx, sets, onShowMedia, 
               progressAt={routineEx.progressAt ?? DEFAULT_PROGRESS_AT}
               previous={previous?.find((p) => p.setIndex === s.setIndex) ?? null}
               previousWhen={previousWhen}
+              target={plan && !plan.firstTime ? (plan.sets[s.setIndex] ?? null) : null}
               onExpand={() => setOpen(i)}
               onChange={(patch) => updateSet(s.id!, patch)}
               onDone={() => (exercise.weightIncrement > 0 && s.weight === 0 ? setZeroCheck(s) : markDone(s))}

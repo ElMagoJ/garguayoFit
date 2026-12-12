@@ -14,6 +14,8 @@ interface Props {
   /** Esta misma serie la última vez que se hizo el ejercicio. */
   previous?: SetRow | null
   previousWhen?: string | null
+  /** Lo que propone la app para hoy en esta serie (una vez más, o el peso nuevo si toca subir). */
+  target?: { weight: number; reps: number } | null
   onExpand: () => void
   onChange: (patch: { weight?: number; reps?: number }) => void
   onDone: () => void
@@ -23,7 +25,16 @@ interface Props {
 const summary = (s: SetRow, hasWeight: boolean) =>
   hasWeight ? `${fmtKg(s.weight)} kg y ${s.reps} veces` : `${s.reps} veces`
 
-export function SetBlock({ set, total, expanded, weightStep, repRange, progressAt, previous, previousWhen, onExpand, onChange, onDone, onUndo }: Props) {
+const line = (weight: number, reps: number, hasWeight: boolean) =>
+  hasWeight ? `${fmtKg(weight)}\u00a0kg × ${reps}` : `${reps}\u00a0${reps === 1 ? 'vez' : 'veces'}`
+
+function goalLabel(prev: SetRow, target: { weight: number; reps: number }, hasWeight: boolean) {
+  if (hasWeight && target.weight > prev.weight) return 'Hoy sube el peso'
+  if (target.reps > prev.reps) return 'Hoy intenta'
+  return 'Hoy, igual o más'
+}
+
+export function SetBlock({ set, total, expanded, weightStep, repRange, progressAt, previous, previousWhen, target, onExpand, onChange, onDone, onUndo }: Props) {
   const n = set.setIndex + 1
   const hasWeight = weightStep > 0
 
@@ -68,16 +79,19 @@ export function SetBlock({ set, total, expanded, weightStep, repRange, progressA
       </h3>
       {previous && (
         <div className="set__prev">
-          <span className="set__prev-label">
-            La última vez
-            {previousWhen && <span className="set__prev-when">{previousWhen}</span>}
-          </span>
-          <span className="set__prev-value">
-            {hasWeight && <strong>{fmtKg(previous.weight)}&nbsp;kg</strong>}
-            <span>
-              {previous.reps}&nbsp;{previous.reps === 1 ? 'vez' : 'veces'}
+          <div className="set__prev-row">
+            <span className="set__prev-label">
+              La última vez
+              {previousWhen && <span className="set__prev-when">{previousWhen}</span>}
             </span>
-          </span>
+            <span className="set__prev-value">{line(previous.weight, previous.reps, hasWeight)}</span>
+          </div>
+          {target && (
+            <div className="set__prev-row set__prev-row--goal">
+              <span className="set__prev-label">{goalLabel(previous, target, hasWeight)}</span>
+              <span className="set__prev-value">{line(target.weight, target.reps, hasWeight)}</span>
+            </div>
+          )}
         </div>
       )}
       {hasWeight && (

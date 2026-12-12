@@ -62,7 +62,7 @@ Registro de decisiones tomadas en modo autónomo. Cada una: qué y por qué.
 - **Regla del autor:** sube el peso si la última vez la **2.ª serie** llegó a **10 veces o más**. No se mira la última serie a propósito: puede salir peor por cansancio. Con una sola serie, decide esa.
 - El 10 se puede cambiar por ejercicio con `progressAt` en la rutina (o "Sube con" en el panel).
 - Al subir: peso de la 2.ª serie + incremento de esa máquina, y todas las series vuelven al mínimo de veces. Aviso en el acento "Hoy sube a X kg" con el porqué ("La última vez hiciste N veces en la 2.ª serie").
-- **Si no**, se repite lo de la última vez serie a serie (la serie que falte copia la última hecha).
+- **Si no**, mismo peso que la última vez serie a serie y una vez más, sin pasar del máximo del rango (la serie que falte copia la última hecha). Ver "Hoy intenta una vez más".
 - Si la 2.ª serie no se marcó, no se sube.
 - La "última vez" es la sesión más reciente con alguna serie marcada de ese ejercicio, sea del día que sea (un ejercicio puede estar en varios días).
 - Las series que crea la app ya nacen con el peso nuevo; si la subida es demasiado, se baja con − y la próxima vez se parte de lo marcado.
@@ -152,3 +152,8 @@ Fuentes revisadas el 11/12/2026, leyendo sus páginas y ficheros de licencia:
 - Nombres de archivo con sufijo de tiempo (`curl-bayesian-m3x9.mp4`) para que el móvil no siga mostrando uno viejo de la caché.
 - Límite de 90 MB por archivo (la API de GitHub corta en 100 MB) y aviso a partir de 25 MB, porque cada móvil descarga el vídeo entero.
 - Si el ejercicio no tiene foto de la máquina y su medio es un vídeo propio, la tarjeta enseña ese vídeo en bucle y sin sonido.
+
+## Hoy intenta una vez más
+- Lo pidió el autor: si la última vez la serie 1 fue 60×7, hoy se propone 60×8 y se dice junto a la serie ("La última vez 60 kg × 7 / Hoy intenta 60 kg × 8"), sin tener que ir al historial.
+- Regla: mismo peso que la última vez y una vez más, serie a serie, sin pasar del máximo del rango (si ya se llegó, se repite: "Hoy, igual o más"). Si toca subir de peso, la propuesta es el peso nuevo con el mínimo de veces ("Hoy sube el peso").
+- Las veces vienen ya puestas con la propuesta (8), no con lo de la última vez (7): si se consigue, es un solo toque en "Hecha"; si no, se baja con −.

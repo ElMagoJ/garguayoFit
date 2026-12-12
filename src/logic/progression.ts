@@ -39,7 +39,8 @@ export const referenceSetIndex = (sets: number) => (sets >= 2 ? 1 : 0)
  * - Si la última vez la SEGUNDA serie se marcó con `progressAt` veces o más (10 por defecto)
  *   → hoy sube el peso de esa serie + el incremento de la máquina, y se vuelve al mínimo de veces.
  *   No se mira la última serie a propósito: puede salir peor por cansancio.
- * - Si no → se repite lo de la última vez, serie a serie.
+ * - Si no → mismo peso que la última vez, serie a serie, y una vez más (sin pasar del máximo del
+ *   rango): se invita a mejorar un poco cada semana. Si la última vez ya se llegó al máximo, se repite.
  */
 export function planSets(input: PlanInput, last: LoggedSet[] | null): Plan {
   const [repMin] = input.reps
@@ -70,10 +71,12 @@ export function planSets(input: PlanInput, last: LoggedSet[] | null): Plan {
     }
   }
 
+  const [, repMax] = input.reps
   return {
+    // Mismo peso y una vez más que la última vez (sin pasar del máximo del rango): 60×7 → hoy 60×8.
     sets: Array.from({ length: input.sets }, (_, i) => {
       const s = done.find((d) => d.setIndex === i) ?? lastDone
-      return { weight: s.weight, reps: s.reps }
+      return { weight: s.weight, reps: Math.max(s.reps, Math.min(s.reps + 1, repMax)) }
     }),
     firstTime: false,
     increaseTo: null,
