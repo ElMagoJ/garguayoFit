@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react'
 
 export type Theme = 'dark' | 'light'
 const KEY = 'garguayofit:theme'
-const COLORS: Record<Theme, string> = { dark: '#0D1525', light: '#EEF1F5' }
+const COLORS: Record<Theme, string> = { dark: '#131417', light: '#F1F1F3' }
 const listeners = new Set<() => void>()
 
 export function getTheme(): Theme {

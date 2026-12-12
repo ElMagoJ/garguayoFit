@@ -98,12 +98,12 @@ export function Workout({ routine, session, onShowMedia, onShowHistory, onSettin
           Anterior
         </button>
         {isLast ? (
-          <button type="button" className="btn btn--done btn--xl bottombar__next" onClick={() => (pending > 0 ? setConfirm(true) : finish())}>
+          <button type="button" className={`btn ${pending > 0 ? 'btn--quiet' : 'btn--done'} btn--xl bottombar__next`} onClick={() => (pending > 0 ? setConfirm(true) : finish())}>
             <Flag size={30} strokeWidth={2.5} aria-hidden />
             Terminar
           </button>
         ) : (
-          <button type="button" className={`btn btn--primary btn--xl bottombar__next${curDone ? ' is-ready' : ''}`} onClick={() => go(i + 1)}>
+          <button type="button" className={`btn ${curDone ? 'btn--primary is-ready' : 'btn--quiet'} btn--xl bottombar__next`} onClick={() => go(i + 1)}>
             Siguiente
             <ChevronRight size={34} strokeWidth={2.75} aria-hidden />
           </button>

@@ -1,0 +1,160 @@
+import { roundKg } from './format'
+import { planSets, type LoggedSet, type PlanInput } from './progression'
+
+/**
+ * Qué ha mejorado hoy respecto a la última vez, ejercicio a ejercicio.
+ * Se compara con la última sesión en la que se hizo ese ejercicio (no con la última sesión a secas).
+ */
+export type Win =
+  /** Más peso que nunca… que la última vez: el peso más alto de hoy supera al de la última vez. */
+  | { kind: 'weight'; exerciseId: string; from: number; to: number }
+  /** Mismo peso máximo, pero más veces en total con él. */
+  | { kind: 'reps'; exerciseId: string; weight: number; extra: number }
+  /** Ejercicio sin peso (o a 0 kg): más veces en total. */
+  | { kind: 'bodyReps'; exerciseId: string; extra: number }
+  /** Hoy se ha ganado subir de peso la próxima vez (regla de la 2.ª serie). */
+  | { kind: 'nextUp'; exerciseId: string; to: number }
+  /** Primera vez que se apunta este ejercicio. */
+  | { kind: 'first'; exerciseId: string }
+
+export interface ExerciseResult {
+  exerciseId: string
+  plan: PlanInput
+  today: LoggedSet[]
+  previous: LoggedSet[] | null
+}
+
+export interface SessionReport {
+  wins: Win[]
+  /** Series y veces marcadas hoy. */
+  sets: number
+  reps: number
+  /** Kilos movidos hoy (peso × veces), y los de la última vez en los mismos ejercicios. */
+  volume: number
+  previousVolume: number | null
+  /** Kilos de hoy solo en los ejercicios que se pueden comparar (para restar con previousVolume). */
+  comparedVolume: number
+  /** Ejercicios en los que hoy se ha hecho algo. */
+  exercises: number
+  /** Ejercicios hechos hoy que ya tenían una vez anterior con la que comparar. */
+  compared: number
+}
+
+const doneOf = (sets: LoggedSet[] | null) => (sets ?? []).filter((s) => s.done)
+const volumeOf = (sets: LoggedSet[]) => roundKg(sets.reduce((t, s) => t + s.weight * s.reps, 0))
+const repsOf = (sets: LoggedSet[]) => sets.reduce((t, s) => t + s.reps, 0)
+
+export function sessionReport(results: ExerciseResult[]): SessionReport {
+  const wins: Win[] = []
+  let sets = 0
+  let reps = 0
+  let volume = 0
+  let previousVolume = 0
+  let comparedVolume = 0
+  let exercises = 0
+  let compared = 0
+
+  for (const r of results) {
+    const today = doneOf(r.today)
+    if (today.length === 0) continue
+    exercises++
+    sets += today.length
+    reps += repsOf(today)
+    volume += volumeOf(today)
+
+    const prev = doneOf(r.previous)
+    if (prev.length === 0) {
+      wins.push({ kind: 'first', exerciseId: r.exerciseId })
+    } else {
+      compared++
+      previousVolume += volumeOf(prev)
+      comparedVolume += volumeOf(today)
+      const top = Math.max(...today.map((s) => s.weight))
+      const prevTop = Math.max(...prev.map((s) => s.weight))
+      if (top === 0 && prevTop === 0) {
+        const extra = repsOf(today) - repsOf(prev)
+        if (extra > 0) wins.push({ kind: 'bodyReps', exerciseId: r.exerciseId, extra })
+      } else if (top > prevTop) {
+        wins.push({ kind: 'weight', exerciseId: r.exerciseId, from: prevTop, to: top })
+      } else if (top === prevTop) {
+        const extra = repsOf(today.filter((s) => s.weight === top)) - repsOf(prev.filter((s) => s.weight === prevTop))
+        if (extra > 0) wins.push({ kind: 'reps', exerciseId: r.exerciseId, weight: top, extra })
+      }
+    }
+
+    const next = planSets(r.plan, today)
+    if (next.increaseTo != null) wins.push({ kind: 'nextUp', exerciseId: r.exerciseId, to: next.increaseTo })
+  }
+
+  return {
+    wins,
+    sets,
+    reps,
+    volume: roundKg(volume),
+    previousVolume: compared > 0 ? roundKg(previousVolume) : null,
+    comparedVolume: roundKg(comparedVolume),
+    exercises,
+    compared,
+  }
+}
+
+/** Cuántas mejoras de verdad hay (la primera vez no cuenta como mejora). */
+export const improvementCount = (r: SessionReport) => r.wins.filter((w) => w.kind === 'weight' || w.kind === 'reps' || w.kind === 'bodyReps').length
+
+/**
+ * Frase de ánimo según cómo ha ido. `seed` hace que la frase sea estable para una misma sesión
+ * (no cambia al volver a abrir la pantalla) pero varíe entre sesiones.
+ */
+export function cheer(r: SessionReport, seed: number): { title: string; line: string } {
+  const pick = (list: string[]) => list[Math.abs(Math.floor(seed)) % list.length]
+  const better = improvementCount(r)
+  const ups = r.wins.filter((w) => w.kind === 'nextUp').length
+
+  if (r.compared === 0) {
+    return {
+      title: 'Primer entreno apuntado',
+      line: pick([
+        'Hoy has puesto la primera marca. A partir de aquí, cada semana se nota.',
+        'Ya tienes tu punto de partida. La próxima vez la app te dirá qué peso poner.',
+        'Lo más difícil era empezar, y ya está hecho.',
+      ]),
+    }
+  }
+  if (better >= 3 || (better >= 1 && better === r.compared)) {
+    return {
+      title: 'Día de récords',
+      line: pick([
+        'Has mejorado en casi todo. Así se nota el trabajo de las semanas.',
+        'Más fuerte que la última vez. Eso es progresar.',
+        'Hoy has dado un paso adelante en varios ejercicios. Muy bien.',
+      ]),
+    }
+  }
+  if (better >= 1) {
+    return {
+      title: 'Vas a más',
+      line: pick([
+        'Hoy has superado tu última vez. Poco a poco, pero sin parar.',
+        'Cada mejora pequeña suma. Hoy has sumado.',
+        'Un poco más que la última vez: justo así se hace.',
+      ]),
+    }
+  }
+  if (ups >= 1) {
+    return {
+      title: 'Listo para subir',
+      line: pick([
+        'Hoy has llegado a lo que tocaba. La próxima vez, un poco más de peso.',
+        'Has cumplido. La próxima vez la app te subirá el peso.',
+      ]),
+    }
+  }
+  return {
+    title: 'Entreno cumplido',
+    line: pick([
+      'Mantener también es avanzar: hoy has sumado constancia.',
+      'No todos los días son de récord. Venir y hacerlo es lo que cuenta.',
+      'Hecho. La constancia es lo que trae los resultados.',
+    ]),
+  }
+}

@@ -6,61 +6,74 @@
  * El tema se fija en <html data-theme> antes de pintar (script en index.html).
  */
 
-/* ---------- Tema oscuro (por defecto) ---------- */
+/* ---------- Tema oscuro (por defecto) ----------
+ * Regla 60-30-10:
+ *   60 % negro grafito (fondo)
+ *   30 % gris pelaje (superficies: tarjetas, huecos, bordes)
+ *   10 % "ojo de gata", el amarillo verdoso de los ojos de la gata del logo: SOLO para
+ *        la acción principal, lo ya hecho y la subida de peso. Si todo brilla, nada destaca.
+ * El rojo de peligro es la única excepción y casi nunca se ve.
+ */
 :root {
   color-scheme: dark;
-  --chalk: #0d1525;       /* fondo: azul noche, no negro */
-  --paper: #172238;       /* superficies */
-  --well: #0f192c;        /* hueco donde viven los números */
-  --ink: #eef2f8;         /* texto principal (14.6:1 sobre --paper) */
-  --ink-2: #aab6cb;       /* texto secundario (7.6:1 sobre --paper) */
-  --line: #2c3b56;
-  --cobalt: #4467f0;      /* acción principal; texto blanco grande y en negrita */
-  --cobalt-press: #3555d6;
-  --cobalt-soft: #1d2b52;
-  --leaf: #1e8549;        /* hecho */
-  --leaf-press: #176c3b;
-  --leaf-soft: #133523;
-  --leaf-ink: #93e2b2;    /* texto sobre --leaf-soft */
-  --mustard: #ffc83d;     /* aviso de subida de peso, siempre con texto --on-mustard */
-  --mustard-soft: #3b3011;
-  --danger: #e2574e;
-  --danger-soft: #3d1a18;
+  --chalk: #131417;       /* 60 %: fondo */
+  --paper: #1e2024;       /* 30 %: tarjetas */
+  --well: #17181b;        /* 30 %: hueco donde viven los números */
+  --ink: #f3f2ee;         /* texto principal (15.6:1 sobre --paper) */
+  --ink-2: #a8aab0;       /* texto secundario (7.4:1 sobre --paper) */
+  --line: #2e3136;
+  --ring: #5b5e66;        /* borde de la serie en curso */
+  --cobalt: #d9d05e;      /* 10 %: acción principal (ojo de gata), texto --on-accent */
+  --cobalt-press: #c2b94a;
+  --cobalt-soft: #2a2a1d;
+  --leaf: #d9d05e;        /* hecho: misma familia que la acción */
+  --leaf-press: #c2b94a;
+  --leaf-soft: #23241a;
+  --leaf-ink: #e6df8a;    /* texto sobre --leaf-soft (11:1) */
+  --mustard: #ece27a;     /* subida de peso: el acento en su versión más luminosa */
+  --mustard-soft: #2c2b17;
+  --danger: #e5675c;
+  --danger-soft: #3a1b19;
   --danger-ring: #8a3a35;
-  --sample-border: #c99700;
-  --on-accent: #ffffff;
-  --on-mustard: #0f1e36;
-  --media-bg: #080e1a;
-  --backdrop: rgb(2 6 14 / 0.7);
+  --sample-border: #8f8850;
+  --on-accent: #16160f;   /* texto sobre el acento (12:1) */
+  --on-mustard: #16160f;
+  --media-bg: #0b0b0d;
+  --backdrop: rgb(4 4 6 / 0.72);
   --shadow-rgb: 0 0 0;
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 28px -10px rgb(0 0 0 / 0.6);
-  --tick: #ffffff;
+  --shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 12px 32px -14px rgb(0 0 0 / 0.8);
+  --tick: #16160f;
+  --link: #d9d05e;        /* enlaces de texto */
 }
 
 /* ---------- Tema claro ---------- */
 :root[data-theme='light'] {
   color-scheme: light;
-  --chalk: #eef1f5;       /* fondo: tiza fría */
+  --chalk: #f1f1f3;
   --paper: #ffffff;
-  --well: #e4e9f0;
-  --ink: #0f1e36;         /* 16.9:1 sobre blanco */
-  --ink-2: #3c4a63;       /* 9.1:1 sobre blanco */
-  --line: #cfd7e2;
-  --cobalt: #1f45d6;      /* 7.3:1 con blanco */
-  --cobalt-press: #1634a6;
-  --cobalt-soft: #e2e8ff;
-  --leaf: #13723a;        /* 6.1:1 con blanco */
-  --leaf-press: #0e5a2d;
-  --leaf-soft: #def2e5;
-  --leaf-ink: #0e4d27;
-  --mustard-soft: #fff3cf;
+  --well: #e8e8ec;
+  --ink: #141518;         /* 18:1 sobre blanco */
+  --ink-2: #4a4d55;       /* 8.6:1 sobre blanco */
+  --line: #d6d7dc;
+  --ring: #8d9099;
+  --cobalt: #d2c84f;      /* mismo acento; texto oscuro encima */
+  --cobalt-press: #bdb33d;
+  --cobalt-soft: #f3f0cf;
+  --leaf: #d2c84f;
+  --leaf-press: #bdb33d;
+  --leaf-soft: #f3f0cf;
+  --leaf-ink: #4d4810;
+  --mustard: #d2c84f;
+  --mustard-soft: #f6f2d2;
   --danger: #b3261e;
   --danger-soft: #fde6e4;
   --danger-ring: #f2b8b3;
-  --media-bg: #0f1e36;
-  --backdrop: rgb(15 30 54 / 0.45);
-  --shadow-rgb: 15 30 54;
-  --shadow: 0 1px 2px rgb(15 30 54 / 0.06), 0 8px 24px -8px rgb(15 30 54 / 0.18);
+  --sample-border: #9a9040;
+  --media-bg: #141518;
+  --link: #4d4810;        /* el acento no se lee como texto sobre blanco: versión oscura (9:1) */
+  --backdrop: rgb(20 21 24 / 0.45);
+  --shadow-rgb: 20 21 24;
+  --shadow: 0 1px 2px rgb(20 21 24 / 0.06), 0 8px 24px -8px rgb(20 21 24 / 0.16);
 }
 
 :root {
@@ -262,7 +275,7 @@ video {
   padding: 0 0.5rem;
   font-size: var(--fs-body);
   font-weight: 700;
-  color: var(--cobalt);
+  color: var(--link);
   text-decoration: underline;
   text-underline-offset: 0.2em;
   text-decoration-thickness: 2px;
@@ -382,6 +395,7 @@ video {
   *::before,
   *::after {
     animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;
   }

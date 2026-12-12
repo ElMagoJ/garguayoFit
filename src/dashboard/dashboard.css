@@ -1,17 +1,17 @@
-/* Panel de GarguayoFit: misma identidad que la app (azul noche, cobalto, Atkinson), densidad de escritorio. */
+/* Panel de GarguayoFit: misma identidad que la app (negro grafito 60 %, gris pelaje 30 %, ojo de gata 10 %, Atkinson), densidad de escritorio. */
 :root {
   color-scheme: dark;
-  --bg: #0d1525;
-  --panel: #152036;
-  --panel-2: #1b2842;
-  --well: #0f192c;
-  --ink: #eef2f8;
-  --ink-2: #aab6cb;
-  --line: #2a3a56;
-  --cobalt: #4467f0;
-  --cobalt-2: #8fa6ff;
-  --leaf: #4fc584;
-  --mustard: #ffc83d;
+  --bg: #131417;
+  --panel: #1e2024;
+  --panel-2: #26292e;
+  --well: #17181b;
+  --ink: #f3f2ee;
+  --ink-2: #a8aab0;
+  --line: #2e3136;
+  --cobalt: #d9d05e;
+  --cobalt-2: #e6df8a;
+  --leaf: #9ccf8a;
+  --mustard: #ece27a;
   --danger: #ff8077;
   --r: 14px;
   font-family: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
@@ -77,8 +77,8 @@ button, input, select { font: inherit; color: inherit; }
 }
 .btn:active:not(:disabled) { transform: scale(0.97); }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-.btn--primary { background: var(--cobalt); border-color: var(--cobalt); color: #fff; }
-.btn--primary:hover:not(:disabled) { background: #3555d6; }
+.btn--primary { background: var(--cobalt); border-color: var(--cobalt); color: #16160f; }
+.btn--primary:hover:not(:disabled) { background: #c2b94a; }
 .btn--ghost { background: transparent; }
 .btn--ghost:hover:not(:disabled) { background: var(--panel-2); }
 .btn--danger-ghost { background: transparent; color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, transparent); }
@@ -102,7 +102,7 @@ ul.banner { padding-left: 32px; }
 
 .seg { display: inline-flex; gap: 4px; background: var(--well); padding: 4px; border-radius: 12px; align-self: flex-start; }
 .seg__btn { border: 0; background: none; padding: 8px 18px; border-radius: 9px; font-weight: 650; cursor: pointer; color: var(--ink-2); display: inline-flex; align-items: center; gap: 8px; }
-.seg__btn--on { background: var(--cobalt); color: #fff; }
+.seg__btn--on { background: var(--cobalt); color: #16160f; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mustard); }
 
 /* ---------- Entrenos ---------- */
@@ -171,7 +171,7 @@ ul.banner { padding-left: 32px; }
 .day__head { display: flex; align-items: center; gap: 10px; }
 .day__n {
   flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--cobalt); color: #fff; font-weight: 800;
+  background: var(--cobalt); color: #16160f; font-weight: 800;
 }
 .day__name { font-size: 1.1rem; font-weight: 700; flex: 1; }
 .icon-row { display: flex; gap: 4px; }

@@ -1,3 +1,4 @@
+import type { ExerciseResult } from '../logic/wins'
 /** Operaciones de datos de la app. Todo se guarda primero en local (IndexedDB); el envío al dashboard va por la cola `outbox`. */
 import { getExercise, getRoutine } from '../content'
 import type { Profile, Routine, RoutineDay } from '../logic/contentSchema'
@@ -170,6 +171,27 @@ export async function planFor(session: SessionRow, exerciseId: string): Promise<
     progressAt: routineEx?.progressAt,
   }
   return planSets(input, await lastDoneSets(session.profileId, exerciseId, session.id))
+}
+
+/** Datos para la pantalla final: lo de hoy y la última vez de cada ejercicio del día. */
+export async function sessionResults(session: SessionRow): Promise<ExerciseResult[]> {
+  const day = getRoutine(session.routineId)?.days.find((d) => d.id === session.dayId)
+  if (!day) return []
+  const todayRows = await db.sets.where('sessionId').equals(session.id!).toArray()
+  return Promise.all(
+    day.exercises.map(async (re) => ({
+      exerciseId: re.exercise,
+      plan: {
+        sets: re.sets,
+        reps: re.reps,
+        weightIncrement: getExercise(re.exercise)?.weightIncrement ?? 0,
+        startWeight: re.startWeight,
+        progressAt: re.progressAt,
+      },
+      today: todayRows.filter((r) => r.exerciseId === re.exercise),
+      previous: await lastDoneSets(session.profileId, re.exercise, session.id),
+    })),
+  )
 }
 
 export async function updateSet(id: number, patch: Partial<Pick<SetRow, 'weight' | 'reps' | 'done'>>, now = Date.now()) {

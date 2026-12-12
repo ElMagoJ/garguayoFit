@@ -16,24 +16,25 @@ Registro de decisiones tomadas en modo autónomo. Cada una: qué y por qué.
 
 ## Identidad visual
 - **Nombre:** *GarguayoFit* (lo eligió el autor). Antes se llamaba *Apunta*.
-- **Logo:** la gata de casa, semi-minimalista: cabeza gris con la V blanca en la cara, orejas rosas y ojos verde-amarillo, sobre azul noche (`public/icons/favicon.svg`, PNG con `npm run icons`). Se reconoce a 48 px.
+- **Logo:** la gata de casa, semi-minimalista: cabeza gris con la V blanca en la cara, orejas rosas y ojos verde-amarillo, sobre grafito `#1B1C20` (`public/icons/favicon.svg`, PNG con `npm run icons`). Se reconoce a 48 px.
 - **Tema oscuro por defecto** (lo pidió el autor) y **claro** en Ajustes → Aspecto. El tema se fija en `<html data-theme>` con un script en `index.html` antes de pintar, para que no parpadee; la elección se guarda en `localStorage` de ese móvil.
-- **Paleta** (oscuro / claro)
-  | Token | Oscuro | Claro | Uso |
+- **Paleta 60-30-10** (lo pidió el autor, con el negro de base). Sustituye a la de azul noche + cobalto + verde + mostaza.
+  | Parte | Oscuro | Claro | Uso |
   |---|---|---|---|
-  | Fondo | `#0D1525` | `#EEF1F5` | Fondo (azul noche, no negro puro) |
-  | Superficie | `#172238` | `#FFFFFF` | Tarjetas |
-  | Tinta | `#EEF2F8` | `#0F1E36` | Texto (14.6:1 / 16.9:1) |
-  | Cobalto | `#4467F0` | `#1F45D6` | Acción principal: Siguiente, Instalar, Actualizar |
-  | Hoja | `#1E8549` | `#13723A` | "Hecha": el tic y las series completadas |
-  | Mostaza | `#FFC83D` | `#FFC83D` | Solo para "Hoy sube a X kg" (texto oscuro siempre) |
-  Cobalto y hoja no se mezclan: azul = moverse, verde = hecho, mostaza = progreso.
+  | 60 % negro grafito | `#131417` | `#F1F1F3` | Fondo. No es negro puro: deja ver el borde de las tarjetas sin líneas |
+  | 30 % gris pelaje | `#1E2024` / `#17181B` | `#FFFFFF` / `#E8E8EC` | Tarjetas y huecos de los números |
+  | 10 % ojo de gata | `#D9D05E` | `#D2C84F` | Solo lo siguiente que hay que tocar ("Hecha", y "Siguiente" cuando el ejercicio está hecho), las series hechas y "sube de peso". Siempre con texto oscuro `#16160F` encima (12:1) |
+  | Tinta | `#F3F2EE` / `#A8AAB0` | `#141518` / `#4A4D55` | Texto principal y secundario (15.6:1 y 7.4:1 sobre tarjeta) |
+  El acento sale de los ojos de la gata del logo, así que la marca y la app son la misma cosa. Antes había cuatro colores con significado (azul, verde, mostaza, rojo); ahora es uno solo, y la regla es "amarillo = tócame o ya está hecho". El rojo de peligro sigue existiendo, pero solo aparece en avisos.
+  - "Siguiente" y "Terminar" van en gris mientras queden series del ejercicio, y se encienden al completarlo. Así el acento siempre señala un único botón.
+  - Los enlaces de texto en tema claro usan una versión oscura del acento (`#4D4810`), porque el amarillo no se lee sobre blanco.
+  - El panel del PC usa la misma paleta.
 - **Tipografía:** *Atkinson Hyperlegible Next* (variable, autoalojada con Fontsource). Diseñada por el Braille Institute para baja visión: distingue 1/l/I y 0/O, ideal para leer pesos de un vistazo. Una sola familia; cifras tabulares para que los números no bailen al pulsar + y −. Cuerpo a 20 px, mínimo 18 px, números a 44 px.
 - **Formas:** radio según jerarquía (tarjeta 28, botón 20, hueco de número 16). Sombra suave con desplazamiento, sin halos.
 - **Áreas táctiles:** 64 px por defecto, 80 px para el tic y Siguiente (el brief pide ≥ 56).
 - **Iconos:** Lucide (trazo uniforme). Nunca emojis como iconos.
-- **Movimiento:** un solo momento con firma: el tic se dibuja y la serie se pliega en verde al marcarla. El resto, retroalimentación de pulsación (100-160 ms) y deslizamiento lateral entre ejercicios. Respeta `prefers-reduced-motion`.
-- **Lo memorable:** el bloque de la serie en curso, con números enormes en un hueco hundido y el tic verde a todo el ancho.
+- **Movimiento:** dos momentos con firma: el tic se dibuja al marcar una serie, y al terminar la gata aparece con su tic y las mejoras entran una a una. El resto, retroalimentación de pulsación (100-160 ms) y deslizamiento lateral entre ejercicios. Respeta `prefers-reduced-motion`.
+- **Lo memorable:** el bloque de la serie en curso, con números enormes en un hueco hundido y el tic a todo el ancho; y la pantalla final, con lo que has mejorado hoy.
 
 ## Datos
 - **Qué día toca:** el siguiente al último entrenado, en bucle (A → B → A…), sin atarlo a días de la semana. Si un día no van, no se pierde nada. Se puede cambiar a mano en Ajustes.
@@ -125,3 +126,10 @@ Fuentes revisadas el 11/12/2026, leyendo sus páginas y ficheros de licencia:
 - **Los tests de datos usan un contenido fijo** (`tests/fixtures/content.ts`), no tu `content/`. Así, al quitar los ejemplos o dejar una rutina de un día, los tests no bloquean el despliegue. Comprobado: con una rutina de un solo día y ejercicios sin peso, los 45 tests pasan. Solo `tests/content.test.ts` valida tu contenido real.
 - **Rama `main`**: el workflow publica desde `main` (git la había creado como `master`).
 - El aviso de versión nueva se monta una sola vez (antes había dos registros del service worker).
+
+## Pantalla final: lo que has mejorado hoy
+- Cada ejercicio se compara con **la última vez que se hizo ese ejercicio** (no con la última sesión a secas), contando solo las series marcadas. Lógica pura en `src/logic/wins.ts`, con tests.
+- Qué cuenta como mejora, en este orden: más peso máximo que la última vez → "De 30 a 32,5 kg"; con el mismo peso máximo, más veces con ese peso → "2 veces más con 25 kg"; sin peso, más veces en total. Además, si la 2.ª serie de hoy ya cumple la regla de subida, se avisa: "La próxima vez sube a X kg".
+- Una fila por ejercicio. Los ejercicios nuevos sin subida se resumen en una sola fila ("Un ejercicio nuevo"), para no llenar la lista.
+- Arriba: series, veces y kilos movidos (peso × veces). La diferencia de kilos con la última vez solo suma los ejercicios que se pueden comparar, para que un ejercicio nuevo no la infle.
+- La frase de ánimo depende de cómo ha ido (primer entreno, día de récords, vas a más, listo para subir, entreno cumplido). Se elige con la hora de inicio de la sesión como semilla: no cambia al reabrir la pantalla, pero varía entre días. Lenguaje llano, sin jerga y sin culpa en los días sin mejora ("Mantener también es avanzar").

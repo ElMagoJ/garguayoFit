@@ -39,7 +39,8 @@ try {
     const shot = async (name: string, full = false) => {
       await page.waitForTimeout(450)
       // Nada debe desbordar en horizontal: en móvil Chrome ensancharía la página entera.
-      const overflow = await page.evaluate(`document.documentElement.scrollWidth - innerWidth`)
+      // Se compara con el ancho real del móvil, no con innerWidth (que crece junto con la página).
+      const overflow = await page.evaluate(`document.documentElement.scrollWidth - ${vp.width}`)
       if ((overflow as number) > 0) errors.push(`${name}: desborda ${overflow}px en horizontal`)
       await page.screenshot({ path: resolve(dir, `${name}.png`), fullPage: full })
       console.log(`  ${vp.name}/${name}.png`)

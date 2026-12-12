@@ -43,13 +43,21 @@
   background: var(--well);
 }
 
+.picker__logo {
+  display: block;
+  width: 72px;
+  height: 72px;
+  margin-bottom: 1.25rem;
+}
+
 .picker__avatar {
   display: grid;
   place-items: center;
   width: 60px;
   height: 60px;
   border-radius: 50%;
-  color: var(--on-accent);
+  background: var(--well);
+  color: var(--ink);
   font-size: 1.9rem;
   font-weight: 800;
   flex: none;
@@ -64,6 +72,9 @@
 
 .workout {
   gap: 12px;
+  /* La tarjeta entra deslizándose de lado: sin esto, Chrome en Android ensancha la página
+     durante la animación y ya no la vuelve a estrechar (la barra de abajo queda torcida). */
+  overflow-x: clip;
   /* hueco para la barra inferior fija */
   padding-bottom: calc(var(--tap-xl) + 40px + var(--safe-bottom));
 }
@@ -384,7 +395,7 @@
   gap: 14px;
   padding: 16px 10px 12px;
   background: var(--paper);
-  box-shadow: inset 0 0 0 3px var(--cobalt);
+  box-shadow: inset 0 0 0 2px var(--ring);
 }
 
 .set__heading {
@@ -629,54 +640,182 @@
   margin-top: 8px;
 }
 
-/* ---------- Hecho ---------- */
+/* ---------- Hecho ----------
+ * El único momento "fuerte" de la app: la gata con el tic, la frase de ánimo y lo que ha
+ * mejorado hoy. Una sola entrada orquestada (la gata y luego las mejoras, una a una).
+ */
 
 .done {
-  gap: 1rem;
+  gap: 1.1rem;
 }
 
-.done__body {
-  flex: 1;
+.done__hero {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1.1rem;
-  text-align: center;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding-top: 0.25rem;
 }
 
-.done__badge {
+.done__mark {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  margin-bottom: 0.5rem;
+  animation: pop 460ms var(--ease-out) both;
+}
+
+.done__mark img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.done__check {
+  position: absolute;
+  right: -10px;
+  bottom: -10px;
   display: grid;
   place-items: center;
-  width: 140px;
-  height: 140px;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
   background: var(--leaf);
-  box-shadow: 0 16px 40px -12px color-mix(in srgb, var(--leaf) 60%, transparent);
-  animation: pop 420ms var(--ease-out) both;
+  box-shadow: 0 0 0 5px var(--chalk);
 }
 
 .done__tick {
-  stroke-width: 2.6;
-  animation-delay: 200ms;
+  stroke-width: 3;
+  animation-delay: 260ms;
 }
 
 @keyframes pop {
   from {
-    transform: scale(0.6);
+    transform: scale(0.7);
     opacity: 0;
   }
 }
 
+.done__who {
+  font-size: var(--fs-lead);
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
 .done__title {
-  font-size: var(--fs-hero);
-  line-height: 1.1;
+  font-size: 2.75rem;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
 }
 
 .done__lead {
   font-size: var(--fs-lead);
+  line-height: 1.35;
   color: var(--ink-2);
-  max-width: 24ch;
+  max-width: 26ch;
+}
+
+.done__stats {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  margin: 0.25rem 0 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.done__stats > div {
+  padding: 0.9rem 1rem 0.8rem 0.25rem;
+}
+
+.done__stats > div + div {
+  padding-left: 0.9rem;
+  border-left: 1px solid var(--line);
+}
+
+.done__stats dt {
+  font-size: var(--fs-small);
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.done__stats dd {
+  margin: 0.1rem 0 0;
+  font-size: clamp(1.9rem, 9vw, 2.25rem);
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.done__delta {
+  font-size: var(--fs-body);
+  font-weight: 700;
+  color: var(--leaf-ink);
+}
+
+.done__wins {
+  padding: 1.25rem 1.1rem 0.5rem;
+}
+
+.done__wins-h {
+  font-size: var(--fs-title);
+  line-height: 1.15;
+  margin-bottom: 0.5rem;
+}
+
+.done__wins ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.win {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.9rem;
+  padding: 0.85rem 0;
+  animation: rise 420ms var(--ease-out) both;
+}
+
+.win + .win {
+  border-top: 1px solid var(--line);
+}
+
+.win__icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--well);
+  color: var(--ink);
+  flex: none;
+}
+
+.win--up .win__icon {
+  background: var(--mustard);
+  color: var(--on-mustard);
+}
+
+.win__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding-top: 0.15rem;
+}
+
+.win__name {
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.win__text {
+  color: var(--ink-2);
+  line-height: 1.3;
+}
+
+.win__up {
+  font-weight: 800;
+  color: var(--leaf-ink);
+  line-height: 1.3;
 }
 
 .done__next {

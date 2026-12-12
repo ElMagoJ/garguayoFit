@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="116" fill="#16223A"/>
+  <rect width="512" height="512" rx="116" fill="#1B1C20"/>
   <!-- orejas -->
   <path d="M120 250 L142 92 Q148 74 164 84 L246 168 Z" fill="#7C8594"/>
   <path d="M392 250 L370 92 Q364 74 348 84 L266 168 Z" fill="#7C8594"/>
