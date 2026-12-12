@@ -34,6 +34,7 @@ export function ExerciseCard({ session, exercise, routineEx, sets, onShowMedia, 
   // Sin foto de la máquina, la animación del ejercicio ocupa su sitio (mejor que una caja vacía).
   const photo = mediaUrl(exercise.photo)
   const gif = !photo && exercise.media.type === 'gif' ? mediaUrl(exercise.media.src) : null
+  const video = !photo && exercise.media.type === 'video' ? mediaUrl(exercise.media.src) : null
   // Serie que se quiere marcar con 0 kg en una máquina con peso: se pregunta antes.
   const [zeroCheck, setZeroCheck] = useState<SetRow | null>(null)
 
@@ -56,6 +57,8 @@ export function ExerciseCard({ session, exercise, routineEx, sets, onShowMedia, 
           <img src={photo} alt={`Máquina: ${exercise.name}`} />
         ) : gif ? (
           <img src={gif} alt={`Cómo se hace: ${exercise.name}`} />
+        ) : video ? (
+          <video src={video} muted loop autoPlay playsInline aria-label={`Cómo se hace: ${exercise.name}`} />
         ) : (
           <div className="excard__nophoto">Sin foto todavía</div>
         )}

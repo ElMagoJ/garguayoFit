@@ -143,3 +143,12 @@ Fuentes revisadas el 11/12/2026, leyendo sus páginas y ficheros de licencia:
 - Lo pidió el autor y cambia el "cero navegación" del plan original por un toque más. Al abrir la app sale **Inicio**: saludo, qué día toca con sus ejercicios (series y rango de veces), cuándo fue el último entreno, qué ejercicios suben hoy de peso y un botón enorme **Empezar**.
 - Solo sale mientras el entreno de hoy no tenga ninguna serie marcada. Si ya se empezó (o Android cerró la app a mitad), se entra directo al ejercicio pendiente, como antes. Al cambiar de día desde Ajustes o al "entrenar otra vez hoy" también se entra directo.
 - "Hoy prefiero hacer otro día" abre Ajustes, donde ya estaba el selector de día.
+
+## Cambiar foto o animación desde el panel
+- Lo pidió el autor: corregir medios sin tener que pedírmelo. En Ejercicios → «Cambiar foto o animación»: buscar en free-exercise-db (el GIF se monta en el navegador con la misma función que el importador) o subir un vídeo/imagen propio, y «Guardar y publicar».
+- **Cómo publica:** un commit en `main` por la API de GitHub (blobs → árbol → commit → mover la rama sin forzar) con `content/exercises.json` actualizado, el archivo nuevo y el borrado del que ya no use ningún ejercicio. El workflow de siempre despliega en 2-3 minutos y los móviles ven "Hay una versión nueva". Los medios siguen dentro de la app: funcionan sin conexión.
+- **Por qué no Firebase Storage:** es de pago en el plan actual, y además los archivos dejarían de ir dentro de la app.
+- **La clave:** fine-grained token de GitHub limitado al repositorio garguayoFit con "Contents: Read and write". El autor la pega en el panel y se guarda solo en el `localStorage` de ese navegador; no va en el código ni en Firebase. Para revocarla, GitHub → Settings → Developer settings → Fine-grained tokens.
+- Nombres de archivo con sufijo de tiempo (`curl-bayesian-m3x9.mp4`) para que el móvil no siga mostrando uno viejo de la caché.
+- Límite de 90 MB por archivo (la API de GitHub corta en 100 MB) y aviso a partir de 25 MB, porque cada móvil descarga el vídeo entero.
+- Si el ejercicio no tiene foto de la máquina y su medio es un vídeo propio, la tarjeta enseña ese vídeo en bucle y sin sonido.

@@ -2,12 +2,14 @@ import { useState } from 'react'
 import { bundledExercises, mediaUrl } from '../content'
 import type { ExerciseEdit } from '../logic/remoteContent'
 import type { DashboardApi } from './api'
+import { MediaEditor } from './MediaEditor'
 
 type Field = 'name' | 'accessory' | 'pulleyHeight' | 'weightIncrement' | 'note'
 
 export function ExercisesTab({ api, edits, onSaved }: { api: DashboardApi; edits: Record<string, ExerciseEdit>; onSaved: () => void }) {
   const [draft, setDraft] = useState<Record<string, ExerciseEdit> | null>(null)
   const [status, setStatus] = useState<string | null>(null)
+  const [mediaFor, setMediaFor] = useState<string | null>(null)
   const current = draft ?? edits
 
   const value = (id: string, f: Field) => {
@@ -28,7 +30,7 @@ export function ExercisesTab({ api, edits, onSaved }: { api: DashboardApi; edits
             <h2>Ejercicios</h2>
             <p className="muted">
               Cambia cómo se llama cada ejercicio, el accesorio, la altura de la polea o cuánto sube el peso en esa máquina. Llega a sus móviles al abrir la app.
-              Foto y vídeo van dentro de la app: para cambiarlos, ver README.
+              Para cambiar la foto o la animación, pulsa «Cambiar foto o animación» en cada ejercicio: se publica sola en la app.
             </p>
           </div>
           <div className="actions">
@@ -60,12 +62,18 @@ export function ExercisesTab({ api, edits, onSaved }: { api: DashboardApi; edits
           </p>
         )}
       </section>
+      {mediaFor && <MediaEditor exercise={bundledExercises.exercises.find((x) => x.id === mediaFor)!} onClose={() => setMediaFor(null)} />}
       <div className="excards">
         {bundledExercises.exercises.map((e) => {
-          const photo = mediaUrl(e.photo)
+          const photo = mediaUrl(e.photo) ?? (e.media.type === 'gif' ? mediaUrl(e.media.src) : null)
           return (
             <article key={e.id} className="excard-d">
-              {photo ? <img src={photo} alt="" className="excard-d__img" /> : <div className="excard-d__img excard-d__img--none">Sin foto</div>}
+              <div className="excard-d__side">
+                {photo ? <img src={photo} alt="" className="excard-d__img" /> : <div className="excard-d__img excard-d__img--none">Sin foto</div>}
+                <button type="button" className="btn" onClick={() => setMediaFor(e.id)}>
+                  Cambiar foto o animación
+                </button>
+              </div>
               <div className="excard-d__body">
                 <code className="muted small">{e.id}</code>
                 <label className="field">

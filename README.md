@@ -168,3 +168,9 @@ scripts/            importador, validador, capturas, iconos
 tests/              Vitest + fake-indexeddb
 firestore.rules     reglas de seguridad de Firestore (pégalas en la consola)
 ```
+
+## Cambiar la foto o el vídeo de un ejercicio (desde el panel)
+1. Una sola vez: crea una clave en github.com/settings/personal-access-tokens/new → *Only select repositories*: garguayoFit → *Contents: Read and write*. Pégala en el panel cuando te la pida (se guarda solo en ese navegador).
+2. Panel → **Ejercicios** → **Cambiar foto o animación** en el ejercicio.
+3. Elige qué cambiar (cómo se hace, o foto de la máquina), busca en la base libre o sube tu archivo (MP4/WEBM, o GIF/JPG/PNG/WEBP), y pulsa **Guardar y publicar**.
+4. En 2-3 minutos está publicado; en los móviles sale "Hay una versión nueva".
