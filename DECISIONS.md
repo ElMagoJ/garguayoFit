@@ -133,3 +133,7 @@ Fuentes revisadas el 11/12/2026, leyendo sus páginas y ficheros de licencia:
 - Una fila por ejercicio. Los ejercicios nuevos sin subida se resumen en una sola fila ("Un ejercicio nuevo"), para no llenar la lista.
 - Arriba: series, veces y kilos movidos (peso × veces). La diferencia de kilos con la última vez solo suma los ejercicios que se pueden comparar, para que un ejercicio nuevo no la infle.
 - La frase de ánimo depende de cómo ha ido (primer entreno, día de récords, vas a más, listo para subir, entreno cumplido). Se elige con la hora de inicio de la sesión como semilla: no cambia al reabrir la pantalla, pero varía entre días. Lenguaje llano, sin jerga y sin culpa en los días sin mejora ("Mantener también es avanzar").
+
+## Peso escrito a mano y la última vez junto a la serie
+- **Tocar el número** (peso o veces) abre el teclado numérico del móvil para escribirlo: 100 kg o un peso que no es múltiplo del incremento sin pulsar + veinte veces. Acepta coma o punto; si lo escrito no vale o se sale de rango, se queda el valor anterior. Los +/− siguen para retocar. Lo pidió el autor.
+- **La última vez, dentro de la serie en curso:** "La última vez, hace 7 días: 30 kg, 10 veces", de esa misma serie, encima del peso de hoy. Así se compara de un vistazo sin entrar al historial, que sigue en su enlace para ver más atrás.

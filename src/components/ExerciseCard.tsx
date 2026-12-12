@@ -2,7 +2,8 @@ import { History, Play, Sparkles, TrendingUp } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { mediaUrl } from '../content'
-import { planFor, updateSet } from '../db/repo'
+import { lastDoneSets, planFor, updateSet } from '../db/repo'
+import { shortAgo } from '../logic/dates'
 import type { SessionRow, SetRow } from '../db/schema'
 import type { Exercise, RoutineExercise } from '../logic/contentSchema'
 import { fmtKg } from '../logic/format'
@@ -26,6 +27,9 @@ export function ExerciseCard({ session, exercise, routineEx, sets, onShowMedia, 
   const open = manual && manual.doneCount === doneCount ? manual.index : firstPending
   const setOpen = (index: number, atDoneCount = doneCount) => setManual({ doneCount: atDoneCount, index })
   const plan = useLiveQuery(() => planFor(session, exercise.id), [session.id, exercise.id])
+  // La última vez que se hizo este ejercicio, para tenerla a la vista junto a la serie en curso.
+  const previous = useLiveQuery(() => lastDoneSets(session.profileId, exercise.id, session.id), [session.id, session.profileId, exercise.id])
+  const previousWhen = previous?.length ? shortAgo(Math.max(...previous.map((p) => p.doneAt ?? 0))) : null
   // Sin foto de la máquina, la animación del ejercicio ocupa su sitio (mejor que una caja vacía).
   const photo = mediaUrl(exercise.photo)
   const gif = !photo && exercise.media.type === 'gif' ? mediaUrl(exercise.media.src) : null
@@ -87,7 +91,7 @@ export function ExerciseCard({ session, exercise, routineEx, sets, onShowMedia, 
         {plan?.firstTime && exercise.weightIncrement > 0 && (
           <div className="notice notice--info" role="status">
             <Sparkles size={28} strokeWidth={2.5} aria-hidden />
-            <p>Primera vez. Pon con + y − un peso que puedas mover {routineEx.reps[1]} veces con buena forma.</p>
+            <p>Primera vez. Toca el número para escribir un peso que puedas mover {routineEx.reps[1]} veces con buena forma.</p>
           </div>
         )}
 
@@ -100,6 +104,8 @@ export function ExerciseCard({ session, exercise, routineEx, sets, onShowMedia, 
               expanded={i === open}
               weightStep={exercise.weightIncrement}
               repRange={routineEx.reps}
+              previous={previous?.find((p) => p.setIndex === s.setIndex) ?? null}
+              previousWhen={previousWhen}
               onExpand={() => setOpen(i)}
               onChange={(patch) => updateSet(s.id!, patch)}
               onDone={() => (exercise.weightIncrement > 0 && s.weight === 0 ? setZeroCheck(s) : markDone(s))}

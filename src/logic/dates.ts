@@ -28,3 +28,19 @@ export function relativeDay(ms: number, now = Date.now()): string {
   if (days < 7) return `Hace ${days} días`
   return longDate(ms)
 }
+
+const shortFmt = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short' })
+
+/** Corto, para junto a la serie: "hoy", "ayer", "hace 7 días" (hasta un mes) o "5 dic". */
+export function shortAgo(ms: number, now = Date.now()): string {
+  const startOf = (t: number) => {
+    const d = new Date(t)
+    d.setHours(0, 0, 0, 0)
+    return d.getTime()
+  }
+  const days = Math.round((startOf(now) - startOf(ms)) / 86_400_000)
+  if (days <= 0) return 'hoy'
+  if (days === 1) return 'ayer'
+  if (days <= 31) return `hace ${days} días`
+  return shortFmt.format(new Date(ms)).replace('.', '')
+}

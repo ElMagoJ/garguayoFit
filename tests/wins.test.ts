@@ -59,3 +59,27 @@ describe('mejoras de la sesión', () => {
     expect(cheer(r, 12345).title).toBe('Día de récords')
   })
 })
+
+describe('escribir un número a mano', async () => {
+  const { parseTyped } = await import('../src/logic/format')
+  it('acepta coma o punto y redondea', () => {
+    expect(parseTyped('102,5', true)).toBe(102.5)
+    expect(parseTyped('  100 ', true)).toBe(100)
+    expect(parseTyped('33.75', true)).toBe(33.75)
+    expect(parseTyped('12,6', false)).toBe(13)
+  })
+  it('rechaza lo que no es un número', () => {
+    for (const t of ['', 'abc', '-5', '1,2,3', '10kg']) expect(parseTyped(t, true)).toBeNull()
+  })
+})
+
+describe('fecha corta junto a la serie', async () => {
+  const { shortAgo } = await import('../src/logic/dates')
+  const now = new Date(2026, 11, 12, 18).getTime()
+  it('hoy, ayer, hace N días y fecha corta', () => {
+    expect(shortAgo(now - 3600e3, now)).toBe('hoy')
+    expect(shortAgo(now - 864e5, now)).toBe('ayer')
+    expect(shortAgo(now - 7 * 864e5, now)).toBe('hace 7 días')
+    expect(shortAgo(new Date(2026, 9, 5).getTime(), now)).toBe('5 oct')
+  })
+})

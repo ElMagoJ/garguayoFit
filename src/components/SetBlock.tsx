@@ -9,6 +9,9 @@ interface Props {
   expanded: boolean
   weightStep: number
   repRange: [number, number]
+  /** Esta misma serie la última vez que se hizo el ejercicio. */
+  previous?: SetRow | null
+  previousWhen?: string | null
   onExpand: () => void
   onChange: (patch: { weight?: number; reps?: number }) => void
   onDone: () => void
@@ -18,7 +21,7 @@ interface Props {
 const summary = (s: SetRow, hasWeight: boolean) =>
   hasWeight ? `${fmtKg(s.weight)} kg y ${s.reps} veces` : `${s.reps} veces`
 
-export function SetBlock({ set, total, expanded, weightStep, repRange, onExpand, onChange, onDone, onUndo }: Props) {
+export function SetBlock({ set, total, expanded, weightStep, repRange, previous, previousWhen, onExpand, onChange, onDone, onUndo }: Props) {
   const n = set.setIndex + 1
   const hasWeight = weightStep > 0
 
@@ -61,8 +64,22 @@ export function SetBlock({ set, total, expanded, weightStep, repRange, onExpand,
       <h3 className="set__heading">
         Serie {n} <span className="set__of">de {total}</span>
       </h3>
+      {previous && (
+        <div className="set__prev">
+          <span className="set__prev-label">
+            La última vez
+            {previousWhen && <span className="set__prev-when">{previousWhen}</span>}
+          </span>
+          <span className="set__prev-value">
+            {hasWeight && <strong>{fmtKg(previous.weight)}&nbsp;kg</strong>}
+            <span>
+              {previous.reps}&nbsp;{previous.reps === 1 ? 'vez' : 'veces'}
+            </span>
+          </span>
+        </div>
+      )}
       {hasWeight && (
-        <Stepper label="Peso" unit="kg" value={set.weight} display={fmtKg(set.weight)} step={weightStep} max={500} onChange={(weight) => onChange({ weight })} />
+        <Stepper label="Peso" unit="kg" value={set.weight} display={fmtKg(set.weight)} step={weightStep} max={500} decimals onChange={(weight) => onChange({ weight })} />
       )}
       <Stepper label="Veces" value={set.reps} display={String(set.reps)} step={1} min={1} max={100} onChange={(reps) => onChange({ reps })} />
       <p className="set__hint">
