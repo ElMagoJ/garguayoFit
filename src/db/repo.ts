@@ -204,6 +204,19 @@ export async function updateSet(id: number, patch: Partial<Pick<SetRow, 'weight'
   }
 }
 
+/**
+ * Descarta el entreno de hoy: borra lo apuntado y vuelve a dejar las series como al empezar
+ * (con la propuesta de la última vez). Se queda la misma sesión para que el dashboard reciba
+ * el entreno vacío y lo oculte (los móviles no pueden borrar en Firestore, solo escribir).
+ */
+export async function discardSession(session: SessionRow, routine: Routine, now = Date.now()) {
+  await db.transaction('rw', db.sessions, db.sets, async () => {
+    await db.sets.where('sessionId').equals(session.id!).delete()
+    await ensureSessionSets(session, routine)
+  })
+  await enqueue(session.id!, now)
+}
+
 export async function finishSession(id: number, now = Date.now()) {
   await db.sessions.update(id, { finishedAt: now })
   await enqueue(id, now)

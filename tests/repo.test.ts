@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { openDb } from '../src/db/schema'
-import { db, getHistory, getToday, finishSession, updateSet, useDb } from '../src/db/repo'
+import { db, discardSession, getHistory, getToday, finishSession, updateSet, useDb } from '../src/db/repo'
 import { getExercise, getProfile, getRoutine } from '../src/content'
 
 vi.mock('../src/content', () => import('./fixtures/content'))
@@ -71,6 +71,33 @@ describe('entrenamiento de hoy', () => {
     const hist = await getHistory(profile.id, exId)
     expect(hist).toHaveLength(1)
     expect(hist[0].sets[0]).toEqual({ weight: 30, reps: 10 })
+  })
+})
+
+describe('descartar el entreno de hoy', () => {
+  it('borra lo apuntado, deja las series como al empezar y avisa al dashboard', async () => {
+    const a = await getToday(profile, routine, t0)
+    await doAll(a.session.id!, 30, 12, t0)
+    await finishSession(a.session.id!, t0 + 1000)
+    const b = await getToday(profile, routine, t0 + 7 * DAY)
+    const fresh = await db.sets.where('sessionId').equals(b.session.id!).toArray()
+    const [first] = await db.sets.where('sessionId').equals(b.session.id!).toArray()
+    await db.sets.update(first.id!, { weight: 99, reps: 1 })
+    await updateSet(first.id!, { done: true }, t0 + 7 * DAY)
+    await db.outbox.clear()
+
+    await discardSession(b.session, routine, t0 + 7 * DAY + 5)
+
+    const after = await db.sets.where('sessionId').equals(b.session.id!).toArray()
+    expect(after.every((s) => !s.done)).toBe(true)
+    expect(after.length).toBe(fresh.length)
+    expect(after.find((s) => s.exerciseId === first.exerciseId && s.setIndex === first.setIndex)).toMatchObject({ weight: fresh[0].weight, reps: fresh[0].reps })
+    expect(await db.outbox.get(b.session.id!)).toBeTruthy()
+    // Sigue siendo el mismo día y lo de la vez anterior no se toca.
+    const c = await getToday(profile, routine, t0 + 7 * DAY + 10)
+    expect(c.session.id).toBe(b.session.id)
+    const doneA = routine.days[0].exercises.reduce((n, e) => n + e.sets, 0)
+    expect(await db.sets.filter((s) => s.done).count()).toBe(doneA)
   })
 })
 

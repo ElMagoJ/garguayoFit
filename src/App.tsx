@@ -176,6 +176,7 @@ function AppContent() {
             onShowHistory={(exerciseId) => open({ kind: 'history', exerciseId })}
             onSettings={() => open({ kind: 'settings' })}
             onFinished={load}
+            onDiscarded={() => setStarted(null)}
           />
         ) : (
           <DoneScreen

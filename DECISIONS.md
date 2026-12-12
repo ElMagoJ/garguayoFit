@@ -160,3 +160,8 @@ Fuentes revisadas el 11/12/2026, leyendo sus páginas y ficheros de licencia:
 
 ## Botón "Ver cómo se hace"
 - Solo aparece si la tarjeta enseña la foto de la máquina. Si no hay foto, la tarjeta ya enseña la animación o el vídeo, y el botón abría lo mismo en negro ocupando sitio (lo señaló el autor). Cuando haya foto de la máquina y vídeo propio, vuelve a salir.
+
+## Descartar el entreno de hoy
+- Lo pidió el autor: papelera arriba a la izquierda en el entreno, con confirmación ("Seguir entrenando" destacado, "Descartar entreno" debajo). Borra lo apuntado hoy y vuelve a la pantalla de inicio; lo de días anteriores no se toca.
+- Se queda la misma sesión con las series como al empezar (con la propuesta de la última vez) y se reenvía al dashboard: como ya no tiene nada marcado, el dashboard la oculta. Los móviles no pueden borrar en Firestore (solo escribir), así no hace falta abrir ese permiso.
+- No se puede deshacer, y se avisa en la confirmación.

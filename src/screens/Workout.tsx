@@ -1,11 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronLeft, ChevronRight, Flag, Settings } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Flag, Settings, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { ExerciseCard } from '../components/ExerciseCard'
 import { ConfirmSheet } from '../components/ConfirmSheet'
 import { getExercise } from '../content'
 import { InstallCard } from '../pwa/InstallCard'
-import { db, dayOf, finishSession } from '../db/repo'
+import { db, dayOf, discardSession, finishSession } from '../db/repo'
 import type { SessionRow } from '../db/schema'
 import type { Routine } from '../logic/contentSchema'
 
@@ -16,9 +16,10 @@ interface Props {
   onShowHistory: (exerciseId: string) => void
   onSettings: () => void
   onFinished: () => void
+  onDiscarded: () => void
 }
 
-export function Workout({ routine, session, onShowMedia, onShowHistory, onSettings, onFinished }: Props) {
+export function Workout({ routine, session, onShowMedia, onShowHistory, onSettings, onFinished, onDiscarded }: Props) {
   const day = dayOf(routine, session.dayId)
   const sets = useLiveQuery(() => db.sets.where('sessionId').equals(session.id!).toArray(), [session.id])
   // null = aún no ha elegido: se abre en el primer ejercicio con algo pendiente
@@ -26,6 +27,7 @@ export function Workout({ routine, session, onShowMedia, onShowHistory, onSettin
   const [index, setIndex] = useState<number | null>(null)
   const [dir, setDir] = useState<'fwd' | 'back'>('fwd')
   const [confirm, setConfirm] = useState(false)
+  const [discard, setDiscard] = useState(false)
   const top = useRef<HTMLDivElement>(null)
 
   if (!sets) return <div className="screen" aria-busy="true" />
@@ -38,6 +40,7 @@ export function Workout({ routine, session, onShowMedia, onShowHistory, onSettin
   const cur = items[i]
   const isLast = i === items.length - 1
   const curDone = cur.sets.every((s) => s.done)
+  const done = sets.filter((s) => s.done).length
   const pending = sets.filter((s) => !s.done && items.some((it) => it.re.exercise === s.exerciseId)).length
 
   const go = (to: number) => {
@@ -55,6 +58,9 @@ export function Workout({ routine, session, onShowMedia, onShowHistory, onSettin
   return (
     <div className="screen workout" ref={top}>
       <header className="topbar">
+        <button type="button" className="icon-btn" onClick={() => setDiscard(true)} aria-label="Descartar el entreno de hoy">
+          <Trash2 size={28} strokeWidth={2.25} />
+        </button>
         <div className="topbar__title">
           <p className="topbar__name">{day.name}</p>
           <p className="topbar__sub">
@@ -121,6 +127,22 @@ export function Workout({ routine, session, onShowMedia, onShowHistory, onSettin
           finish()
         }}
         onCancel={() => setConfirm(false)}
+      />
+
+      <ConfirmSheet
+        open={discard}
+        title="¿Descartar el entreno de hoy?"
+        body={done > 0 ? `Se borra lo que has apuntado hoy (${done === 1 ? '1 serie' : `${done} series`}) y vuelves al inicio. No se puede deshacer.` : 'Vuelves al inicio sin guardar nada.'}
+        confirmLabel="Descartar entreno"
+        cancelLabel="Seguir entrenando"
+        danger
+        safeFirst
+        onConfirm={async () => {
+          setDiscard(false)
+          await discardSession(session, routine)
+          onDiscarded()
+        }}
+        onCancel={() => setDiscard(false)}
       />
     </div>
   )
