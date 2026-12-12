@@ -110,7 +110,7 @@ try {
 
     // Día siguiente: simular que la última sesión fue ayer para ver la subida de peso.
     await page.evaluate(async () => {
-      const req = indexedDB.open('apunta')
+      const req = indexedDB.open('garguayofit')
       const db: IDBDatabase = await new Promise((r) => (req.onsuccess = () => r(req.result)))
       const tx = db.transaction('sessions', 'readwrite')
       const store = tx.objectStore('sessions')

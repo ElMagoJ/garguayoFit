@@ -1,29 +1,91 @@
 {
   "profiles": [
-    { "id": "madre", "name": "Mamá", "routine": "ejemplo" },
-    { "id": "padre", "name": "Papá", "routine": "ejemplo" },
-    { "id": "hermana", "name": "Hermana", "routine": "ejemplo" }
+    {
+      "id": "jaco",
+      "name": "Jaco",
+      "routine": "ppl-ejemplo"
+    },
+    {
+      "id": "yoli",
+      "name": "Yoli",
+      "routine": "ppl-ejemplo"
+    },
+    {
+      "id": "celia",
+      "name": "Celia",
+      "routine": "ppl-ejemplo"
+    }
   ],
   "routines": [
     {
-      "id": "ejemplo",
+      "id": "ppl-ejemplo",
       "sample": true,
-      "name": "Rutina de ejemplo (datos de prueba)",
+      "name": "PPL de ejemplo (datos de prueba)",
       "days": [
         {
-          "id": "A",
-          "name": "Día A",
+          "id": "empuje",
+          "name": "Empuje",
           "exercises": [
-            { "exercise": "ejemplo-prensa", "sets": 3, "reps": [10, 12] },
-            { "exercise": "ejemplo-polea-cuerda", "sets": 3, "reps": [10, 12] }
+            {
+              "exercise": "ejemplo-pecho",
+              "sets": 3,
+              "reps": [
+                8,
+                12
+              ]
+            },
+            {
+              "exercise": "ejemplo-polea-cuerda",
+              "sets": 3,
+              "reps": [
+                10,
+                12
+              ]
+            }
           ]
         },
         {
-          "id": "B",
-          "name": "Día B",
+          "id": "tiron",
+          "name": "Tirón",
           "exercises": [
-            { "exercise": "ejemplo-remo", "sets": 3, "reps": [8, 12] },
-            { "exercise": "ejemplo-polea-cuerda", "sets": 2, "reps": [12, 15] }
+            {
+              "exercise": "ejemplo-jalon",
+              "sets": 3,
+              "reps": [
+                8,
+                12
+              ]
+            },
+            {
+              "exercise": "ejemplo-remo",
+              "sets": 3,
+              "reps": [
+                8,
+                12
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pierna",
+          "name": "Pierna",
+          "exercises": [
+            {
+              "exercise": "ejemplo-prensa",
+              "sets": 3,
+              "reps": [
+                10,
+                12
+              ]
+            },
+            {
+              "exercise": "ejemplo-femoral",
+              "sets": 3,
+              "reps": [
+                10,
+                12
+              ]
+            }
           ]
         }
       ]

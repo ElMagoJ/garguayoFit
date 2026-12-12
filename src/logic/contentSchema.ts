@@ -23,6 +23,8 @@ export interface RoutineExercise {
   reps: [number, number]
   /** Peso de partida opcional (kg) si aún no hay registros. */
   startWeight?: number
+  /** Veces en la 2.ª serie para subir de peso la próxima vez (por defecto 10). */
+  progressAt?: number
 }
 
 export interface RoutineDay {
@@ -95,6 +97,8 @@ export function validateContent(
         const [min, max] = re.reps ?? []
         if (!Number.isInteger(min) || !Number.isInteger(max) || min < 1 || max < min)
           errors.push(`${where}: "reps" debe ser [mínimo, máximo], p. ej. [10, 12].`)
+        if (re.progressAt !== undefined && (!Number.isInteger(re.progressAt) || re.progressAt < 1))
+          errors.push(`${where}: "progressAt" debe ser un entero ≥ 1.`)
       }
     }
   }

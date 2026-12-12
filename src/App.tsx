@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { getExercise, getProfile, getRoutine } from './content'
+import { getExercise, getProfile, getRoutine, profiles } from './content'
+import { parseProfileLink } from './logic/link'
 import { createSession, getSetting, getToday, setSetting, switchDay, type TodayState } from './db/repo'
 import { useOverlay } from './components/useOverlay'
 import { nextDayId } from './logic/schedule'
@@ -34,7 +35,17 @@ function AppContent() {
   const routine = profile ? getRoutine(profile.routine) : undefined
 
   useEffect(() => {
-    getSetting<string>('profileId').then((id) => setProfileId(getProfile(id) ? id! : null))
+    ;(async () => {
+      // Enlace personal (…/#yoli): fija el perfil de este móvil sin preguntar.
+      const link = parseProfileLink(location.hash, profiles.map((p) => p.id))
+      if (link) {
+        await setSetting('profileId', link.profileId)
+        if (link.token) await setSetting('syncToken', link.token)
+        history.replaceState(history.state, '', location.pathname + location.search)
+      }
+      const id = await getSetting<string>('profileId')
+      setProfileId(getProfile(id) ? id! : null)
+    })()
     // Pide al navegador que no borre los datos si el móvil va justo de espacio.
     navigator.storage?.persist?.()
   }, [])

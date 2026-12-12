@@ -15,8 +15,8 @@ export default defineConfig({
       injectRegister: false,
       includeAssets: ['icons/favicon.svg'],
       manifest: {
-        name: 'Apunta · Mi entreno',
-        short_name: 'Apunta',
+        name: 'GarguayoFit',
+        short_name: 'GarguayoFit',
         description: 'Tu rutina del gimnasio, paso a paso, con tus pesos de la última vez.',
         lang: 'es',
         dir: 'ltr',
@@ -44,7 +44,7 @@ export default defineConfig({
             urlPattern: ({ url }) => /\.(mp4|webm)$/i.test(url.pathname),
             handler: 'CacheFirst',
             options: {
-              cacheName: 'apunta-videos',
+              cacheName: 'garguayofit-videos',
               rangeRequests: true,
               cacheableResponse: { statuses: [200] },
             },

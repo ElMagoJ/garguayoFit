@@ -151,6 +151,7 @@ export async function planFor(session: SessionRow, exerciseId: string): Promise<
     reps: routineEx?.reps ?? ([10, 12] as [number, number]),
     weightIncrement: ex?.weightIncrement ?? 0,
     startWeight: routineEx?.startWeight,
+    progressAt: routineEx?.progressAt,
   }
   return planSets(input, await lastDoneSets(session.profileId, exerciseId, session.id))
 }

@@ -49,6 +49,48 @@
         "license": "Unlicense (dominio público)",
         "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Seated_Cable_Rows"
       }
+    },
+    {
+      "id": "ejemplo-pecho",
+      "sample": true,
+      "photo": "media/photos/ejemplo.svg",
+      "media": {
+        "type": "video",
+        "src": null
+      },
+      "note": "Dato de prueba. Sustituir por el ejercicio real.",
+      "name": "[Ejemplo] Máquina de pecho: empujar al frente",
+      "accessory": null,
+      "pulleyHeight": null,
+      "weightIncrement": 5
+    },
+    {
+      "id": "ejemplo-jalon",
+      "sample": true,
+      "photo": "media/photos/ejemplo.svg",
+      "media": {
+        "type": "video",
+        "src": null
+      },
+      "note": "Dato de prueba. Sustituir por el ejercicio real.",
+      "name": "[Ejemplo] Polea alta: tirar de la barra hacia el pecho",
+      "accessory": "Barra larga",
+      "pulleyHeight": "Arriba del todo",
+      "weightIncrement": 5
+    },
+    {
+      "id": "ejemplo-femoral",
+      "sample": true,
+      "photo": "media/photos/ejemplo.svg",
+      "media": {
+        "type": "video",
+        "src": null
+      },
+      "note": "Dato de prueba. Sustituir por el ejercicio real.",
+      "name": "[Ejemplo] Máquina de piernas: doblar las rodillas",
+      "accessory": null,
+      "pulleyHeight": null,
+      "weightIncrement": 2.5
     }
   ]
 }

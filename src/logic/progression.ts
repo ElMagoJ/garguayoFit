@@ -1,10 +1,15 @@
 import { roundKg } from './format'
 
+/** Veces que hay que hacer en la serie de referencia para subir de peso, si la rutina no dice otra cosa. */
+export const DEFAULT_PROGRESS_AT = 10
+
 export interface PlanInput {
   sets: number
   reps: [number, number]
   weightIncrement: number
   startWeight?: number
+  /** Veces en la serie de referencia (la 2.ª) para subir de peso. Por defecto 10. */
+  progressAt?: number
 }
 
 export interface LoggedSet {
@@ -16,41 +21,52 @@ export interface LoggedSet {
 
 export interface Plan {
   sets: { weight: number; reps: number }[]
-  /** Primera vez con este ejercicio: no hay nada apuntado. */
+  /** Primera vez con este ejercicio: no hay nada guardado. */
   firstTime: boolean
   /** Peso nuevo propuesto si toca subir. */
   increaseTo: number | null
   previousWeight: number | null
+  /** Veces que se hicieron en la serie de referencia la última vez (si toca subir). */
+  referenceReps: number | null
 }
 
+/** La serie que decide: la 2.ª (la última puede salir peor por cansancio). Si solo hay una, esa. */
+export const referenceSetIndex = (sets: number) => (sets >= 2 ? 1 : 0)
+
 /**
- * Doble progresión. Planifica las series de hoy a partir de la última sesión:
+ * Progresión. Planifica las series de hoy a partir de la última sesión:
  * - Sin historial: peso de partida (o 0) y el mínimo de veces.
- * - Si la última vez se hicieron TODAS las series previstas, con el mismo peso y llegando
- *   al máximo de veces del rango → hoy sube el peso (+ incremento de la máquina) y se
- *   vuelve al mínimo de veces.
+ * - Si la última vez la SEGUNDA serie se marcó con `progressAt` veces o más (10 por defecto)
+ *   → hoy sube el peso de esa serie + el incremento de la máquina, y se vuelve al mínimo de veces.
+ *   No se mira la última serie a propósito: puede salir peor por cansancio.
  * - Si no → se repite lo de la última vez, serie a serie.
  */
 export function planSets(input: PlanInput, last: LoggedSet[] | null): Plan {
-  const [repMin, repMax] = input.reps
+  const [repMin] = input.reps
+  const progressAt = input.progressAt ?? DEFAULT_PROGRESS_AT
   const done = (last ?? []).filter((s) => s.done).sort((a, b) => a.setIndex - b.setIndex)
   if (done.length === 0) {
     const weight = roundKg(input.startWeight ?? 0)
-    return { sets: Array.from({ length: input.sets }, () => ({ weight, reps: repMin })), firstTime: true, increaseTo: null, previousWeight: null }
+    return {
+      sets: Array.from({ length: input.sets }, () => ({ weight, reps: repMin })),
+      firstTime: true,
+      increaseTo: null,
+      previousWeight: null,
+      referenceReps: null,
+    }
   }
   const lastDone = done[done.length - 1]
   const previousWeight = Math.max(...done.map((d) => d.weight))
 
-  const planned = Array.from({ length: input.sets }, (_, i) => done.find((d) => d.setIndex === i))
-  const allTop =
-    input.weightIncrement > 0 && planned.every((s) => s !== undefined && s.reps >= repMax && s.weight === previousWeight)
-  if (allTop) {
-    const increaseTo = roundKg(previousWeight + input.weightIncrement)
+  const ref = done.find((d) => d.setIndex === referenceSetIndex(input.sets))
+  if (input.weightIncrement > 0 && ref && ref.reps >= progressAt) {
+    const increaseTo = roundKg(ref.weight + input.weightIncrement)
     return {
       sets: Array.from({ length: input.sets }, () => ({ weight: increaseTo, reps: repMin })),
       firstTime: false,
       increaseTo,
       previousWeight,
+      referenceReps: ref.reps,
     }
   }
 
@@ -62,5 +78,6 @@ export function planSets(input: PlanInput, last: LoggedSet[] | null): Plan {
     firstTime: false,
     increaseTo: null,
     previousWeight,
+    referenceReps: null,
   }
 }

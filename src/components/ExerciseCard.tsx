@@ -72,7 +72,7 @@ export function ExerciseCard({ session, exercise, routineEx, sets, onShowMedia, 
             <TrendingUp size={30} strokeWidth={2.5} aria-hidden />
             <p>
               <strong className="notice__big">Hoy sube a {fmtKg(plan.increaseTo)} kg</strong>
-              La última vez lo hiciste todo. Empieza otra vez con {routineEx.reps[0]} veces.
+              La última vez hiciste {plan.referenceReps} veces en la 2.ª serie. Hoy empieza con {routineEx.reps[0]} veces.
             </p>
           </div>
         )}

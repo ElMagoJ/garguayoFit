@@ -30,14 +30,14 @@ describe('copia de seguridad', () => {
 
   it('importar sustituye lo que hubiera', async () => {
     await db.settings.put({ key: 'profileId', value: 'padre' })
-    await restoreBackup(parseBackup(JSON.stringify({ app: 'apunta', kind: 'backup', dbVersion: DB_VERSION, exportedAt: '', settings: [], sessions: [], sets: [] })))
+    await restoreBackup(parseBackup(JSON.stringify({ app: 'garguayofit', kind: 'backup', dbVersion: DB_VERSION, exportedAt: '', settings: [], sessions: [], sets: [] })))
     expect(await db.settings.count()).toBe(0)
   })
 
   it('acepta copias de la v1 (sin doneAt) y las adapta', () => {
     const b = parseBackup(
       JSON.stringify({
-        app: 'apunta',
+        app: 'garguayofit',
         kind: 'backup',
         dbVersion: 1,
         exportedAt: '',
@@ -52,8 +52,8 @@ describe('copia de seguridad', () => {
   it.each([
     ['texto que no es JSON', 'hola'],
     ['JSON de otra cosa', '{"foo":1}'],
-    ['copia de una versión futura', JSON.stringify({ app: 'apunta', kind: 'backup', dbVersion: 999, settings: [], sessions: [], sets: [] })],
-    ['series dañadas', JSON.stringify({ app: 'apunta', kind: 'backup', dbVersion: 2, settings: [], sessions: [], sets: [{ sessionId: 'x' }] })],
+    ['copia de una versión futura', JSON.stringify({ app: 'garguayofit', kind: 'backup', dbVersion: 999, settings: [], sessions: [], sets: [] })],
+    ['series dañadas', JSON.stringify({ app: 'garguayofit', kind: 'backup', dbVersion: 2, settings: [], sessions: [], sets: [{ sessionId: 'x' }] })],
   ])('rechaza %s con un mensaje claro', (_, text) => {
     expect(() => parseBackup(text)).toThrow(BackupError)
   })

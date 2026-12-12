@@ -27,7 +27,7 @@ const fakeFetch = (async (url: string | URL) => {
 
 let dir: string
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'apunta-'))
+  dir = mkdtempSync(join(tmpdir(), 'garguayofit-'))
   mkdirSync(join(dir, 'media'))
   writeFileSync(join(dir, 'exercises.json'), JSON.stringify({ exercises: [] }))
 })

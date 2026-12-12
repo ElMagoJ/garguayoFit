@@ -79,7 +79,7 @@ export const MIGRATIONS: Migration[] = [
 ]
 
 export const DB_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version
-export const DB_NAME = 'apunta'
+export const DB_NAME = 'garguayofit'
 
 /** Abre la base de datos aplicando las migraciones hasta `upTo` (los tests usan versiones antiguas). */
 export function openDb(name = DB_NAME, upTo = DB_VERSION): AppDb {

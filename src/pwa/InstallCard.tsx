@@ -7,7 +7,7 @@ import { chromeIntentUrl, promptInstall, useInstallState } from './install'
  */
 export function InstallCard({ dismissible = false }: { dismissible?: boolean }) {
   const state = useInstallState()
-  const [hidden, setHidden] = useState(() => dismissible && sessionStorage.getItem('apunta:install-dismissed') === '1')
+  const [hidden, setHidden] = useState(() => dismissible && sessionStorage.getItem('garguayofit:install-dismissed') === '1')
   const [copied, setCopied] = useState(false)
 
   if (hidden || state === 'installed' || state === 'unavailable') return null
@@ -17,7 +17,7 @@ export function InstallCard({ dismissible = false }: { dismissible?: boolean }) 
       type="button"
       className="link-btn install__later"
       onClick={() => {
-        sessionStorage.setItem('apunta:install-dismissed', '1')
+        sessionStorage.setItem('garguayofit:install-dismissed', '1')
         setHidden(true)
       }}
     >

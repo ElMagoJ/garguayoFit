@@ -3,7 +3,7 @@ import { db } from './repo'
 import { DB_VERSION, type SessionRow, type SetRow, type SettingRow } from './schema'
 
 export interface Backup {
-  app: 'apunta'
+  app: 'garguayofit'
   kind: 'backup'
   dbVersion: number
   exportedAt: string
@@ -14,7 +14,7 @@ export interface Backup {
 
 export async function exportBackup(now = new Date()): Promise<Backup> {
   return db.transaction('r', db.settings, db.sessions, db.sets, async () => ({
-    app: 'apunta',
+    app: 'garguayofit',
     kind: 'backup',
     dbVersion: DB_VERSION,
     exportedAt: now.toISOString(),
@@ -34,10 +34,10 @@ export function parseBackup(text: string): Backup {
   try {
     raw = JSON.parse(text)
   } catch {
-    throw new BackupError('Ese archivo no es una copia de Apunta: no se puede leer.')
+    throw new BackupError('Ese archivo no es una copia de GarguayoFit: no se puede leer.')
   }
-  if (!isObj(raw) || raw.app !== 'apunta' || raw.kind !== 'backup')
-    throw new BackupError('Ese archivo no es una copia de Apunta.')
+  if (!isObj(raw) || raw.app !== 'garguayofit' || raw.kind !== 'backup')
+    throw new BackupError('Ese archivo no es una copia de GarguayoFit.')
   if (typeof raw.dbVersion !== 'number' || raw.dbVersion > DB_VERSION)
     throw new BackupError('Esta copia es de una versión más nueva de la app. Actualiza la app y vuelve a intentarlo.')
   if (!Array.isArray(raw.sessions) || !Array.isArray(raw.sets) || !Array.isArray(raw.settings))
@@ -69,7 +69,7 @@ export async function restoreBackup(b: Backup) {
 
 export function backupFileName(now = new Date()) {
   const p = (n: number) => String(n).padStart(2, '0')
-  return `apunta-copia-${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}.json`
+  return `garguayofit-copia-${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}.json`
 }
 
 /**
@@ -82,7 +82,7 @@ export async function saveBackup(): Promise<'shared' | 'downloaded' | 'cancelled
   const file = new File([blob], name, { type: 'application/json' })
   if (navigator.canShare?.({ files: [file] })) {
     try {
-      await navigator.share({ files: [file], title: 'Copia de Apunta' })
+      await navigator.share({ files: [file], title: 'Copia de GarguayoFit' })
       return 'shared'
     } catch (e) {
       if ((e as Error).name === 'AbortError') return 'cancelled'
