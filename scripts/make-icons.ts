@@ -17,10 +17,10 @@ const browser = await chromium.launch({ channel: 'chrome' })
 const page = await browser.newPage()
 for (const t of targets) {
   // Maskable: fondo a sangre y el dibujo dentro de la zona segura (80 %).
-  const inner = t.maskable ? svg.replace('rx="120"', 'rx="0"') : svg
+  const inner = t.maskable ? svg.replace(/(<rect[^>]*?)rx="\d+"/, '$1rx="0"') : svg
   const scale = t.maskable ? 0.8 : 1
   await page.setViewportSize({ width: t.size, height: t.size })
-  await page.setContent(`<html><body style="margin:0;background:${t.maskable ? '#1F45D6' : 'transparent'}">
+  await page.setContent(`<html><body style="margin:0;background:${t.maskable ? '#16223A' : 'transparent'}">
     <div style="width:${t.size}px;height:${t.size}px;display:grid;place-items:center">
       <div style="width:${t.size * scale}px;height:${t.size * scale}px">${inner.replace('<svg ', '<svg width="100%" height="100%" ')}</div>
     </div></body></html>`)

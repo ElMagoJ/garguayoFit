@@ -1,28 +1,69 @@
 /*
  * GarguayoFit: identidad visual (ver DECISIONS.md, apartado "Identidad visual").
  * Escena real: gimnasio con luz fluorescente, móvil en la mano entre serie y serie,
- * usuarios de 50-60 años sin costumbre de apps. Tema claro, letra grande, contraste AA/AAA.
+ * usuarios de 50-60 años sin costumbre de apps. Letra grande, contraste AA/AAA.
+ * Tema oscuro por defecto (lo pidió el autor); el claro se elige en Ajustes.
+ * El tema se fija en <html data-theme> antes de pintar (script en index.html).
  */
 
+/* ---------- Tema oscuro (por defecto) ---------- */
 :root {
-  /* Paleta */
+  color-scheme: dark;
+  --chalk: #0d1525;       /* fondo: azul noche, no negro */
+  --paper: #172238;       /* superficies */
+  --well: #0f192c;        /* hueco donde viven los números */
+  --ink: #eef2f8;         /* texto principal (14.6:1 sobre --paper) */
+  --ink-2: #aab6cb;       /* texto secundario (7.6:1 sobre --paper) */
+  --line: #2c3b56;
+  --cobalt: #4467f0;      /* acción principal; texto blanco grande y en negrita */
+  --cobalt-press: #3555d6;
+  --cobalt-soft: #1d2b52;
+  --leaf: #1e8549;        /* hecho */
+  --leaf-press: #176c3b;
+  --leaf-soft: #133523;
+  --leaf-ink: #93e2b2;    /* texto sobre --leaf-soft */
+  --mustard: #ffc83d;     /* aviso de subida de peso, siempre con texto --on-mustard */
+  --mustard-soft: #3b3011;
+  --danger: #e2574e;
+  --danger-soft: #3d1a18;
+  --danger-ring: #8a3a35;
+  --sample-border: #c99700;
+  --on-accent: #ffffff;
+  --on-mustard: #0f1e36;
+  --media-bg: #080e1a;
+  --backdrop: rgb(2 6 14 / 0.7);
+  --shadow-rgb: 0 0 0;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 28px -10px rgb(0 0 0 / 0.6);
+  --tick: #ffffff;
+}
+
+/* ---------- Tema claro ---------- */
+:root[data-theme='light'] {
+  color-scheme: light;
   --chalk: #eef1f5;       /* fondo: tiza fría */
-  --paper: #ffffff;       /* superficies */
-  --well: #e4e9f0;        /* hueco donde viven los números */
-  --ink: #0f1e36;         /* texto principal (16.9:1 sobre blanco) */
-  --ink-2: #3c4a63;       /* texto secundario (9.1:1 sobre blanco) */
+  --paper: #ffffff;
+  --well: #e4e9f0;
+  --ink: #0f1e36;         /* 16.9:1 sobre blanco */
+  --ink-2: #3c4a63;       /* 9.1:1 sobre blanco */
   --line: #cfd7e2;
-  --cobalt: #1f45d6;      /* acción principal (7.3:1 con blanco) */
+  --cobalt: #1f45d6;      /* 7.3:1 con blanco */
   --cobalt-press: #1634a6;
   --cobalt-soft: #e2e8ff;
-  --leaf: #13723a;        /* hecho (6.1:1 con blanco) */
+  --leaf: #13723a;        /* 6.1:1 con blanco */
   --leaf-press: #0e5a2d;
   --leaf-soft: #def2e5;
-  --mustard: #ffc83d;     /* aviso de subida de peso, siempre con texto --ink */
+  --leaf-ink: #0e4d27;
   --mustard-soft: #fff3cf;
   --danger: #b3261e;
   --danger-soft: #fde6e4;
+  --danger-ring: #f2b8b3;
+  --media-bg: #0f1e36;
+  --backdrop: rgb(15 30 54 / 0.45);
+  --shadow-rgb: 15 30 54;
+  --shadow: 0 1px 2px rgb(15 30 54 / 0.06), 0 8px 24px -8px rgb(15 30 54 / 0.18);
+}
 
+:root {
   /* Tipografía: una sola familia, diseñada para baja visión */
   --font: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
   --fs-small: 1.125rem;   /* 18px: lo más pequeño de la app */
@@ -39,7 +80,6 @@
   --tap: 64px;            /* área táctil estándar (mínimo pedido: 56) */
   --tap-xl: 80px;         /* el tic y Siguiente */
 
-  --shadow: 0 1px 2px rgb(15 30 54 / 0.06), 0 8px 24px -8px rgb(15 30 54 / 0.18);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
   --safe-top: env(safe-area-inset-top, 0px);
@@ -152,8 +192,8 @@ video {
 
 .btn--primary {
   background: var(--cobalt);
-  color: #fff;
-  box-shadow: 0 6px 16px -6px rgb(31 69 214 / 0.55);
+  color: var(--on-accent);
+  box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--cobalt) 60%, transparent);
 }
 
 .btn--primary:active:not(:disabled) {
@@ -162,8 +202,8 @@ video {
 
 .btn--done {
   background: var(--leaf);
-  color: #fff;
-  box-shadow: 0 6px 16px -6px rgb(19 114 58 / 0.55);
+  color: var(--on-accent);
+  box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--leaf) 60%, transparent);
 }
 
 .btn--done:active:not(:disabled) {
@@ -182,7 +222,7 @@ video {
 
 .btn--danger {
   background: var(--danger);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .btn--block {
@@ -295,7 +335,7 @@ video {
   color: var(--ink);
   font-size: var(--fs-small);
   font-weight: 700;
-  border: 2px dashed #c99700;
+  border: 2px dashed var(--sample-border);
 }
 
 .notice {
@@ -315,7 +355,7 @@ video {
 
 .notice--up {
   background: var(--mustard);
-  color: var(--ink);
+  color: var(--on-mustard);
 }
 
 .notice--info {

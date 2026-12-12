@@ -1,7 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="120" fill="#1F45D6"/>
-  <rect x="96" y="232" width="320" height="48" rx="24" fill="#8FA6FF"/>
-  <rect x="120" y="176" width="44" height="160" rx="18" fill="#8FA6FF"/>
-  <rect x="348" y="176" width="44" height="160" rx="18" fill="#8FA6FF"/>
-  <path d="M150 262 L222 334 L370 170" fill="none" stroke="#FFFFFF" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect width="512" height="512" rx="116" fill="#16223A"/>
+  <!-- orejas -->
+  <path d="M120 250 L142 92 Q148 74 164 84 L246 168 Z" fill="#7C8594"/>
+  <path d="M392 250 L370 92 Q364 74 348 84 L266 168 Z" fill="#7C8594"/>
+  <path d="M146 214 L158 118 L216 176 Z" fill="#F1A9AE"/>
+  <path d="M366 214 L354 118 L296 176 Z" fill="#F1A9AE"/>
+  <!-- cabeza -->
+  <path d="M256 150 C 356 150 410 214 410 296 C 410 382 340 432 256 432 C 172 432 102 382 102 296 C 102 214 156 150 256 150 Z" fill="#7C8594"/>
+  <!-- mancha blanca en V y hocico -->
+  <path d="M256 196 C 248 236 226 270 206 304 C 186 338 178 372 196 398 C 214 424 238 432 256 432 C 274 432 298 424 316 398 C 334 372 326 338 306 304 C 286 270 264 236 256 196 Z" fill="#F6F7F9"/>
+  <!-- ojos -->
+  <g>
+    <path d="M150 286 Q 190 244 234 282 Q 192 318 150 286 Z" fill="#D6CF5C"/>
+    <path d="M362 286 Q 322 244 278 282 Q 320 318 362 286 Z" fill="#D6CF5C"/>
+    <ellipse cx="193" cy="283" rx="8" ry="21" fill="#18120C"/>
+    <ellipse cx="319" cy="283" rx="8" ry="21" fill="#18120C"/>
+    <circle cx="201" cy="273" r="5" fill="#FFFFFF" opacity="0.9"/>
+    <circle cx="327" cy="273" r="5" fill="#FFFFFF" opacity="0.9"/>
+  </g>
+  <!-- nariz y boca -->
+  <path d="M238 338 Q 256 330 274 338 Q 266 356 256 358 Q 246 356 238 338 Z" fill="#EE8E99"/>
+  <path d="M256 358 L256 372 M256 372 Q 244 384 232 378 M256 372 Q 268 384 280 378" fill="none" stroke="#A9B0BC" stroke-width="5" stroke-linecap="round"/>
 </svg>

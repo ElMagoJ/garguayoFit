@@ -49,7 +49,7 @@ try {
     await page.getByText('¿Quién va a entrenar?').waitFor()
     await shot('01-elegir-persona')
 
-    await page.getByRole('button', { name: /Mamá/ }).click()
+    await page.getByRole('button', { name: /Yoli/ }).click()
     await page.getByText('Ejercicio 1 de').waitFor()
     await shot('02-hoy-ejercicio-1')
     await shot('02b-hoy-ejercicio-1-completo', true)
@@ -123,13 +123,14 @@ try {
     await page.reload()
     await page.getByText('Ejercicio 1 de').waitFor()
     await shot('09-otro-dia')
+    await page.getByRole('button', { name: 'Siguiente' }).click()
     await page.getByRole('button', { name: 'Ver cómo se hace' }).click()
     await shot('09b-gif')
     await page.getByRole('button', { name: 'Cerrar' }).click()
 
     // Volver al día A desde Ajustes: ahí toca subir peso.
     await page.getByRole('button', { name: 'Ajustes' }).click()
-    await page.getByRole('button', { name: 'Día A' }).click()
+    await page.getByRole('button', { name: 'Empuje' }).click()
     // La primera serie del ejercicio 1 se marcó con 10 veces; el ejercicio 2 llegó al tope.
     await page.getByRole('button', { name: 'Siguiente' }).click()
     await page.getByText('Hoy sube a').waitFor()
@@ -170,6 +171,17 @@ try {
     await page.evaluate(`document.querySelector('.overlay').scrollTo(0, 1e5)`)
     await shot('11b-ajustes-copia')
 
+    // Modo claro (el oscuro es el de por defecto).
+    await page.getByRole('button', { name: 'Claro' }).click()
+    await page.evaluate(`document.querySelector('.overlay').scrollTo(0, 0)`)
+    await shot('16-claro-ajustes')
+    await page.getByRole('button', { name: 'Volver' }).click()
+    await page.evaluate(`window.scrollTo(0, 0)`)
+    await shot('16b-claro-hoy')
+    await page.getByRole('button', { name: 'Ajustes' }).click()
+    await page.getByRole('button', { name: 'Oscuro' }).click()
+    await page.getByRole('button', { name: 'Volver' }).click()
+
     if (errors.length) console.error('Errores en consola:\n' + errors.join('\n'))
     await ctx.close()
 
@@ -189,6 +201,17 @@ try {
     await p2.screenshot({ path: resolve(dir, '12-no-es-chrome.png') })
     console.log(`  ${vp.name}/12-no-es-chrome.png`)
     await other.close()
+
+    // Enlace personal: entra directo en el entrenamiento de Celia, sin elegir persona.
+    const linkCtx = await browser.newContext({ ...devices['Pixel 7'], viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: 2 })
+    const p3 = await linkCtx.newPage()
+    await p3.goto(url + '#celia')
+    await p3.getByText('Ejercicio 1 de').waitFor()
+    if (p3.url().includes('#')) throw new Error('El enlace personal no limpia la URL')
+    await p3.getByRole('button', { name: 'Ajustes' }).click()
+    await p3.getByText('Ahora entrena: Celia').waitFor()
+    console.log('  ✓ enlace personal #celia entra directo')
+    await linkCtx.close()
   }
 
   // Actualización: abrir la app, publicar otra versión y comprobar el aviso.
@@ -207,7 +230,7 @@ try {
   console.log('  412/13-version-nueva.png')
   await page.getByRole('button', { name: 'Actualizar' }).click()
   await page.getByText('¿Quién va a entrenar?').waitFor()
-  await page.getByRole('button', { name: /Mamá/ }).click()
+  await page.getByRole('button', { name: /Yoli/ }).click()
   await page.getByRole('button', { name: 'Ajustes' }).click()
   const version = await page.getByText(/^Versión /).textContent()
   console.log(`  Tras actualizar: ${version}`)

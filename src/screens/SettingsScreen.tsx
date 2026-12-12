@@ -1,4 +1,5 @@
-import { CalendarDays, UserRound } from 'lucide-react'
+import { CalendarDays, Moon, Sun, SunMoon, UserRound } from 'lucide-react'
+import { setTheme, useTheme } from '../theme'
 import { BackBar } from '../components/BackBar'
 import type { ReactNode } from 'react'
 import type { SessionRow } from '../db/schema'
@@ -56,10 +57,31 @@ export function SettingsScreen({ profile, routine, session, onClose, onChangePro
           </button>
         </section>
 
+        <ThemeSection />
+
         {extra}
 
         <p className="settings__version">Versión {__APP_VERSION__}</p>
       </div>
     </div>
+  )
+}
+
+function ThemeSection() {
+  const theme = useTheme()
+  return (
+    <section className="settings__group" aria-labelledby="theme-h">
+      <h2 id="theme-h" className="settings__h">
+        <SunMoon size={26} aria-hidden /> Aspecto
+      </h2>
+      <div className="theme-switch">
+        <button type="button" className={`btn btn--block ${theme === 'dark' ? 'btn--primary' : 'btn--quiet'}`} aria-pressed={theme === 'dark'} onClick={() => setTheme('dark')}>
+          <Moon size={26} aria-hidden /> Oscuro
+        </button>
+        <button type="button" className={`btn btn--block ${theme === 'light' ? 'btn--primary' : 'btn--quiet'}`} aria-pressed={theme === 'light'} onClick={() => setTheme('light')}>
+          <Sun size={26} aria-hidden /> Claro
+        </button>
+      </div>
+    </section>
   )
 }
