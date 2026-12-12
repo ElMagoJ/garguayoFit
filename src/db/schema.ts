@@ -36,10 +36,18 @@ export interface SetRow {
   doneAt: number | null
 }
 
+/** Sesión pendiente de enviar al dashboard. Añadido en v3. */
+export interface OutboxRow {
+  sessionId: number
+  /** Epoch ms del último cambio: si cambia mientras se envía, se vuelve a enviar. */
+  queuedAt: number
+}
+
 export type AppDb = Dexie & {
   settings: EntityTable<SettingRow, 'key'>
   sessions: EntityTable<SessionRow, 'id'>
   sets: EntityTable<SetRow, 'id'>
+  outbox: EntityTable<OutboxRow, 'sessionId'>
 }
 
 interface Migration {
@@ -74,6 +82,20 @@ export const MIGRATIONS: Migration[] = [
         .modify((row) => {
           if (row.doneAt === undefined) row.doneAt = row.done ? (startedAt.get(row.sessionId) ?? null) : null
         })
+    },
+  },
+  {
+    // v3: cola de envío al dashboard. Todo el historial que ya hubiera se pone en cola
+    // para que el dashboard lo vea desde el primer día.
+    version: 3,
+    stores: {
+      outbox: 'sessionId',
+    },
+    upgrade: async (tx) => {
+      const sets = await tx.table<SetRow, number>('sets').toArray()
+      const withDone = new Set(sets.filter((r) => r.done).map((r) => r.sessionId))
+      const now = Date.now()
+      await tx.table<OutboxRow, number>('outbox').bulkPut([...withDone].map((sessionId) => ({ sessionId, queuedAt: now })))
     },
   },
 ]

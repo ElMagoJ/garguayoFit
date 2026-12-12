@@ -1,0 +1,147 @@
+/** Lógica pura del dashboard (probada en tests/dashboard.test.ts). */
+import type { Routine, RoutineDay, RoutineExercise } from '../logic/contentSchema'
+import { referenceSetIndex } from '../logic/progression'
+import type { SessionDoc } from '../sync/types'
+
+/** Entrenos con al menos una serie hecha, del más reciente al más antiguo. */
+export function realSessions(sessions: SessionDoc[]): SessionDoc[] {
+  return sessions.filter((s) => s.sets.some((x) => x.done)).sort((a, b) => b.startedAt - a.startedAt)
+}
+
+export interface ExerciseGroup {
+  exerciseId: string
+  exerciseName: string
+  sets: { setIndex: number; weight: number; reps: number; done: boolean }[]
+}
+
+export function groupByExercise(s: SessionDoc): ExerciseGroup[] {
+  const map = new Map<string, ExerciseGroup>()
+  for (const x of s.sets) {
+    const g = map.get(x.exerciseId) ?? { exerciseId: x.exerciseId, exerciseName: x.exerciseName, sets: [] }
+    g.sets.push({ setIndex: x.setIndex, weight: x.weight, reps: x.reps, done: x.done })
+    map.set(x.exerciseId, g)
+  }
+  for (const g of map.values()) g.sets.sort((a, b) => a.setIndex - b.setIndex)
+  return [...map.values()].filter((g) => g.sets.some((x) => x.done))
+}
+
+export interface ProgressPoint {
+  date: number
+  /** Peso de la serie de referencia (la 2.ª, la que decide si se sube). */
+  weight: number
+  reps: number
+  /** Todas las series hechas ese día, para el tooltip. */
+  sets: { weight: number; reps: number }[]
+}
+
+/** Evolución por ejercicio de una persona: el peso de la 2.ª serie en cada entreno, en orden. */
+export function progressByExercise(sessions: SessionDoc[], profileId: string): Map<string, { name: string; points: ProgressPoint[] }> {
+  const out = new Map<string, { name: string; points: ProgressPoint[] }>()
+  for (const s of [...realSessions(sessions)].reverse()) {
+    if (s.profileId !== profileId) continue
+    for (const g of groupByExercise(s)) {
+      const done = g.sets.filter((x) => x.done)
+      const ref = done.find((x) => x.setIndex === referenceSetIndex(g.sets.length)) ?? done[0]
+      const e = out.get(g.exerciseId) ?? { name: g.exerciseName, points: [] }
+      e.name = g.exerciseName
+      e.points.push({ date: s.startedAt, weight: ref.weight, reps: ref.reps, sets: done.map(({ weight, reps }) => ({ weight, reps })) })
+      out.set(g.exerciseId, e)
+    }
+  }
+  return out
+}
+
+export interface PersonSummary {
+  profileId: string
+  lastAt: number | null
+  last30: number
+  total: number
+}
+
+export function summarize(sessions: SessionDoc[], profileIds: string[], now = Date.now()): PersonSummary[] {
+  const real = realSessions(sessions)
+  return profileIds.map((profileId) => {
+    const mine = real.filter((s) => s.profileId === profileId)
+    return {
+      profileId,
+      lastAt: mine[0]?.startedAt ?? null,
+      last30: mine.filter((s) => now - s.startedAt <= 30 * 86_400_000).length,
+      total: mine.length,
+    }
+  })
+}
+
+// ---------- Edición de rutinas (inmutable) ----------
+
+export function move<T>(list: T[], from: number, to: number): T[] {
+  if (to < 0 || to >= list.length || from === to) return list
+  const next = [...list]
+  const [x] = next.splice(from, 1)
+  next.splice(to, 0, x)
+  return next
+}
+
+export function slug(text: string): string {
+  return (
+    text
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'dia'
+  )
+}
+
+/** Id de día nuevo y único. Los ids de los días existentes NO cambian al renombrar (el historial los usa). */
+export function newDayId(routine: Routine, name: string): string {
+  const base = slug(name)
+  const ids = new Set(routine.days.map((d) => d.id))
+  let id = base
+  for (let i = 2; ids.has(id); i++) id = `${base}-${i}`
+  return id
+}
+
+export function addDay(routine: Routine, name: string, firstExercise: string): Routine {
+  const day: RoutineDay = { id: newDayId(routine, name), name, exercises: [{ exercise: firstExercise, sets: 3, reps: [10, 12] }] }
+  return { ...routine, days: [...routine.days, day] }
+}
+
+export function updateDay(routine: Routine, dayIndex: number, patch: Partial<RoutineDay>): Routine {
+  return { ...routine, days: routine.days.map((d, i) => (i === dayIndex ? { ...d, ...patch } : d)) }
+}
+
+export function updateExercise(routine: Routine, dayIndex: number, exIndex: number, patch: Partial<RoutineExercise>): Routine {
+  const day = routine.days[dayIndex]
+  const exercises = day.exercises.map((e, i) => {
+    if (i !== exIndex) return e
+    const next = { ...e, ...patch }
+    // Campos opcionales vacíos fuera, para no guardar "undefined".
+    if (next.startWeight === undefined || Number.isNaN(next.startWeight)) delete next.startWeight
+    if (next.progressAt === undefined || Number.isNaN(next.progressAt)) delete next.progressAt
+    return next
+  })
+  return updateDay(routine, dayIndex, { exercises })
+}
+
+/** Rutina lista para guardar en el dashboard de una persona: su id pasa a ser el de la persona. */
+export function asPlanFor(routine: Routine, profileId: string, profileName: string): Routine {
+  const copy = structuredClone(routine)
+  const wasSample = copy.sample
+  delete copy.sample
+  return { ...copy, id: profileId, name: copy.name && !wasSample ? copy.name : `Rutina de ${profileName}` }
+}
+
+/** Código de enlace personal: 128 bits aleatorios en base64url (22 caracteres). */
+export function newToken(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(16))
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
+
+/** Dirección de la app a partir de la del dashboard (misma carpeta). */
+export function appUrlFrom(dashboardHref: string): string {
+  const u = new URL(dashboardHref)
+  u.search = ''
+  u.hash = ''
+  u.pathname = u.pathname.replace(/dashboard(\.html)?\/?$/, '')
+  return u.toString()
+}

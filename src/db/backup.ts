@@ -59,11 +59,14 @@ export function parseBackup(text: string): Backup {
 
 /** Sustituye todo lo de este móvil por la copia. */
 export async function restoreBackup(b: Backup) {
-  await db.transaction('rw', db.settings, db.sessions, db.sets, async () => {
-    await Promise.all([db.settings.clear(), db.sessions.clear(), db.sets.clear()])
+  await db.transaction('rw', [db.settings, db.sessions, db.sets, db.outbox], async () => {
+    await Promise.all([db.settings.clear(), db.sessions.clear(), db.sets.clear(), db.outbox.clear()])
     await db.settings.bulkAdd(b.settings)
     await db.sessions.bulkAdd(b.sessions)
     await db.sets.bulkAdd(b.sets)
+    // Se reenvía todo: los envíos son idempotentes (mismo id remoto), así que no duplica nada.
+    const now = Date.now()
+    await db.outbox.bulkPut(b.sessions.map((s) => ({ sessionId: s.id!, queuedAt: now })))
   })
 }
 

@@ -4,6 +4,7 @@
  * El único test que lee el contenido real es tests/content.test.ts.
  */
 import type { Exercise, Profile, Routine } from '../../src/logic/contentSchema'
+import { applyEdit, EMPTY_REMOTE, sanitizeRemote, type RemoteContent } from '../../src/logic/remoteContent'
 
 const exercises: Exercise[] = [
   { id: 'prensa', name: 'Prensa', photo: null, accessory: null, pulleyHeight: null, weightIncrement: 5, media: { type: 'video', src: null } },
@@ -27,8 +28,26 @@ export const profiles: Profile[] = [
   { id: 'padre', name: 'Papá', routine: 'r' },
 ]
 
-export const getExercise = (id: string) => exercises.find((e) => e.id === id)
+// Misma capa de contenido remoto que src/content.ts, sobre el catálogo de test.
+let remote: RemoteContent = EMPTY_REMOTE
+export function setRemoteContent(raw: { plans?: Record<string, unknown>; edits?: unknown } | null): string[] {
+  if (!raw) {
+    remote = EMPTY_REMOTE
+    return []
+  }
+  const { content, errors } = sanitizeRemote(raw, { exercises }, profiles.map((p) => p.id), () => true)
+  remote = content
+  return errors
+}
+export const getRemoteContent = () => remote
+
+export const getExercise = (id: string) => {
+  const e = exercises.find((x) => x.id === id)
+  return e && applyEdit(e, remote.edits[id])
+}
 export const getProfile = (id: string | null | undefined) => profiles.find((p) => p.id === id)
-export const getRoutine = (id: string) => routines.find((r) => r.id === id)
+export const getRoutine = (id: string) =>
+  Object.values(remote.plans).find((p) => p.routine.id === id)?.routine ?? routines.find((r) => r.id === id)
+export const routineFor = (p: Profile) => remote.plans[p.id]?.routine ?? getRoutine(p.routine)
 export const mediaUrl = () => null
 export const allVideoUrls = () => []

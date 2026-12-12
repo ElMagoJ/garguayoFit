@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
-import { getExercise, getProfile, getRoutine, profiles } from './content'
+import { getExercise, getProfile, profiles, routineFor } from './content'
 import { parseProfileLink } from './logic/link'
+import { prepareContent } from './sync/startSync'
 import { createSession, getSetting, getToday, setSetting, switchDay, type TodayState } from './db/repo'
 import { useOverlay } from './components/useOverlay'
 import { nextDayId } from './logic/schedule'
@@ -31,8 +32,13 @@ function AppContent() {
   const [today, setToday] = useState<TodayState | null>(null)
   const { overlay, open, close } = useOverlay<Overlay>()
 
+  // Rutina del dashboard (si la hay) lista antes de enseñar nada; contentRev fuerza el repintado al cambiar.
+  const [preparedFor, setPreparedFor] = useState<string | null>(null)
+  const [contentRev, setContentRev] = useState(0)
+
   const profile = getProfile(profileId)
-  const routine = profile ? getRoutine(profile.routine) : undefined
+  const ready = !!profile && preparedFor === profile.id
+  const routine = profile && ready ? routineFor(profile) : undefined
 
   useEffect(() => {
     ;(async () => {
@@ -50,6 +56,21 @@ function AppContent() {
     navigator.storage?.persist?.()
   }, [])
 
+  useEffect(() => {
+    if (!profileId) return
+    let alive = true
+    prepareContent(profileId)
+      .catch((e) => console.warn('[sync]', e))
+      .finally(() => {
+        if (!alive) return
+        setPreparedFor(profileId)
+        setContentRev((r) => r + 1)
+      })
+    return () => {
+      alive = false
+    }
+  }, [profileId])
+
   const load = useCallback(() => {
     if (profile && routine) getToday(profile, routine).then(setToday)
   }, [profile, routine])
@@ -64,12 +85,16 @@ function AppContent() {
 
   // Si la app se queda abierta de un día para otro, al volver se recalcula.
   useEffect(() => {
-    const onVisible = () => document.visibilityState === 'visible' && load()
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible') return
+      if (profileId) void prepareContent(profileId).then(() => setContentRev((r) => r + 1))
+      load()
+    }
     document.addEventListener('visibilitychange', onVisible)
     return () => document.removeEventListener('visibilitychange', onVisible)
-  }, [load])
+  }, [load, profileId])
 
-  if (profileId === undefined) return <div className="screen" aria-busy="true" />
+  if (profileId === undefined || (profile && !ready)) return <div className="screen" aria-busy="true" data-rev={contentRev} />
 
   if (!profile || !routine) {
     return (

@@ -53,6 +53,25 @@ describe('migraciones de IndexedDB', () => {
     v2.close()
   })
 
+  it('v2 → v3 conserva todo y pone en cola de envío solo los entrenos con algo hecho', async () => {
+    const name = freshName()
+    const v2 = openDb(name, 2)
+    const s = (startedAt: number) => ({ profileId: 'yoli', routineId: 'r', dayId: 'A', startedAt, finishedAt: startedAt + 1 })
+    const withDone = (await v2.sessions.add(s(1_000))) as number
+    const empty = (await v2.sessions.add(s(2_000))) as number
+    const row = (sessionId: number, done: boolean) => ({ sessionId, profileId: 'yoli', exerciseId: 'polea', setIndex: 0, weight: 20, reps: 10, done, doneAt: done ? 1 : null })
+    await v2.sets.bulkAdd([row(withDone, true), row(empty, false)])
+    v2.close()
+
+    const v3 = openDb(name)
+    await v3.open()
+    expect(v3.verno).toBe(DB_VERSION)
+    expect(await v3.sessions.count()).toBe(2)
+    expect(await v3.sets.count()).toBe(2)
+    expect((await v3.outbox.toArray()).map((o) => o.sessionId)).toEqual([withDone])
+    v3.close()
+  })
+
   it('abrir dos veces la versión actual no toca los datos', async () => {
     const name = freshName()
     const a = openDb(name)

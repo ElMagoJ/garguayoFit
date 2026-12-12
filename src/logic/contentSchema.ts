@@ -84,21 +84,29 @@ export function validateContent(
   const routineIds = new Set<string>()
   for (const r of ro.routines) {
     routineIds.add(r.id)
-    if (!r.days?.length) errors.push(`Rutina "${r.id}": no tiene días.`)
+    if (typeof r.id !== 'string' || !r.id) errors.push('Hay una rutina sin id.')
+    if (!Array.isArray(r.days) || !r.days.length) {
+      errors.push(`Rutina "${r.id}": no tiene días.`)
+      continue
+    }
     const dayIds = new Set<string>()
     for (const d of r.days ?? []) {
       if (dayIds.has(d.id)) errors.push(`Rutina "${r.id}": día "${d.id}" repetido.`)
       dayIds.add(d.id)
-      if (!d.exercises?.length) errors.push(`Rutina "${r.id}", ${d.name}: no tiene ejercicios.`)
-      for (const re of d.exercises ?? []) {
+      if (typeof d.id !== 'string' || !d.id || typeof d.name !== 'string' || !d.name.trim())
+        errors.push(`Rutina "${r.id}": cada día necesita id y nombre.`)
+      if (!Array.isArray(d.exercises) || !d.exercises.length) errors.push(`Rutina "${r.id}", ${d.name}: no tiene ejercicios.`)
+      for (const re of Array.isArray(d.exercises) ? d.exercises : []) {
         const where = `Rutina "${r.id}", ${d.name}, "${re.exercise}"`
         if (!ids.has(re.exercise)) errors.push(`${where}: ese ejercicio no está en exercises.json.`)
-        if (!Number.isInteger(re.sets) || re.sets < 1) errors.push(`${where}: "sets" debe ser un entero ≥ 1.`)
-        const [min, max] = re.reps ?? []
-        if (!Number.isInteger(min) || !Number.isInteger(max) || min < 1 || max < min)
+        if (!Number.isInteger(re.sets) || re.sets < 1 || re.sets > 10) errors.push(`${where}: "sets" debe ser un entero entre 1 y 10.`)
+        const [min, max] = (Array.isArray(re.reps) ? re.reps : []) as number[]
+        if (!Number.isInteger(min) || !Number.isInteger(max) || min < 1 || max < min || max > 100)
           errors.push(`${where}: "reps" debe ser [mínimo, máximo], p. ej. [10, 12].`)
         if (re.progressAt !== undefined && (!Number.isInteger(re.progressAt) || re.progressAt < 1))
           errors.push(`${where}: "progressAt" debe ser un entero ≥ 1.`)
+        if (re.startWeight !== undefined && (typeof re.startWeight !== 'number' || re.startWeight < 0 || re.startWeight > 500))
+          errors.push(`${where}: "startWeight" debe ser un número de kg ≥ 0.`)
       }
     }
   }

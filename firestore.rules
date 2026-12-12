@@ -1,0 +1,84 @@
+rules_version = '2';
+
+// Reglas de seguridad de GarguayoFit. La configuración web de Firebase es pública,
+// así que TODA la seguridad está aquí. Publícalas en: Consola → Firestore → Reglas.
+//
+//   admins/{uid}                 quién puede usar el dashboard (el primero que entra lo reclama)
+//   meta/lock                    candado: una vez hay dueño, nadie más puede hacerse admin solo
+//   plans/{perfil}               la rutina de cada persona     (la leen los móviles, la escribe el admin)
+//   catalog/edits                cambios en los ejercicios     (ídem)
+//   tokens/{código}              código de cada enlace personal → perfil (solo admin)
+//   inbox/{código}/sessions/{id} entrenos que suben los móviles (escriben con su código, lee el admin)
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    match /admins/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list: if isAdmin();
+      // Primer admin: se crea a la vez que el candado (en el mismo lote). Después, solo otro admin.
+      allow create: if signedIn() && (
+        isAdmin() ||
+        (request.auth.uid == uid
+          && !exists(/databases/$(database)/documents/meta/lock)
+          && getAfter(/databases/$(database)/documents/meta/lock).data.owner == uid)
+      );
+      allow update: if false;
+      allow delete: if isAdmin() && request.auth.uid != uid;
+    }
+
+    match /meta/lock {
+      allow get: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['owner', 'createdAt'])
+        && request.resource.data.owner == request.auth.uid
+        && existsAfter(/databases/$(database)/documents/admins/$(request.auth.uid));
+      allow update, delete: if false;
+    }
+
+    match /plans/{profileId} {
+      allow get: if true;
+      allow list, write: if isAdmin();
+    }
+
+    match /catalog/{docId} {
+      allow get: if true;
+      allow list, write: if isAdmin();
+    }
+
+    match /tokens/{token} {
+      allow read, write: if isAdmin();
+    }
+
+    function validSession(d) {
+      return d.keys().hasOnly(['profileId', 'routineId', 'dayId', 'dayName', 'startedAt', 'finishedAt', 'updatedAt', 'appVersion', 'sets'])
+        && d.profileId is string
+        && d.routineId is string && d.routineId.size() <= 80
+        && d.dayId is string && d.dayId.size() <= 80
+        && d.dayName is string && d.dayName.size() <= 120
+        && d.startedAt is int
+        && (d.finishedAt == null || d.finishedAt is int)
+        && d.updatedAt is int
+        && d.appVersion is string && d.appVersion.size() <= 40
+        && d.sets is list && d.sets.size() <= 120;
+    }
+
+    match /inbox/{token}/sessions/{key} {
+      allow read, delete: if isAdmin();
+      // El móvil escribe con el código de su enlace: solo para su perfil y con un id coherente.
+      allow create, update: if exists(/databases/$(database)/documents/tokens/$(token))
+        && get(/databases/$(database)/documents/tokens/$(token)).data.profileId == request.resource.data.profileId
+        && validSession(request.resource.data)
+        && key == request.resource.data.profileId + '-' + string(request.resource.data.startedAt);
+    }
+
+    // Consulta de todos los entrenos a la vez (collectionGroup) desde el dashboard.
+    match /{path=**}/sessions/{key} {
+      allow read: if isAdmin();
+    }
+  }
+}

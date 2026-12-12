@@ -1,6 +1,11 @@
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import { resolve } from 'node:path'
+
+// Lo que solo hace falta con red (Firebase) o solo en tu ordenador (el panel) va en ficheros "online-*",
+// que NO entran en la caché sin conexión de los móviles: así la app de la familia no pesa más.
+const onlineOnly = (ids: string[]) => ids.some((id) => /[\\/](firebase|@firebase|src[\\/]dashboard|src[\\/]sync[\\/]firestoreTransport)/.test(id))
 
 // En GitHub Pages la app vive en /<nombre-del-repo>/. El workflow pasa BASE_PATH.
 const base = process.env.BASE_PATH ?? '/'
@@ -8,6 +13,16 @@ const base = process.env.BASE_PATH ?? '/'
 export default defineConfig({
   base,
   define: { __APP_VERSION__: JSON.stringify(process.env.APP_VERSION ?? process.env.npm_package_version ?? '0.0.0') },
+  build: {
+    rollupOptions: {
+      input: { main: resolve(import.meta.dirname, 'index.html'), dashboard: resolve(import.meta.dirname, 'dashboard.html') },
+      output: {
+        entryFileNames: (c) => (c.name === 'dashboard' ? 'assets/online-dashboard-[hash].js' : 'assets/[name]-[hash].js'),
+        chunkFileNames: (c) => (onlineOnly(c.moduleIds) ? 'assets/online-[name]-[hash].js' : 'assets/[name]-[hash].js'),
+        assetFileNames: (a) => (a.names.some((n) => n.startsWith('dashboard')) ? 'assets/online-[name]-[hash][extname]' : 'assets/[name]-[hash][extname]'),
+      },
+    },
+  },
   plugins: [
     react(),
     VitePWA({
@@ -50,8 +65,11 @@ export default defineConfig({
             },
           },
         ],
+        globIgnores: ['**/online-*', 'dashboard.html'],
         cleanupOutdatedCaches: true,
         navigateFallback: 'index.html',
+        // El panel no es parte de la app: que el service worker no lo sustituya por index.html.
+        navigateFallbackDenylist: [/dashboard/],
       },
     }),
   ],

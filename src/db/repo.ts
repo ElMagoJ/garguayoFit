@@ -1,4 +1,4 @@
-/** Operaciones de datos de la app. Todo es local (IndexedDB). */
+/** Operaciones de datos de la app. Todo se guarda primero en local (IndexedDB); el envío al dashboard va por la cola `outbox`. */
 import { getExercise, getRoutine } from '../content'
 import type { Profile, Routine, RoutineDay } from '../logic/contentSchema'
 import { sameDay } from '../logic/dates'
@@ -21,6 +21,21 @@ export async function getSetting<T>(key: string): Promise<T | undefined> {
 
 export async function setSetting(key: string, value: unknown) {
   await db.settings.put({ key, value })
+}
+
+// ---------- Cola de envío al dashboard ----------
+
+type ChangeListener = () => void
+const changeListeners = new Set<ChangeListener>()
+/** El módulo de sincronización se suscribe para enviar en cuanto haya cambios. */
+export function onLocalChange(l: ChangeListener) {
+  changeListeners.add(l)
+  return () => changeListeners.delete(l)
+}
+
+export async function enqueue(sessionId: number, now = Date.now()) {
+  await db.outbox.put({ sessionId, queuedAt: now })
+  changeListeners.forEach((l) => l())
 }
 
 // ---------- Historial ----------
@@ -74,7 +89,7 @@ export type TodayState = { kind: 'active'; session: SessionRow } | { kind: 'fini
  * - Si no → se crea la del siguiente día de la rutina.
  */
 export async function getToday(profile: Profile, routine: Routine, now = Date.now()): Promise<TodayState> {
-  return db.transaction('rw', db.sessions, db.sets, async () => {
+  return db.transaction('rw', db.sessions, db.sets, db.outbox, async () => {
     const sessions = await db.sessions.where('[profileId+startedAt]').between([profile.id, 0], [profile.id, Infinity]).reverse().toArray()
     for (const s of sessions) {
       if (s.finishedAt !== null) break
@@ -98,6 +113,7 @@ async function closeOrDiscard(s: SessionRow) {
     const rows = await db.sets.where('sessionId').equals(s.id!).toArray()
     const lastDone = Math.max(s.startedAt, ...rows.map((r) => r.doneAt ?? 0))
     await db.sessions.update(s.id!, { finishedAt: lastDone })
+    await db.outbox.put({ sessionId: s.id!, queuedAt: Date.now() })
   } else {
     await db.sets.where('sessionId').equals(s.id!).delete()
     await db.sessions.delete(s.id!)
@@ -159,15 +175,21 @@ export async function planFor(session: SessionRow, exerciseId: string): Promise<
 export async function updateSet(id: number, patch: Partial<Pick<SetRow, 'weight' | 'reps' | 'done'>>, now = Date.now()) {
   const extra = patch.done === undefined ? {} : { doneAt: patch.done ? now : null }
   await db.sets.update(id, { ...patch, ...extra })
+  // Solo interesa al dashboard lo marcado (o desmarcado), no cada toque de +/−.
+  if (patch.done !== undefined) {
+    const row = await db.sets.get(id)
+    if (row) await enqueue(row.sessionId, now)
+  }
 }
 
 export async function finishSession(id: number, now = Date.now()) {
   await db.sessions.update(id, { finishedAt: now })
+  await enqueue(id, now)
 }
 
 /** Cambia el día de hoy. Si ya hay algo hecho, se guarda esa sesión y se empieza otra. */
 export async function switchDay(session: SessionRow, profile: Profile, routine: Routine, dayId: string, now = Date.now()) {
-  return db.transaction('rw', db.sessions, db.sets, async () => {
+  return db.transaction('rw', db.sessions, db.sets, db.outbox, async () => {
     if (session.finishedAt === null) await closeOrDiscard(session)
     return createSession(profile, routine, dayId, now)
   })
