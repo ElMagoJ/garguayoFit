@@ -16,7 +16,7 @@ Dudas que solo puedes resolver tú. Mientras tanto he tomado la opción indicada
 
 ## Antes de Nochebuena (19/12)
 
-6. **Rutinas de verdad para la familia.** Jaco, Yoli y Celia siguen con la rutina de ejemplo (`ppl-ejemplo`) salvo que ya la hayas guardado desde el panel. Pruebas usa la PPL buena, con Pierna aún de ejemplo. Cuando sepas qué puede hacer cada uno en pierna, me lo dices o lo montas en Rutinas y usas «Copiar a…».
-7. **¿Quito Pruebas de «Cambiar de persona»?** Ahora la familia lo vería en Ajustes. Propuesta: esconderlo justo antes de dárselo (tú entras igual con tu enlace).
+6. **Rutinas de verdad para la familia.** ~~Empuje y Tirón~~ **Resuelto (19/12):** Jaco, Yoli y Celia ya usan la PPL buena (`ppl`), la misma que Pruebas. Falta el día de Pierna de verdad.
+7. ~~¿Quito Pruebas de «Cambiar de persona»?~~ **Decidido:** se queda visible la primera semana; cuando los tres la hayan probado, se esconde.
 8. **¿«Incluir Pruebas» desmarcado por defecto en el panel?** Ahora viene marcado porque de momento solo Pruebas tiene datos. Cuando empiece la familia, mejor desmarcado.
 
