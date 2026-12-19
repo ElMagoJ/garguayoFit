@@ -13,3 +13,10 @@ Dudas que solo puedes resolver tú. Mientras tanto he tomado la opción indicada
 - Si se saltan la 2.ª serie, decide la siguiente hecha (la 2.ª de las hechas).
 - Tras 30 días o más sin hacer un ejercicio, se propone lo mismo que la última vez.
 - Se puede hacer una serie de más («Hacer otra serie»).
+
+## Antes de Nochebuena (19/12)
+
+6. **Rutinas de verdad para la familia.** Jaco, Yoli y Celia siguen con la rutina de ejemplo (`ppl-ejemplo`) salvo que ya la hayas guardado desde el panel. Pruebas usa la PPL buena, con Pierna aún de ejemplo. Cuando sepas qué puede hacer cada uno en pierna, me lo dices o lo montas en Rutinas y usas «Copiar a…».
+7. **¿Quito Pruebas de «Cambiar de persona»?** Ahora la familia lo vería en Ajustes. Propuesta: esconderlo justo antes de dárselo (tú entras igual con tu enlace).
+8. **¿«Incluir Pruebas» desmarcado por defecto en el panel?** Ahora viene marcado porque de momento solo Pruebas tiene datos. Cuando empiece la familia, mejor desmarcado.
+

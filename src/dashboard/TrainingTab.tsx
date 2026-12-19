@@ -10,8 +10,8 @@ const nameOf = (id: string) => profiles.find((p) => p.id === id)?.name ?? id
 const fullDate = (t: number) => new Date(t).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })
 const time = (t: number) => new Date(t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
 
-export function TrainingTab({ sessions, onReload }: { sessions: SessionDoc[]; onReload: () => void }) {
-  const [who, setWho] = useState<string>(profiles[0]?.id ?? '')
+export function TrainingTab({ sessions, initialWho }: { sessions: SessionDoc[]; initialWho?: string | null }) {
+  const [who, setWho] = useState<string>(initialWho ?? profiles[0]?.id ?? '')
   const [open, setOpen] = useState<string | null>(null)
   const [limit, setLimit] = useState(10)
   const summary = useMemo(() => summarize(sessions, profiles.map((p) => p.id)), [sessions])
@@ -30,9 +30,6 @@ export function TrainingTab({ sessions, onReload }: { sessions: SessionDoc[]; on
             </span>
           </button>
         ))}
-        <button type="button" className="btn btn--ghost tiles__reload" onClick={onReload}>
-          Actualizar
-        </button>
       </section>
 
       <section className="panel">

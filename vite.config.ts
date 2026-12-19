@@ -1,3 +1,4 @@
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
@@ -34,6 +35,21 @@ export default defineConfig({
     },
   },
   plugins: [
+    // El panel tiene su propio manifiesto (public/panel.webmanifest) para instalarse en el PC como
+    // «GarguayoFit Panel». vite-plugin-pwa mete el de la app del móvil en todas las páginas: se quita
+    // del panel para que Chrome no lo confunda con la app de la familia.
+    {
+      name: 'panel-manifest',
+      apply: 'build',
+      enforce: 'post',
+      // Va al final, cuando dashboard.html ya está escrito (no está en la caché del service worker).
+      writeBundle(opts) {
+        const file = resolve(opts.dir ?? 'dist', 'dashboard.html')
+        if (!existsSync(file)) return
+        const html = readFileSync(file, 'utf8')
+        writeFileSync(file, html.replace(/<link rel="manifest" href="[^"]*\/manifest\.webmanifest"[^>]*>/, ''))
+      },
+    },
     react(),
     VitePWA({
       registerType: 'prompt',

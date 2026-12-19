@@ -8,9 +8,9 @@ import { planSets, type LoggedSet, type PlanInput } from './progression'
 export type Win =
   /** Más peso que nunca… que la última vez: el peso más alto de hoy supera al de la última vez. */
   | { kind: 'weight'; exerciseId: string; from: number; to: number }
-  /** Mismo peso máximo, pero más veces en total con él. */
+  /** Mismo peso máximo, pero más repes con él, comparando serie a serie (1.ª con 1.ª, 2.ª con 2.ª…). */
   | { kind: 'reps'; exerciseId: string; weight: number; extra: number }
-  /** Ejercicio sin peso (o a 0 kg): más veces en total. */
+  /** Ejercicio sin peso (o a 0 kg): más repes, serie a serie. */
   | { kind: 'bodyReps'; exerciseId: string; extra: number }
   /** Hoy se ha ganado subir de peso la próxima vez (regla de la 2.ª serie). */
   | { kind: 'nextUp'; exerciseId: string; to: number }
@@ -44,6 +44,20 @@ const doneOf = (sets: LoggedSet[] | null) => (sets ?? []).filter((s) => s.done)
 const volumeOf = (sets: LoggedSet[]) => roundKg(sets.reduce((t, s) => t + s.weight * s.reps, 0))
 const repsOf = (sets: LoggedSet[]) => sets.reduce((t, s) => t + s.reps, 0)
 
+/**
+ * Repes de más hoy en las series que se hicieron las dos veces (misma posición y peso).
+ * Así una serie que la última vez se saltaron, o una serie de más hoy, no infla la mejora.
+ */
+function extraReps(today: LoggedSet[], prev: LoggedSet[], weight: number, prevWeight: number): number {
+  let extra = 0
+  for (const p of prev) {
+    if (p.weight !== prevWeight) continue
+    const t = today.find((x) => x.setIndex === p.setIndex && x.weight === weight)
+    if (t) extra += t.reps - p.reps
+  }
+  return extra
+}
+
 export function sessionReport(results: ExerciseResult[]): SessionReport {
   const wins: Win[] = []
   let sets = 0
@@ -72,12 +86,12 @@ export function sessionReport(results: ExerciseResult[]): SessionReport {
       const top = Math.max(...today.map((s) => s.weight))
       const prevTop = Math.max(...prev.map((s) => s.weight))
       if (top === 0 && prevTop === 0) {
-        const extra = repsOf(today) - repsOf(prev)
+        const extra = extraReps(today, prev, 0, 0)
         if (extra > 0) wins.push({ kind: 'bodyReps', exerciseId: r.exerciseId, extra })
       } else if (top > prevTop) {
         wins.push({ kind: 'weight', exerciseId: r.exerciseId, from: prevTop, to: top })
       } else if (top === prevTop) {
-        const extra = repsOf(today.filter((s) => s.weight === top)) - repsOf(prev.filter((s) => s.weight === prevTop))
+        const extra = extraReps(today, prev, top, prevTop)
         if (extra > 0) wins.push({ kind: 'reps', exerciseId: r.exerciseId, weight: top, extra })
       }
     }

@@ -25,6 +25,17 @@ describe('mejoras de la sesión', () => {
     expect(r.wins).toContainEqual({ kind: 'reps', exerciseId: 'a', weight: 20, extra: 2 })
   })
 
+  it('series de más o saltadas no inflan las repes: se compara serie a serie', () => {
+    // La última vez: 2 series de 9. Hoy: 3 de 10 y una de más con 8 → +2 (solo series 1.ª y 2.ª), no +20.
+    const today = [...sets([20, 10], [20, 10], [20, 10]), { setIndex: 3, weight: 20, reps: 8, done: true }]
+    const r = sessionReport([ex('a', today, sets([20, 9], [20, 9]))])
+    expect(r.wins).toContainEqual({ kind: 'reps', exerciseId: 'a', weight: 20, extra: 2 })
+    // Hoy se salta la 2.ª: compara 1.ª y 3.ª.
+    const skip = [{ setIndex: 0, weight: 20, reps: 9, done: true }, { setIndex: 2, weight: 20, reps: 9, done: true }]
+    const r2 = sessionReport([ex('a', skip, sets([20, 9], [20, 9], [20, 8]))])
+    expect(r2.wins).toContainEqual({ kind: 'reps', exerciseId: 'a', weight: 20, extra: 1 })
+  })
+
   it('peor o igual que la última vez: ninguna mejora', () => {
     const r = sessionReport([ex('a', sets([20, 8], [20, 8], [20, 8]), sets([20, 9], [20, 8], [20, 8]))])
     expect(improvementCount(r)).toBe(0)

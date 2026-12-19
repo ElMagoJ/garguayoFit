@@ -49,14 +49,25 @@ Cada uno abre **su** enlace en Chrome en su móvil e instala la app. Así entra 
 6. `npm run panel` → **Entrar con Google** → **Ser el administrador**. Hazlo tú primero: el primero que entra se queda el panel y se cierra para los demás.
 7. Panel → **Enlaces** → genera el de cada uno y mándaselo. Publica la app (abajo).
 
-**Día a día**, desde `https://<usuario>.github.io/<repo>/dashboard.html` (o `npm run panel`):
+**Día a día**: el panel está en https://elmagoj.github.io/garguayoFit/dashboard.html (o `npm run panel` en local).
+
+**Abrirlo como una app en el PC:**
+- En el escritorio hay un acceso **GarguayoFit Panel** (icono de la gata) que lo abre en su propia ventana de Chrome. La primera vez, entra con Google en esa ventana.
+- O bien, ábrelo en Chrome o Edge y pulsa **Instalar en el PC** (arriba a la derecha), o el icono de instalar de la barra de direcciones. Queda en el menú Inicio y se puede anclar a la barra de tareas. Zen (Firefox) no instala apps web: usa Chrome o Edge para esto.
+- Se actualiza solo cada 2 minutos mientras está abierto, y al volver a la ventana.
 
 | Pestaña | Para qué |
 |---|---|
-| Entrenos | Cuándo entrenó cada uno, evolución del peso de la 2.ª serie por ejercicio y cada entreno en detalle |
+| Resumen | Cómo va cada uno: cuándo fue por última vez, los días de esta semana, semanas seguidas, entrenos y récords del mes, qué día le toca. Debajo, quién está yendo (12 semanas), los últimos récords y «Para revisar» (quien lleva más de una semana sin ir y ejercicios en los que lleva 4 entrenos o más con el mismo peso). Abajo, **Descargar todos los entrenos (CSV)** |
+| Por ejercicio | Eliges un ejercicio (p. ej. el press inclinado) y ves a los tres a la vez: mejor serie, último entreno (la serie que decide, resaltada), cambio de peso en 30 días, cuántas veces lo han hecho y **qué les va a proponer la app la próxima vez**. Gráfica comparada y el historial completo |
+| Por persona | Todo lo de una persona: evolución de cada ejercicio y cada entreno en detalle |
 | Rutinas | Días, ejercicios, series, rango de repes, "Sube con" (repes en la 2.ª serie para subir; 10 si lo dejas vacío) y peso inicial. **Guardar** → les llega la próxima vez que abran la app con conexión. "Copiar a…" para pasar una rutina a otra persona |
-| Ejercicios | Nombre que leen, accesorio, altura de la polea, cuánto sube el peso y nota |
+| Catálogo | Nombre que leen, accesorio, altura de la polea, cuánto sube el peso, nota, y cambiar la foto o la animación |
 | Enlaces | Generar, copiar, mandar por WhatsApp o borrar el enlace de cada uno |
+
+- **Incluir Pruebas** (arriba): enseña o esconde tu perfil de pruebas en todo el panel.
+- Un **récord** es levantar más peso que nunca en ese ejercicio (con la doble progresión, contar cada repe de más haría que casi todo fueran récords). La primera vez no cuenta. La «mejor serie» de «Por ejercicio» sí tiene en cuenta las repes: más peso, o el mismo con más repes.
+- Se puede guardar en marcadores un ejercicio concreto, p. ej. `…/dashboard.html#ejercicio/press-inclinado-smith`.
 
 - Si guardas una rutina con un error, el panel no te deja; y si algo raro llegara a los móviles, lo ignoran y siguen con la última buena.
 - Lo que **no** se hace desde el panel: ejercicios con foto o vídeo nuevos (los medios van dentro de la app). Para eso, importador o JSON + publicar, y después ya los eliges en el panel.
@@ -136,6 +147,12 @@ npm run add-exercise -- "Triceps_Pushdown_-_Rope_Attachment" --name "Polea alta 
 - Opciones: `--id`, `--name`, `--increment`, `--accessory`, `--pulley`.
 - Después: revisa el nombre (si no pasaste `--name` queda `[Traducir] ...`), el accesorio, la altura de la polea y el incremento. Añade la foto de la máquina y mételo en una rutina.
 - Por qué esta fuente y no ExerciseDB: ver "Importador" en [DECISIONS.md](DECISIONS.md).
+
+## Pruebas automáticas
+
+- `npm test`: tests de la lógica, incluida una simulación de 12 semanas de uso con despistes (series saltadas, de más, descartes, un mes sin ir…) que comprueba que cada día se propone lo que toca.
+- `npm run e2e`: prueba de punta a punta en Chrome con el build de producción y un reloj falso que va pasando días. Firebase está bloqueado: nunca toca los datos de verdad.
+- `npm run shots`: capturas de cada pantalla en tamaño móvil (`docs/screenshots/`).
 
 ## Publicar (GitHub Pages)
 

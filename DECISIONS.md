@@ -187,3 +187,21 @@ Fuentes revisadas el 11/12/2026, leyendo sus páginas y ficheros de licencia:
 - **Tras un descanso** (lo decidió el autor): si hace 30 días o más que no se hace un ejercicio, se propone lo mismo que la última vez, sin subir ni pedir una repe más. Junto a la serie pone «Tras el descanso, lo mismo».
 - **Series de más** (lo pidió el autor): con todas las series del ejercicio hechas sale «Hacer otra serie» (copia el peso y las repes de la última, hasta 10). Una serie de más sin hacer se puede quitar; las de la rutina no. Cuentan para el historial y la pantalla final, pero no cambian qué serie decide ni pasan a la siguiente vez.
 - **El ejercicio en pantalla se queda fijo al abrir el entreno:** antes, al completar las series de un ejercicio, saltaba solo al siguiente (no era a propósito). Ahora se pasa con Siguiente, que se enciende en amarillo.
+
+## Panel del PC: ver cómo va cada uno (19/12)
+
+- **Panel como app en vez de un programa aparte.** Es la misma web, con su propio manifiesto (`public/panel.webmanifest`, «GarguayoFit Panel»), así que Chrome o Edge lo instalan como app de escritorio y se actualiza solo al publicar. Hacer una app nativa (Electron, Tauri) sería otro proyecto que mantener para lo mismo. Además, un acceso directo en el escritorio que abre `chrome --app=…/dashboard.html` en su propia ventana. El manifiesto de la app del móvil se quita del panel al compilar para que Chrome no los mezcle.
+- **Pestañas nuevas.** «Resumen» (tarjeta por persona, actividad de 12 semanas, récords recientes, para revisar) y «Por ejercicio» (los tres a la vez en un ejercicio). «Entrenos» pasa a «Por persona» y «Ejercicios» a «Catálogo». `#ejercicios` sigue funcionando.
+- **Por ejercicio en tabla, no en tarjetas.** Con cuatro personas, las tarjetas partían los números en dos líneas. Una fila por persona se compara de un vistazo.
+- **Colores por persona** comprobados con el validador de paletas (daltonismo, contraste y separación, sobre el gris del panel): Jaco azul `#338ced`, Yoli naranja `#e76624`, Celia verde `#00a888`, Pruebas gris. El amarillo de la marca sigue reservado para «tócame» y para «sube de peso».
+- **Qué es un récord:** más peso que nunca en el ejercicio. Primero contaba también «mismo peso, más repes», pero con la doble progresión casi cada entreno era un récord (47 en un mes en la demo) y el número no decía nada. La «mejor serie» sí cuenta las repes. La primera vez no cuenta.
+- **«Para revisar»:** más de 7 días sin ir, o 4 entrenos seguidos o más con el mismo peso en la serie que decide. Son avisos, no errores: puede ser normal.
+- **«La próxima vez»** se calcula con la misma regla que la app (`planSets`), así que lo que ves en el panel es lo que les va a salir.
+- **Se actualiza solo** cada 2 minutos si la ventana está visible, y al volver a ella si han pasado más de 30 s.
+- **CSV** con «;» y coma decimal, para que Excel en español lo abra bien con doble clic.
+- **Demo realista:** 10 semanas con la PPL de verdad, cada persona con sus costumbres (Jaco se atasca en el jalón y tiene unas vacaciones). Sigue avisando de que es inventado.
+
+## Pantalla final: repes de más, serie a serie (19/12)
+
+- La prueba de punta a punta pilló que si la última vez hicieron 2 series y hoy 3 y una de más, decía «20 repes más». Ahora compara serie a serie (1.ª con 1.ª, 2.ª con 2.ª…), y en ese caso dice «2 repes más».
+

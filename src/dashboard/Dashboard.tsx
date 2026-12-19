@@ -1,19 +1,32 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ExerciseEdit, RemotePlan } from '../logic/remoteContent'
 import type { SessionDoc } from '../sync/types'
 import type { AdminStatus, DashboardApi, DashboardUser, TokenRow } from './api'
+import { ExerciseBoard } from './ExerciseBoard'
 import { ExercisesTab } from './ExercisesTab'
+import { loadWithHidden, makeFamily, saveWithHidden } from './family'
+import { InstallButton } from './InstallButton'
+import { OverviewTab } from './OverviewTab'
 import { LinksTab } from './LinksTab'
 import { RoutinesTab } from './RoutinesTab'
 import { TrainingTab } from './TrainingTab'
 
-type Tab = 'entrenos' | 'rutinas' | 'ejercicios' | 'enlaces'
+type Tab = 'resumen' | 'ejercicio' | 'entrenos' | 'rutinas' | 'catalogo' | 'enlaces'
 const TABS: { id: Tab; label: string }[] = [
-  { id: 'entrenos', label: 'Entrenos' },
+  { id: 'resumen', label: 'Resumen' },
+  { id: 'ejercicio', label: 'Por ejercicio' },
+  { id: 'entrenos', label: 'Por persona' },
   { id: 'rutinas', label: 'Rutinas' },
-  { id: 'ejercicios', label: 'Ejercicios' },
+  { id: 'catalogo', label: 'Catálogo' },
   { id: 'enlaces', label: 'Enlaces' },
 ]
+/** Cada cuánto se vuelven a pedir los entrenos con el panel abierto. */
+const REFRESH_MS = 2 * 60_000
+const parseHash = () => {
+  const [t, arg] = location.hash.slice(1).split('/')
+  const tab = TABS.find((x) => x.id === t)?.id ?? (t === 'ejercicios' ? 'catalogo' : 'resumen')
+  return { tab, arg: arg ? decodeURIComponent(arg) : null }
+}
 
 interface Data {
   sessions: SessionDoc[]
@@ -29,7 +42,17 @@ export function Dashboard({ api }: { api: DashboardApi }) {
   const [admin, setAdmin] = useState<AdminStatus | null>(null)
   const [data, setData] = useState<Data | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [tab, setTab] = useState<Tab>(() => (TABS.find((t) => `#${t.id}` === location.hash)?.id ?? 'entrenos'))
+  const [tab, setTab] = useState<Tab>(() => parseHash().tab)
+  const [exerciseId, setExerciseId] = useState<string | null>(() => (parseHash().tab === 'ejercicio' ? parseHash().arg : null))
+  const [person, setPerson] = useState<string | null>(null)
+  const [withHidden, setWithHidden] = useState(loadWithHidden)
+  const [loadedAt, setLoadedAt] = useState<number | null>(null)
+  const loadedRef = useRef<number | null>(null)
+  useEffect(() => {
+    loadedRef.current = loadedAt
+  }, [loadedAt])
+  const [, tick] = useState(0)
+  const family = useMemo(() => makeFamily(data?.plans ?? {}, data?.edits ?? {}, withHidden), [data, withHidden])
 
   useEffect(() => api.onUser(setUser), [api])
 
@@ -49,6 +72,7 @@ export function Dashboard({ api }: { api: DashboardApi }) {
     try {
       const [sessions, plans, edits, tokens] = await Promise.all([api.listSessions(), api.getPlans(), api.getEdits(), api.listTokens()])
       setData({ sessions, plans, edits, tokens })
+      setLoadedAt(Date.now())
       setError(null)
     } catch (e) {
       setError((e as Error).message)
@@ -59,16 +83,61 @@ export function Dashboard({ api }: { api: DashboardApi }) {
     if (admin !== 'admin') return
     let alive = true
     Promise.all([api.listSessions(), api.getPlans(), api.getEdits(), api.listTokens()])
-      .then(([sessions, plans, edits, tokens]) => alive && setData({ sessions, plans, edits, tokens }))
+      .then(([sessions, plans, edits, tokens]) => {
+        if (!alive) return
+        setData({ sessions, plans, edits, tokens })
+        setLoadedAt(Date.now())
+      })
       .catch((e) => alive && setError(e.message))
     return () => {
       alive = false
     }
   }, [api, admin])
 
-  const go = (t: Tab) => {
+  // Se actualiza solo: cada 2 minutos y al volver a la ventana (si hace más de 30 s de la última vez).
+  useEffect(() => {
+    if (admin !== 'admin') return
+    const every = setInterval(() => document.visibilityState === 'visible' && reload(), REFRESH_MS)
+    const onFocus = () => {
+      if (!loadedRef.current || Date.now() - loadedRef.current > 30_000) void reload()
+    }
+    const clock = setInterval(() => tick((n) => n + 1), 30_000)
+    window.addEventListener('focus', onFocus)
+    return () => {
+      clearInterval(every)
+      clearInterval(clock)
+      window.removeEventListener('focus', onFocus)
+    }
+  }, [admin, reload])
+
+  const go = (t: Tab, arg?: string) => {
     setTab(t)
-    history.replaceState(null, '', `#${t}`)
+    const hash = `#${t}${arg ? `/${encodeURIComponent(arg)}` : ''}`
+    // pushState: el botón Atrás del navegador (o Alt+←) vuelve a la pestaña anterior.
+    if (location.hash !== hash) history.pushState(null, '', hash)
+    window.scrollTo({ top: 0 })
+  }
+  // Atrás/Adelante, o un enlace guardado como …/dashboard.html#ejercicio/press-inclinado-smith.
+  useEffect(() => {
+    const sync = () => {
+      const h = parseHash()
+      setTab(h.tab)
+      if (h.tab === 'ejercicio' && h.arg) setExerciseId(h.arg)
+    }
+    window.addEventListener('popstate', sync)
+    window.addEventListener('hashchange', sync)
+    return () => {
+      window.removeEventListener('popstate', sync)
+      window.removeEventListener('hashchange', sync)
+    }
+  }, [])
+  const openExercise = (id: string) => {
+    setExerciseId(id)
+    go('ejercicio', id)
+  }
+  const openPerson = (id: string) => {
+    setPerson(id)
+    go('entrenos')
   }
 
   return (
@@ -92,6 +161,25 @@ export function Dashboard({ api }: { api: DashboardApi }) {
         )}
         {user && (
           <div className="who">
+            {admin === 'admin' && data && (
+              <>
+                <label className="toggle small" title="Pruebas es tu perfil para probar la app">
+                  <input
+                    type="checkbox"
+                    checked={withHidden}
+                    onChange={(e) => {
+                      setWithHidden(e.target.checked)
+                      saveWithHidden(e.target.checked)
+                    }}
+                  />
+                  Incluir Pruebas
+                </label>
+                <button type="button" className="btn btn--ghost btn--small" onClick={reload} title="Volver a pedir los entrenos">
+                  {loadedAt ? `Actualizado ${ago(loadedAt)}` : 'Actualizar'}
+                </button>
+              </>
+            )}
+            <InstallButton />
             <span className="muted small">{user.name}</span>
             <button type="button" className="btn btn--ghost btn--small" onClick={() => api.signOut()}>
               {api.mode === 'demo' ? 'Reiniciar demo' : 'Salir'}
@@ -152,11 +240,15 @@ export function Dashboard({ api }: { api: DashboardApi }) {
           </Center>
         ) : !data ? (
           <p className="muted">Cargando datos…</p>
+        ) : tab === 'resumen' ? (
+          <OverviewTab sessions={data.sessions} family={family} onOpenExercise={openExercise} onOpenPerson={openPerson} now={loadedAt ?? 0} />
+        ) : tab === 'ejercicio' ? (
+          <ExerciseBoard sessions={data.sessions} family={family} selected={exerciseId} onSelect={openExercise} now={loadedAt ?? 0} />
         ) : tab === 'entrenos' ? (
-          <TrainingTab sessions={data.sessions} onReload={reload} />
+          <TrainingTab key={person ?? ''} sessions={data.sessions} initialWho={person} />
         ) : tab === 'rutinas' ? (
           <RoutinesTab api={api} plans={data.plans} edits={data.edits} onSaved={reload} />
-        ) : tab === 'ejercicios' ? (
+        ) : tab === 'catalogo' ? (
           <ExercisesTab api={api} edits={data.edits} onSaved={reload} />
         ) : (
           <LinksTab api={api} tokens={data.tokens} onChange={reload} />
@@ -168,4 +260,11 @@ export function Dashboard({ api }: { api: DashboardApi }) {
 
 function Center({ children }: { children: React.ReactNode }) {
   return <div className="center">{children}</div>
+}
+
+function ago(t: number) {
+  const s = Math.round((Date.now() - t) / 1000)
+  if (s < 60) return 'ahora'
+  const m = Math.round(s / 60)
+  return m < 60 ? `hace ${m} min` : `a las ${new Date(t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`
 }

@@ -4,12 +4,13 @@
  */
 import { bundledExercises, bundledRoutines } from '../content'
 import type { Routine } from '../logic/contentSchema'
+import { planSets } from '../logic/progression'
 import type { ExerciseEdit, RemotePlan } from '../logic/remoteContent'
 import type { SessionDoc } from '../sync/types'
 import type { DashboardApi, TokenRow } from './api'
-import { newToken } from './logic'
+import { asPlanFor, newToken } from './logic'
 
-const KEY = 'garguayofit:demo'
+const KEY = 'garguayofit:demo:v2'
 interface DemoState {
   plans: Record<string, RemotePlan>
   edits: Record<string, ExerciseEdit>
@@ -25,37 +26,56 @@ function rng(seed: number) {
   }
 }
 
+/**
+ * Diez semanas de entrenos inventados con la rutina PPL de la app. Cada persona tiene sus costumbres
+ * (cuántos días va, si se salta series, si hace alguna de más, si se atasca) y las series siguen la
+ * misma regla de subida de peso que la app (planSets), para que el panel se vea como se verá de verdad.
+ */
 function demoSessions(now: number): SessionDoc[] {
-  const rand = rng(7)
+  const rand = rng(11)
   const out: SessionDoc[] = []
-  const routine = bundledRoutines.routines[0]
-  const exName = (id: string) => bundledExercises.exercises.find((e) => e.id === id)?.name ?? id
+  const routine = bundledRoutines.routines.find((r) => r.id === 'ppl') ?? bundledRoutines.routines[0]
+  const exOf = (id: string) => bundledExercises.exercises.find((e) => e.id === id)
   const people = [
-    { id: 'jaco', base: 1.3, every: 2 },
-    { id: 'yoli', base: 0.8, every: 2 },
-    { id: 'celia', base: 1, every: 3 },
+    // fuerza: peso de partida relativo; talento: repes de más sobre lo propuesto; gap: días sin ir (vacaciones)
+    { id: 'jaco', strength: 1.25, talent: 0, every: [2, 3], skip3: 0.25, extra: 0.05, gap: [30, 41] },
+    { id: 'yoli', strength: 0.8, talent: 1, every: [2, 2, 3], skip3: 0.05, extra: 0.2, gap: null },
+    { id: 'celia', strength: 0.95, talent: 1, every: [3, 4, 5], skip3: 0.1, extra: 0, gap: null },
+    { id: 'pruebas', strength: 1, talent: 0, every: [6, 8], skip3: 0, extra: 0, gap: null },
   ]
   for (const p of people) {
-    const weights = new Map<string, number>()
+    const last = new Map<string, { setIndex: number; weight: number; reps: number; done: boolean }[]>()
     let dayIdx = 0
-    for (let d = 56; d >= 1; d -= p.every + (rand() < 0.25 ? 1 : 0)) {
+    for (let d = 70; d >= 1; d -= p.every[Math.floor(rand() * p.every.length)]) {
+      if (p.gap && d <= p.gap[1] && d >= p.gap[0]) continue
       const day = routine.days[dayIdx++ % routine.days.length]
-      const day0 = new Date(now - d * 86_400_000)
-      day0.setHours(17 + Math.floor(rand() * 3), Math.floor(rand() * 60), 0, 0)
-      const startedAt = day0.getTime()
+      const start = new Date(now - d * 86_400_000)
+      start.setHours(17 + Math.floor(rand() * 3), Math.floor(rand() * 60), 0, 0)
+      const startedAt = start.getTime()
       const sets: SessionDoc['sets'] = []
+      let clock = startedAt + 4 * 60_000
       for (const re of day.exercises) {
-        const inc = bundledExercises.exercises.find((e) => e.id === re.exercise)?.weightIncrement || 2.5
-        const w = weights.get(re.exercise) ?? Math.round((15 * p.base) / inc) * inc
-        let hit2 = false
-        for (let i = 0; i < re.sets; i++) {
-          const reps = Math.max(re.reps[0] - 2, Math.min(re.reps[1], re.reps[0] + Math.floor(rand() * 5) - i))
-          if (i === 1 && reps >= 10) hit2 = true
-          sets.push({ exerciseId: re.exercise, exerciseName: exName(re.exercise), setIndex: i, weight: w, reps, done: true, doneAt: startedAt + i * 120_000 })
+        if (rand() < 0.04) continue // a veces se saltan un ejercicio entero
+        const ex = exOf(re.exercise)
+        const inc = ex?.weightIncrement ?? 2.5
+        const prev = last.get(re.exercise) ?? null
+        const plan = planSets({ sets: re.sets, reps: re.reps, weightIncrement: inc, startWeight: inc > 0 ? Math.round((20 * p.strength) / inc) * inc : 0 }, prev)
+        const done: { setIndex: number; weight: number; reps: number; done: boolean }[] = []
+        const n = re.sets + (rand() < p.extra ? 1 : 0)
+        for (let i = 0; i < n; i++) {
+          const target = plan.sets[Math.min(i, plan.sets.length - 1)]
+          if (i === re.sets - 1 && rand() < p.skip3) continue
+          // Lo propuesto ± cansancio: la última serie suele salir peor. Jaco se atasca en los jalones.
+          const stuck = p.id === 'jaco' && re.exercise.startsWith('jalon')
+          const reps = Math.max(1, Math.min(re.reps[1] + 1, target.reps + Math.floor(rand() * (2 + p.talent)) - (i >= 2 ? 1 : 0) - (stuck ? 2 : 0)))
+          clock += 2 * 60_000 + Math.floor(rand() * 60_000)
+          const row = { setIndex: i, weight: target.weight, reps, done: true }
+          done.push(row)
+          sets.push({ exerciseId: re.exercise, exerciseName: ex?.name ?? re.exercise, ...row, doneAt: clock })
         }
-        weights.set(re.exercise, hit2 ? w + inc : w)
+        last.set(re.exercise, done)
       }
-      out.push({ profileId: p.id, routineId: routine.id, dayId: day.id, dayName: day.name, startedAt, finishedAt: startedAt + 50 * 60_000, updatedAt: startedAt, appVersion: 'demo', sets })
+      out.push({ profileId: p.id, routineId: routine.id, dayId: day.id, dayName: day.name, startedAt, finishedAt: clock + 60_000, updatedAt: clock, appVersion: 'demo', sets })
     }
   }
   return out
@@ -68,7 +88,11 @@ function load(): DemoState {
   } catch {
     /* primera vez */
   }
-  return { plans: {}, edits: {}, tokens: [], sessions: demoSessions(Date.now()) }
+  // En la demo, la familia ya tiene su rutina guardada desde el panel (la PPL), como pasará de verdad.
+  const ppl = bundledRoutines.routines.find((r) => r.id === 'ppl')
+  const plans: Record<string, RemotePlan> = {}
+  if (ppl) for (const p of bundledRoutines.profiles.filter((x) => !x.hidden)) plans[p.id] = { routine: asPlanFor(ppl, p.id, p.name), updatedAt: Date.now() - 80 * 86_400_000 }
+  return { plans, edits: {}, tokens: [], sessions: demoSessions(Date.now()) }
 }
 
 export function createDemoApi(): DashboardApi {

@@ -1,0 +1,205 @@
+/**
+ * Prueba de punta a punta en Chrome con el build de producción: varias semanas de uso real con un
+ * reloj falso, tocando la app como lo haría alguien de la familia.
+ * Uso: npm run e2e
+ *
+ * Firebase está bloqueado: la prueba nunca escribe en los datos de verdad.
+ */
+import { chromium, devices, type Page } from 'playwright'
+import { build, preview } from 'vite'
+
+process.env.APP_VERSION = '0.0.0-e2e'
+await build({ logLevel: 'error' })
+const server = await preview({ preview: { port: 5198, strictPort: true }, logLevel: 'error' })
+const url = 'http://localhost:5198/'
+
+const failures: string[] = []
+function check(cond: boolean, what: string) {
+  console.log(`  ${cond ? 'ok ' : 'MAL'} ${what}`)
+  if (!cond) failures.push(what)
+}
+
+const browser = await chromium.launch({ channel: 'chrome' })
+const ctx = await browser.newContext({ ...devices['Pixel 7'], viewport: { width: 412, height: 915 }, locale: 'es-ES', serviceWorkers: 'block' })
+await ctx.route(/googleapis\.com|firebaseio\.com|firestore/, (r) => r.abort())
+const page = await ctx.newPage()
+const errors: string[] = []
+page.on('pageerror', (e) => errors.push(e.message))
+page.on('console', (m) => m.type() === 'error' && !/net::ERR_FAILED|Failed to load resource|firestore|Firebase/i.test(m.text()) && errors.push(m.text()))
+
+// Lunes 5 de enero de 2026, 18:00.
+const T0 = new Date(2026, 0, 5, 18, 0).getTime()
+const DAY = 86_400_000
+
+/** Abre la app el día d (desde T0) a la hora h. */
+async function openOn(p: Page, d: number, h = 0) {
+  await p.clock.setFixedTime(T0 + d * DAY + h * 3600_000)
+  await p.goto(url)
+  await p.getByRole('button', { name: 'Empezar' }).or(p.getByText(/Ejercicio \d+ de/)).or(p.getByText('¿Quién va a entrenar?')).or(p.getByText(/Hecho por hoy/)).first().waitFor()
+}
+async function start(p: Page) {
+  const b = p.getByRole('button', { name: 'Empezar' })
+  await b.or(p.getByText(/Ejercicio \d+ de/)).first().waitFor()
+  if (await b.isVisible()) await b.click()
+  await p.getByText(/Ejercicio \d+ de/).waitFor()
+}
+const dayTitle = async (p: Page) => (await p.locator('.topbar__name').first().innerText()).trim()
+const open = (p: Page) => p.locator('.set--open')
+async function current(p: Page) {
+  const w = await open(p).getByRole('group', { name: 'Peso' }).locator('.stepper__num').innerText()
+  const r = await open(p).getByRole('group', { name: 'Repes' }).locator('.stepper__num').innerText()
+  return `${w}x${r}`
+}
+async function typeWeight(p: Page, kg: string) {
+  await open(p).getByRole('group', { name: 'Peso' }).locator('.stepper__value').click()
+  const input = open(p).getByRole('textbox', { name: 'Peso en kg' })
+  await input.fill(kg)
+  await input.press('Enter')
+}
+async function setReps(p: Page, n: number) {
+  await open(p).getByRole('group', { name: 'Repes' }).locator('.stepper__value').click()
+  const input = open(p).getByRole('textbox', { name: 'Repes' })
+  await input.fill(String(n))
+  await input.press('Enter')
+}
+/** Marca la serie abierta con estas repes (y este peso, si se da). */
+async function doSet(p: Page, reps: number, kg?: string) {
+  if (kg) await typeWeight(p, kg)
+  await setReps(p, reps)
+  await open(p).getByRole('button', { name: 'Hecha' }).click()
+  const zero = p.getByRole('button', { name: 'Marcar con 0 kg' })
+  if (await zero.isVisible().catch(() => false)) await zero.click()
+  await p.waitForTimeout(150)
+}
+async function terminar(p: Page, expectSheet?: RegExp) {
+  // «Terminar» está en el último ejercicio: se llega tocando la barra de progreso.
+  await p.getByRole('button', { name: /^Ir al ejercicio/ }).last().click()
+  await p.getByRole('button', { name: 'Terminar' }).click()
+  if (expectSheet) {
+    await p.getByText(expectSheet).waitFor()
+    return
+  }
+  const anyway = p.getByRole('button', { name: 'Terminar igualmente' })
+  if (await anyway.isVisible().catch(() => false)) await anyway.click()
+  await p.getByRole('button', { name: /Me faltó algo/ }).waitFor()
+}
+
+try {
+  console.log('Día 0 (lunes): elige persona y hace Empuje a medias')
+  await openOn(page, 0)
+  await page.getByRole('button', { name: /Jaco/ }).click()
+  await start(page)
+  check((await dayTitle(page)).includes('Empuje'), 'empieza por Empuje')
+  // Ejercicio 1: 40 kg, 2.ª serie con 10 → la próxima vez debe subir.
+  await doSet(page, 11, '40')
+  check((await current(page)) === '40x8', 'la 2.ª serie copia el peso escrito en la 1.ª (40 kg)')
+  await doSet(page, 10)
+  await doSet(page, 8)
+  check(await page.getByRole('button', { name: 'Hacer otra serie' }).isVisible(), 'al acabar las series sale «Hacer otra serie»')
+  await page.getByRole('button', { name: 'Siguiente' }).click()
+  // Ejercicio 2: solo 2 series, la 2.ª con 9 → la próxima vez, mismo peso y una repe más.
+  await doSet(page, 9, '20')
+  await doSet(page, 9)
+  await terminar(page)
+  check(await page.getByText(/Primer entreno|Entreno cumplido|Día de récords|Vas a más|Listo para subir/).first().isVisible(), 'pantalla final con su frase')
+
+  console.log('Mismo día, un rato después: vuelve a abrir la app')
+  await openOn(page, 0, 2)
+  check(await page.getByRole('button', { name: /Me faltó algo/ }).isVisible(), 'sigue en la pantalla de «Hecho», no empieza otro entreno')
+
+  console.log('Día 2: abre Tirón, no marca nada y sale')
+  await openOn(page, 2)
+  await start(page)
+  check((await dayTitle(page)).includes('Tirón'), 'le toca Tirón')
+  await terminar(page, /No has marcado ninguna serie/)
+  await page.getByRole('button', { name: 'Salir sin guardar' }).click()
+  await page.getByRole('button', { name: 'Empezar' }).waitFor()
+
+  console.log('Día 3: vuelve, sigue tocando Tirón; lo hace y se pasa de medianoche')
+  await openOn(page, 3, 5) // 23:00
+  await start(page)
+  check((await dayTitle(page)).includes('Tirón'), 'salir sin marcar no gasta el día: sigue Tirón')
+  await doSet(page, 10, '30')
+  await openOn(page, 3, 6.5) // 00:30 del día siguiente
+  check((await page.getByText(/Ejercicio \d+ de/).count()) > 0 && (await dayTitle(page)).includes('Tirón'), 'pasada la medianoche sigue en el mismo entreno')
+  check((await page.locator('.set--done').count()) === 1, 'conserva la serie marcada antes de medianoche')
+  await terminar(page)
+
+  console.log('Día 5: Pierna, y la descarta con la papelera')
+  await openOn(page, 5)
+  await start(page)
+  check((await dayTitle(page)).includes('Pierna'), 'le toca Pierna')
+  await doSet(page, 10, '50')
+  await page.getByRole('button', { name: 'Descartar el entreno de hoy' }).click()
+  await page.getByRole('button', { name: 'Descartar entreno' }).click()
+  await page.getByRole('button', { name: 'Empezar' }).waitFor()
+  await openOn(page, 6)
+  await start(page)
+  check((await dayTitle(page)).includes('Pierna'), 'tras descartar, al día siguiente sigue tocando Pierna')
+  await doSet(page, 10, '50')
+  await terminar(page)
+
+  console.log('Día 7: Empuje otra vez — ¿propone lo que toca?')
+  await openOn(page, 7)
+  await start(page)
+  check((await dayTitle(page)).includes('Empuje'), 'vuelve a Empuje')
+  check((await current(page)) === '45x8', 'ej. 1: la 2.ª serie llegó a 10 → sube 5 kg (45) y vuelve a 8 repes')
+  check(await open(page).getByText(/40\s*kg\s*×\s*11/).first().isVisible(), 'junto a la serie se ve lo de la última vez (40 kg × 11)')
+  await doSet(page, 8)
+  await doSet(page, 8)
+  await doSet(page, 7)
+  await page.getByRole('button', { name: 'Siguiente' }).click()
+  check((await current(page)) === '20x10', 'ej. 2: 2.ª serie con 9 → mismo peso y una repe más (20 × 10)')
+  await page.locator('.set--pending').nth(1).click()
+  check((await current(page)) === '20x10', 'ej. 2, serie 3 (no la hizo): copia la última que sí hizo')
+  await page.locator('.set--pending').first().click()
+  await doSet(page, 10)
+  await doSet(page, 10)
+  await doSet(page, 10)
+  // Serie de más: se añade, se quita sin marcar y se vuelve a añadir y marcar.
+  await page.getByRole('button', { name: 'Hacer otra serie' }).click()
+  check((await current(page)) === '20x10', 'la serie de más copia la última')
+  const before = await page.locator('.excard .set').count()
+  await page.getByRole('button', { name: 'Quitar esta serie' }).click()
+  await page.waitForTimeout(200)
+  check((await page.locator('.excard .set').count()) === before - 1, 'quitar la serie de más la elimina')
+  await page.getByRole('button', { name: 'Hacer otra serie' }).click()
+  await doSet(page, 8)
+  await terminar(page)
+  check(await page.getByText(/De\s*40\s*a\s*45\s*kg/).first().isVisible(), 'la pantalla final dice en qué ha mejorado (de 40 a 45 kg)')
+  check(await page.getByText(/2\s*repes más con 20\s*kg/).first().isVisible(), 'y compara serie a serie: «2 repes más con 20 kg» (no suma la serie de más)')
+
+  console.log('Día 9: Tirón con 30 kg 10 la última vez (1 serie) → sin 2.ª serie no sube')
+  await openOn(page, 9)
+  await start(page)
+  check((await current(page)) === '30x11', 'con una sola serie hecha no sube: mismo peso, una repe más')
+  await terminar(page, /No has marcado ninguna serie/)
+  await page.getByRole('button', { name: 'Salir sin guardar' }).click()
+
+  console.log('Día 50: vuelve tras más de un mes')
+  await openOn(page, 50)
+  await start(page)
+  check((await dayTitle(page)).includes('Tirón'), 'sigue por Tirón')
+  check((await current(page)) === '30x10', 'tras un mes propone lo mismo que la última vez (30 × 10)')
+  check(await page.getByText('Tras el descanso, lo mismo').first().isVisible(), 'y lo explica: «Tras el descanso, lo mismo»')
+
+  console.log('Ajustes → Cambiar de persona → Volver: no se queda atascado')
+  await page.getByRole('button', { name: 'Ajustes' }).click()
+  await page.getByRole('button', { name: /Cambiar de persona/ }).click()
+  await page.getByRole('button', { name: 'Volver' }).click()
+  await page.waitForTimeout(300)
+  if (await page.getByRole('button', { name: 'Volver' }).isVisible()) await page.getByRole('button', { name: 'Volver' }).click()
+  await page.getByText(/Ejercicio \d+ de/).waitFor()
+  check((await dayTitle(page)).includes('Tirón'), 'vuelve al entreno de Jaco sin perder nada')
+} catch (e) {
+  failures.push(`Error: ${(e as Error).message.split('\n')[0]}`)
+  await page.screenshot({ path: '.tmp/e2e-fallo.png' }).catch(() => {})
+  console.log('  (captura del fallo en .tmp/e2e-fallo.png)')
+} finally {
+  await browser.close()
+  server.httpServer.close()
+}
+
+if (errors.length) failures.push(...errors.map((e) => `Consola: ${e}`))
+console.log(failures.length ? `\n${failures.length} fallo(s):\n- ${failures.join('\n- ')}` : '\nTodo bien.')
+process.exit(failures.length ? 1 : 0)
