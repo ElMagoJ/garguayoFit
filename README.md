@@ -54,7 +54,7 @@ Cada uno abre **su** enlace en Chrome en su móvil e instala la app. Así entra 
 **Abrirlo como una app en el PC:**
 - En el escritorio hay un acceso **GarguayoFit Panel** (icono de la gata) que lo abre en su propia ventana de Chrome. La primera vez, entra con Google en esa ventana.
 - O bien, ábrelo en Chrome o Edge y pulsa **Instalar en el PC** (arriba a la derecha), o el icono de instalar de la barra de direcciones. Queda en el menú Inicio y se puede anclar a la barra de tareas. Zen (Firefox) no instala apps web: usa Chrome o Edge para esto.
-- Se actualiza solo cada 2 minutos mientras está abierto, y al volver a la ventana.
+- Se actualiza al volver a la ventana si han pasado 10 minutos, o al pulsar «Actualizado hace…» arriba. No lo hace con un temporizador porque cada recarga lee todos los entrenos y Firebase gratis da 50.000 lecturas al día.
 
 | Pestaña | Para qué |
 |---|---|

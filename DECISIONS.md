@@ -197,7 +197,8 @@ Fuentes revisadas el 11/12/2026, leyendo sus páginas y ficheros de licencia:
 - **Qué es un récord:** más peso que nunca en el ejercicio. Primero contaba también «mismo peso, más repes», pero con la doble progresión casi cada entreno era un récord (47 en un mes en la demo) y el número no decía nada. La «mejor serie» sí cuenta las repes. La primera vez no cuenta.
 - **«Para revisar»:** más de 7 días sin ir, o 4 entrenos seguidos o más con el mismo peso en la serie que decide. Son avisos, no errores: puede ser normal.
 - **«La próxima vez»** se calcula con la misma regla que la app (`planSets`), así que lo que ves en el panel es lo que les va a salir.
-- **Se actualiza solo** cada 2 minutos si la ventana está visible, y al volver a ella si han pasado más de 30 s.
+- **Cuándo se actualiza:** al volver a la ventana si los datos tienen más de 10 minutos, y con el botón. Primero era cada 2 minutos, pero cada recarga lee todos los entrenos (Firestore lite no tiene escuchas en vivo) y con unos cientos de entrenos y el panel abierto toda la tarde se agotarían las 50.000 lecturas diarias gratis. La versión completa de Firestore con escuchas en vivo pesa bastante más y no compensa para mirarlo un par de veces al día.
+- **«La próxima vez» usa la posición real de cada serie**, igual que la app, y un test lo compara con la regla de la app (serie saltada, serie de más, solo la 1.ª, 2.ª con 10).
 - **CSV** con «;» y coma decimal, para que Excel en español lo abra bien con doble clic.
 - **Demo realista:** 10 semanas con la PPL de verdad, cada persona con sus costumbres (Jaco se atasca en el jalón y tiene unas vacaciones). Sigue avisando de que es inventado.
 

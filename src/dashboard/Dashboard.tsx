@@ -21,7 +21,12 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'enlaces', label: 'Enlaces' },
 ]
 /** Cada cuánto se vuelven a pedir los entrenos con el panel abierto. */
-const REFRESH_MS = 2 * 60_000
+/**
+ * Cada recarga lee todos los entrenos de Firestore (la versión «lite» no tiene escuchas en vivo), y el
+ * plan gratis da 50.000 lecturas al día. Por eso no hay temporizador: se recarga al volver a la
+ * ventana si han pasado 10 minutos, o con el botón «Actualizado hace…».
+ */
+const STALE_MS = 10 * 60_000
 const parseHash = () => {
   const [t, arg] = location.hash.slice(1).split('/')
   const tab = TABS.find((x) => x.id === t)?.id ?? (t === 'ejercicios' ? 'catalogo' : 'resumen')
@@ -94,17 +99,15 @@ export function Dashboard({ api }: { api: DashboardApi }) {
     }
   }, [api, admin])
 
-  // Se actualiza solo: cada 2 minutos y al volver a la ventana (si hace más de 30 s de la última vez).
+  // Se actualiza al volver a la ventana si los datos tienen más de 10 minutos (ver STALE_MS).
   useEffect(() => {
     if (admin !== 'admin') return
-    const every = setInterval(() => document.visibilityState === 'visible' && reload(), REFRESH_MS)
     const onFocus = () => {
-      if (!loadedRef.current || Date.now() - loadedRef.current > 30_000) void reload()
+      if (!loadedRef.current || Date.now() - loadedRef.current > STALE_MS) void reload()
     }
     const clock = setInterval(() => tick((n) => n + 1), 30_000)
     window.addEventListener('focus', onFocus)
     return () => {
-      clearInterval(every)
       clearInterval(clock)
       window.removeEventListener('focus', onFocus)
     }

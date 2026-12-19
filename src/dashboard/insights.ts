@@ -18,6 +18,8 @@ export const colorOf = (profileId: string) => PERSON_COLORS[profileId] ?? OTHER_
 export interface SetLite {
   weight: number
   reps: number
+  /** Posición de la serie en la rutina (0 = 1.ª). Hace falta para proponer lo mismo que la app. */
+  setIndex?: number
 }
 
 export interface ExerciseSession {
@@ -47,7 +49,7 @@ export function historyFor(sessions: SessionDoc[], profileId: string, exerciseId
     const sets = all
       .filter((x) => x.done)
       .sort((a, b) => a.setIndex - b.setIndex)
-      .map(({ weight, reps }) => ({ weight, reps }))
+      .map(({ weight, reps, setIndex }) => ({ weight, reps, setIndex }))
     if (sets.length === 0) continue
     out.push({ date: s.startedAt, sessionKey: `${s.profileId}-${s.startedAt}`, sets, ref: sets[referenceSetIndex(all.length)] ?? sets.at(-1)!, top: topOf(sets) })
   }
@@ -251,7 +253,8 @@ export function onExercise(
   if (re) {
     const p = planSets(
       { sets: re.sets, reps: re.reps, weightIncrement, startWeight: re.startWeight, progressAt: re.progressAt, daysSinceLast: last ? (now - last.date) / DAY : undefined },
-      last ? last.sets.map((s, setIndex) => ({ ...s, setIndex, done: true })) : null,
+      // Con su posición real, como hace la app: si se saltaron la 2.ª, la 3.ª sigue siendo la 3.ª.
+      last ? last.sets.map((s, i) => ({ weight: s.weight, reps: s.reps, setIndex: s.setIndex ?? i, done: true })) : null,
     )
     next = { sets: p.sets, increaseTo: p.increaseTo, afterBreak: p.afterBreak }
   }

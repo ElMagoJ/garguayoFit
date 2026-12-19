@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { activity, bestOf, historyFor, isBetter, minutesOf, onExercise, overview, prEvents, stalls, streakWeeks, weekDays, weekStart } from '../src/dashboard/insights'
 import type { Routine } from '../src/logic/contentSchema'
+import { planSets } from '../src/logic/progression'
 import type { SessionDoc } from '../src/sync/types'
 
 const DAY = 86_400_000
@@ -42,7 +43,7 @@ describe('mejor serie y récords', () => {
     const h = historyFor(data, 'yoli', 'press')
     expect(h).toHaveLength(1)
     expect(h[0].sets).toHaveLength(2)
-    expect(h[0].ref).toEqual({ weight: 30, reps: 9 })
+    expect(h[0].ref).toEqual({ weight: 30, reps: 9, setIndex: 2 })
   })
 
   it('la primera vez no es récord; más repes con el mismo peso tampoco; más peso que nunca sí', () => {
@@ -134,4 +135,26 @@ describe('CSV', () => {
     expect(lines[0]).toBe('Fecha;Hora;Persona;Día;Ejercicio;Serie;Peso (kg);Repes')
     expect(lines.slice(1)).toEqual(['2026-01-02;09:00;Yoli;"Empuje; pecho";press;1;20;8', '2026-01-06;18:05;Yoli;"Empuje; pecho";press;1;22,5;10'])
   })
+})
+
+describe('«La próxima vez» del panel = lo que propondrá la app', () => {
+  const routine = { id: 'r', name: 'R', days: [{ id: 'A', name: 'A', exercises: [{ exercise: 'press', sets: 3, reps: [8, 12] as [number, number] }] }] }
+  const doc = (sets: { setIndex: number; weight: number; reps: number }[]) => ({
+    profileId: 'yoli', routineId: 'r', dayId: 'A', dayName: 'A', startedAt: MON, finishedAt: MON + 1, updatedAt: MON, appVersion: 'x',
+    sets: sets.map((x) => ({ exerciseId: 'press', exerciseName: 'press', done: true, doneAt: MON, ...x })),
+  })
+  const cases: [string, { setIndex: number; weight: number; reps: number }[]][] = [
+    ['se saltó la 2.ª serie', [{ setIndex: 0, weight: 30, reps: 9 }, { setIndex: 2, weight: 27.5, reps: 12 }]],
+    ['hizo una serie de más', [{ setIndex: 0, weight: 30, reps: 9 }, { setIndex: 1, weight: 30, reps: 8 }, { setIndex: 2, weight: 30, reps: 8 }, { setIndex: 3, weight: 25, reps: 12 }]],
+    ['solo la 1.ª', [{ setIndex: 0, weight: 30, reps: 11 }]],
+    ['2.ª con 10', [{ setIndex: 0, weight: 30, reps: 11 }, { setIndex: 1, weight: 30, reps: 10 }, { setIndex: 2, weight: 30, reps: 7 }]],
+  ]
+  for (const [name, sets] of cases) {
+    it(name, () => {
+      const app = planSets({ sets: 3, reps: [8, 12], weightIncrement: 2.5, daysSinceLast: 3 }, sets.map((x) => ({ ...x, done: true })))
+      const panel = onExercise([doc(sets)], 'yoli', 'press', routine, 2.5, MON + 3 * DAY).next!
+      expect(panel.sets).toEqual(app.sets)
+      expect(panel.increaseTo).toEqual(app.increaseTo)
+    })
+  }
 })
