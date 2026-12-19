@@ -1,5 +1,28 @@
 # Resumen
 
+## Ronda 3 (noche del 19/12): panel del PC y repaso del flujo
+
+### Hecho
+- **Panel como app en el PC:** acceso **GarguayoFit Panel** en el escritorio (abre el panel en su propia ventana de Chrome), y botón **Instalar en el PC** en Chrome/Edge.
+- **Resumen:** cómo va cada uno, quién está yendo (12 semanas), récords recientes, «Para revisar» y CSV con todos los entrenos.
+- **Por ejercicio:** eliges un ejercicio y ves a los tres a la vez (mejor serie, último entreno, cambio en 30 días, qué les propondrá la app la próxima vez), con gráfica comparada e historial.
+- Se actualiza solo, las pestañas van en la URL (Atrás funciona y se pueden guardar en marcadores) y la demo es realista con la PPL de verdad.
+- **Arreglado:** la pantalla final contaba de más las repes cuando cambiaba el número de series. Ahora compara serie a serie.
+
+### Verificado
+- 142 tests, incluida una simulación de 12 semanas con despistes, con 5 semillas.
+- `npm run e2e`: Chrome real con reloj falso. Prueba la rotación de días, salir sin marcar, descartar, pasar de medianoche, la subida por la 2.ª serie, la serie saltada, la serie de más (añadir y quitar), «sin 2.ª serie no sube», tras un mes y «Cambiar de persona → Volver». Todo bien.
+- Capturas del móvil, build, lint y tipos limpios. Publicado y comprobado en la web (panel y app).
+- Chrome da el panel por instalable: el manifiesto no tiene errores.
+
+### No verificado
+- El panel con tus datos reales tras entrar con Google en la ventana nueva de Chrome (yo solo puedo ver la demo).
+- La instalación de verdad en tu PC: hay que pulsar el botón de Chrome.
+
+### Lo que te toca
+- Abrir **GarguayoFit Panel** del escritorio y entrar con Google una vez.
+- Las rutinas de verdad y responder a [QUESTIONS.md](QUESTIONS.md) (puntos 6, 7 y 8).
+
 ## Ronda 2 (12/12): lo que pediste al volver
 | Commit | Qué |
 |---|---|
