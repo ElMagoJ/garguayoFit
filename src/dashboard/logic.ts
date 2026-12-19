@@ -153,3 +153,17 @@ export function appUrlFrom(dashboardHref: string): string {
   u.pathname = u.pathname.replace(/dashboard(\.html)?\/?$/, '')
   return u.toString()
 }
+
+/** Series que trabajan cada músculo en un día (cuenta todas las series del ejercicio en cada músculo que tenga). */
+export function muscleSets(exercises: RoutineExercise[], musclesOf: (id: string) => readonly string[] | undefined): Map<string, number> {
+  const out = new Map<string, number>()
+  for (const re of exercises) for (const m of musclesOf(re.exercise) ?? []) out.set(m, (out.get(m) ?? 0) + (Number.isFinite(re.sets) ? re.sets : 0))
+  return out
+}
+
+/** Lo mismo para una vuelta entera a la rutina (todos sus días una vez). */
+export function routineMuscleSets(routine: Routine, musclesOf: (id: string) => readonly string[] | undefined): Map<string, number> {
+  const out = new Map<string, number>()
+  for (const d of routine.days) for (const [m, n] of muscleSets(d.exercises, musclesOf)) out.set(m, (out.get(m) ?? 0) + n)
+  return out
+}

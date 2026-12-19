@@ -1,4 +1,5 @@
 /** Tipos y validación del contenido editable (content/*.json). Sin dependencias de Vite. */
+import { isMuscle } from './muscles'
 
 export type Media =
   | { type: 'video'; src: string | null; poster?: string | null }
@@ -14,6 +15,8 @@ export interface Exercise {
   weightIncrement: number
   media: Media
   note?: string
+  /** Músculos que trabaja (ids de logic/muscles.ts). */
+  muscles?: string[]
   source?: { db: string; id: string; name: string; license: string; url: string }
 }
 
@@ -73,6 +76,8 @@ export function validateContent(
     if (!e.name?.trim()) errors.push(`${where}: falta el nombre.`)
     if (typeof e.weightIncrement !== 'number' || e.weightIncrement < 0)
       errors.push(`${where}: "weightIncrement" debe ser un número ≥ 0 (0 = sin peso).`)
+    if (e.muscles !== undefined && (!Array.isArray(e.muscles) || !e.muscles.every(isMuscle)))
+      errors.push(`${where}: "muscles" tiene un músculo que no está en la lista.`)
     if (e.photo && !mediaExists(e.photo)) errors.push(`${where}: no existe la foto ${e.photo}.`)
     if (!e.media || (e.media.type !== 'video' && e.media.type !== 'gif'))
       errors.push(`${where}: "media.type" debe ser "video" o "gif".`)

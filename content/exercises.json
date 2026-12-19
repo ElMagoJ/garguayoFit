@@ -8,6 +8,9 @@
       "accessory": "Cuerda",
       "pulleyHeight": "Arriba del todo",
       "weightIncrement": 2.5,
+      "muscles": [
+        "triceps"
+      ],
       "media": {
         "type": "video",
         "src": null
@@ -22,6 +25,10 @@
       "accessory": null,
       "pulleyHeight": null,
       "weightIncrement": 5,
+      "muscles": [
+        "gluteo",
+        "cuadriceps"
+      ],
       "media": {
         "type": "video",
         "src": null
@@ -36,6 +43,11 @@
       "accessory": "Agarre en V",
       "pulleyHeight": "Abajo del todo",
       "weightIncrement": 2.5,
+      "muscles": [
+        "dorsales",
+        "espalda-alta",
+        "biceps"
+      ],
       "media": {
         "type": "gif",
         "src": "media/gifs/seated-cable-rows.gif",
@@ -62,7 +74,12 @@
       "name": "[Ejemplo] Máquina de pecho: empujar al frente",
       "accessory": null,
       "pulleyHeight": null,
-      "weightIncrement": 5
+      "weightIncrement": 5,
+      "muscles": [
+        "pecho",
+        "hombro-anterior",
+        "triceps"
+      ]
     },
     {
       "id": "ejemplo-jalon",
@@ -76,7 +93,11 @@
       "name": "[Ejemplo] Polea alta: tirar de la barra hacia el pecho",
       "accessory": "Barra larga",
       "pulleyHeight": "Arriba del todo",
-      "weightIncrement": 5
+      "weightIncrement": 5,
+      "muscles": [
+        "dorsales",
+        "biceps"
+      ]
     },
     {
       "id": "ejemplo-femoral",
@@ -90,7 +111,10 @@
       "name": "[Ejemplo] Máquina de piernas: doblar las rodillas",
       "accessory": null,
       "pulleyHeight": null,
-      "weightIncrement": 2.5
+      "weightIncrement": 2.5,
+      "muscles": [
+        "femoral"
+      ]
     },
     {
       "id": "press-inclinado-smith",
@@ -99,6 +123,11 @@
       "accessory": "Barra de la máquina Smith (banco inclinado)",
       "pulleyHeight": null,
       "weightIncrement": 2.5,
+      "muscles": [
+        "pecho",
+        "hombro-anterior",
+        "triceps"
+      ],
       "media": {
         "type": "gif",
         "src": "media/gifs/press-inclinado-smith.gif",
@@ -120,6 +149,9 @@
       "accessory": null,
       "pulleyHeight": null,
       "weightIncrement": 2.5,
+      "muscles": [
+        "pecho"
+      ],
       "media": {
         "type": "gif",
         "src": "media/gifs/aperturas-pec-dec.gif",
@@ -141,6 +173,9 @@
       "accessory": "Maneral de una mano",
       "pulleyHeight": "Abajo del todo",
       "weightIncrement": 2.5,
+      "muscles": [
+        "hombro-medio"
+      ],
       "media": {
         "type": "gif",
         "src": "media/gifs/elevaciones-laterales-polea.gif",
@@ -162,6 +197,9 @@
       "accessory": "Agarre en V",
       "pulleyHeight": "Arriba del todo",
       "weightIncrement": 2.5,
+      "muscles": [
+        "triceps"
+      ],
       "media": {
         "type": "gif",
         "src": "media/gifs/pushdown-agarre-v.gif",
@@ -183,6 +221,9 @@
       "accessory": "Cuerda",
       "pulleyHeight": "Arriba del todo",
       "weightIncrement": 2.5,
+      "muscles": [
+        "triceps"
+      ],
       "media": {
         "type": "gif",
         "src": "media/gifs/extension-triceps-polea-alta.gif",
@@ -204,6 +245,10 @@
       "accessory": null,
       "pulleyHeight": null,
       "weightIncrement": 2.5,
+      "muscles": [
+        "hombro-anterior",
+        "triceps"
+      ],
       "media": {
         "type": "gif",
         "src": "media/gifs/press-hombros-maquina.gif",
@@ -225,6 +270,10 @@
       "accessory": "Agarres de la máquina",
       "pulleyHeight": null,
       "weightIncrement": 2.5,
+      "muscles": [
+        "dorsales",
+        "biceps"
+      ],
       "media": {
         "type": "gif",
         "src": "media/gifs/jalon-divergente-maquina.gif",
@@ -246,6 +295,10 @@
       "accessory": "Agarre de la máquina (un brazo)",
       "pulleyHeight": null,
       "weightIncrement": 2.5,
+      "muscles": [
+        "espalda-alta",
+        "hombro-posterior"
+      ],
       "media": {
         "type": "gif",
         "src": "media/gifs/aperturas-inversas-pec-dec.gif",
@@ -267,6 +320,9 @@
       "accessory": "Agarres de la máquina",
       "pulleyHeight": null,
       "weightIncrement": 2.5,
+      "muscles": [
+        "biceps"
+      ],
       "media": {
         "type": "gif",
         "src": "media/gifs/curl-biceps-maquina.gif",
@@ -288,6 +344,9 @@
       "accessory": "Maneral de una mano",
       "pulleyHeight": "Abajo del todo",
       "weightIncrement": 2.5,
+      "muscles": [
+        "biceps"
+      ],
       "media": {
         "type": "gif",
         "src": "media/gifs/curl-bayesian.gif",
@@ -309,6 +368,11 @@
       "accessory": "Agarre cerrado (triángulo o V)",
       "pulleyHeight": "Abajo del todo",
       "weightIncrement": 2.5,
+      "muscles": [
+        "dorsales",
+        "espalda-alta",
+        "biceps"
+      ],
       "media": {
         "type": "gif",
         "src": "media/gifs/seated-cable-rows.gif",

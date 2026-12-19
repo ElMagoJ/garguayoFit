@@ -5,6 +5,7 @@
  * Todo se valida contra el catálogo EMPAQUETADO: un error en el dashboard nunca deja la app inservible,
  * como mucho se ignora ese plan o esa edición y se sigue con lo anterior.
  */
+import { isMuscle, sortMuscles } from './muscles'
 import { validateContent, type Exercise, type ExercisesFile, type Routine } from './contentSchema'
 
 export interface ExerciseEdit {
@@ -13,6 +14,7 @@ export interface ExerciseEdit {
   pulleyHeight?: string | null
   weightIncrement?: number
   note?: string | null
+  muscles?: string[]
 }
 
 export interface RemotePlan {
@@ -39,6 +41,7 @@ export function applyEdit(ex: Exercise, edit: ExerciseEdit | undefined): Exercis
   if (edit.pulleyHeight !== undefined) out.pulleyHeight = edit.pulleyHeight || null
   if (edit.weightIncrement !== undefined) out.weightIncrement = edit.weightIncrement
   if (edit.note !== undefined) out.note = edit.note || undefined
+  if (edit.muscles !== undefined) out.muscles = sortMuscles(edit.muscles)
   return out
 }
 
@@ -62,6 +65,7 @@ export function sanitizeRemote(
         optText(e.accessory) &&
         optText(e.pulleyHeight) &&
         optText(e.note) &&
+        (e.muscles === undefined || (Array.isArray(e.muscles) && e.muscles.length <= 15 && e.muscles.every(isMuscle))) &&
         (e.weightIncrement === undefined || (typeof e.weightIncrement === 'number' && e.weightIncrement >= 0 && e.weightIncrement <= 50))
       if (ok) edits[id] = e as ExerciseEdit
       else errors.push(`Edición del ejercicio "${id}" ignorada: datos no válidos.`)

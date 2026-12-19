@@ -1,18 +1,58 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Exercise } from '../logic/contentSchema'
-import { DATASET_URL, IMAGE_BASE, framesToGif, search, type SourceExercise } from '../logic/exerciseSource'
+import { IMAGE_BASE, search, type SourceExercise } from '../logic/exerciseSource'
+import { CREDIT, dataset, sourceGif } from './publish'
 import { applyMediaChange, kindOf, newPath, type MediaTarget } from '../logic/mediaChange'
 import { checkToken, commit, deployState, getToken, readText, REPO, setToken } from './github'
 
-const CREDIT = 'Animación: free-exercise-db (dominio público)'
 const MAX_MB = 90
 const WARN_MB = 25
 
 type Pick = { kind: 'source'; ex: SourceExercise } | { kind: 'file'; file: File; url: string }
 type Status = { kind: 'idle' } | { kind: 'busy'; text: string } | { kind: 'error'; text: string } | { kind: 'publishing'; sha: string } | { kind: 'done' }
 
-let datasetCache: Promise<SourceExercise[]> | null = null
-const dataset = () => (datasetCache ??= fetch(DATASET_URL).then((r) => (r.ok ? r.json() : Promise.reject(new Error('No se pudo leer la base libre de ejercicios.')))))
+/** Buscador en la base libre de ejercicios (free-exercise-db) con miniaturas. */
+export function SourceSearch({ initial, picked, onPick, onError }: { initial: string; picked: string | null; onPick: (ex: SourceExercise) => void; onError: (msg: string) => void }) {
+  const [query, setQuery] = useState(initial)
+  const [results, setResults] = useState<SourceExercise[] | null>(null)
+  return (
+    <div className="stack">
+      <form
+        className="tokenbox__row"
+        onSubmit={async (e) => {
+          e.preventDefault()
+          try {
+            setResults(search(await dataset(), query).slice(0, 24))
+          } catch (err) {
+            onError((err as Error).message)
+          }
+        }}
+      >
+        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="En inglés: triceps rope, cable curl, leg press…" aria-label="Buscar ejercicio en la base libre" />
+        <button type="submit" className="btn">
+          Buscar
+        </button>
+      </form>
+      {results && results.length === 0 && <p className="muted">Nada con esas palabras. Prueba con menos o en inglés.</p>}
+      {results && results.length > 0 && (
+        <ul className="srcgrid">
+          {results.map((r) => (
+            <li key={r.id}>
+              <button type="button" className={`srcgrid__item${picked === r.id ? ' srcgrid__item--on' : ''}`} onClick={() => onPick(r)}>
+                <span className="srcgrid__imgs">
+                  {r.images.slice(0, 2).map((p) => (
+                    <img key={p} src={IMAGE_BASE + p} alt="" loading="lazy" />
+                  ))}
+                </span>
+                <span>{r.name}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
 
 /** Clave de GitHub: se pega una vez y queda solo en este navegador. */
 export function TokenBox({ onReady }: { onReady: () => void }) {
@@ -54,8 +94,6 @@ export function TokenBox({ onReady }: { onReady: () => void }) {
 export function MediaEditor({ exercise, onClose }: { exercise: Exercise; onClose: () => void }) {
   const [token, setTok] = useState(getToken())
   const [target, setTarget] = useState<MediaTarget>('media')
-  const [query, setQuery] = useState(exercise.source?.name ?? '')
-  const [results, setResults] = useState<SourceExercise[] | null>(null)
   const [pick, setPick] = useState<Pick | null>(null)
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
 
@@ -92,14 +130,7 @@ export function MediaEditor({ exercise, onClose }: { exercise: Exercise; onClose
       let name: string
       let credit: string | undefined
       if (pick.kind === 'source') {
-        const jpgs = await Promise.all(
-          pick.ex.images.map(async (p) => {
-            const r = await fetch(IMAGE_BASE + p)
-            if (!r.ok) throw new Error('No se pudieron descargar los fotogramas de la base libre.')
-            return new Uint8Array(await r.arrayBuffer())
-          }),
-        )
-        bytes = framesToGif(jpgs)
+        bytes = await sourceGif(pick.ex)
         name = 'anim.gif'
         credit = CREDIT
       } else {
@@ -180,43 +211,12 @@ export function MediaEditor({ exercise, onClose }: { exercise: Exercise; onClose
             {target === 'media' && (
               <section className="stack">
                 <h3>Buscar en la base libre de ejercicios</h3>
-                <form
-                  className="tokenbox__row"
-                  onSubmit={async (e) => {
-                    e.preventDefault()
-                    try {
-                      setResults(search(await dataset(), query).slice(0, 24))
-                    } catch (err) {
-                      setStatus({ kind: 'error', text: (err as Error).message })
-                    }
-                  }}
-                >
-                  <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="En inglés: triceps rope, cable curl…" aria-label="Buscar ejercicio" />
-                  <button type="submit" className="btn">
-                    Buscar
-                  </button>
-                </form>
-                {results && results.length === 0 && <p className="muted">Nada con esas palabras. Prueba con menos o en inglés.</p>}
-                {results && results.length > 0 && (
-                  <ul className="srcgrid">
-                    {results.map((r) => (
-                      <li key={r.id}>
-                        <button
-                          type="button"
-                          className={`srcgrid__item${pick?.kind === 'source' && pick.ex.id === r.id ? ' srcgrid__item--on' : ''}`}
-                          onClick={() => setPick({ kind: 'source', ex: r })}
-                        >
-                          <span className="srcgrid__imgs">
-                            {r.images.slice(0, 2).map((p) => (
-                              <img key={p} src={IMAGE_BASE + p} alt="" loading="lazy" />
-                            ))}
-                          </span>
-                          <span>{r.name}</span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                <SourceSearch
+                  initial={exercise.source?.name ?? ''}
+                  picked={pick?.kind === 'source' ? pick.ex.id : null}
+                  onPick={(ex) => setPick({ kind: 'source', ex })}
+                  onError={(text) => setStatus({ kind: 'error', text })}
+                />
               </section>
             )}
 

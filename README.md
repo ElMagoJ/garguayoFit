@@ -61,8 +61,8 @@ Cada uno abre **su** enlace en Chrome en su móvil e instala la app. Así entra 
 | Resumen | Cómo va cada uno: cuándo fue por última vez, los días de esta semana, semanas seguidas, entrenos y récords del mes, qué día le toca. Debajo, quién está yendo (12 semanas), los últimos récords y «Para revisar» (quien lleva más de una semana sin ir y ejercicios en los que lleva 4 entrenos o más con el mismo peso). Abajo, **Descargar todos los entrenos (CSV)** |
 | Por ejercicio | Eliges un ejercicio (p. ej. el press inclinado) y ves a los tres a la vez: mejor serie, último entreno (la serie que decide, resaltada), cambio de peso en 30 días, cuántas veces lo han hecho y **qué les va a proponer la app la próxima vez**. Gráfica comparada y el historial completo |
 | Por persona | Todo lo de una persona: evolución de cada ejercicio y cada entreno en detalle |
-| Rutinas | Días, ejercicios, series, rango de repes, "Sube con" (repes en la 2.ª serie para subir; 10 si lo dejas vacío) y peso inicial. **Guardar** → les llega la próxima vez que abran la app con conexión. "Copiar a…" para pasar una rutina a otra persona |
-| Catálogo | Nombre que leen, accesorio, altura de la polea, cuánto sube el peso, nota, y cambiar la foto o la animación |
+| Rutinas | Un día cada vez (pestañas arriba). Cada ejercicio con su miniatura y músculos; al pulsarlo se abre un buscador con filtro por músculo para cambiarlo, y «+ Añadir ejercicio» abre el mismo buscador (desde ahí también se crea uno nuevo). Series, rango de repes, "Sube con" (repes en la 2.ª serie para subir; 10 si lo dejas vacío) y peso inicial. A la derecha, **series por músculo** en una vuelta a la rutina, para ver qué queda corto. **Guardar** → les llega la próxima vez que abran la app con conexión. "Copiar a…" para pasar una rutina a otra persona |
+| Catálogo | Buscador y filtro por músculo. Al desplegar un ejercicio: nombre que leen, accesorio, altura de la polea, cuánto sube el peso, **músculos**, nota, y cambiar la foto o la animación. **+ Nuevo ejercicio**: nombre, músculos, accesorio… y una animación de la base libre (los músculos se rellenan solos), tu vídeo o nada por ahora; se publica en la app en 2-3 minutos (usa la clave de GitHub) y, al recargar el panel, ya sale en Rutinas |
 | Enlaces | Generar, copiar, mandar por WhatsApp o borrar el enlace de cada uno |
 
 - **Incluir Pruebas** (arriba): enseña o esconde tu perfil de pruebas en todo el panel.
@@ -134,6 +134,8 @@ Todo el contenido base está en `content/` y se empaqueta en la app. Con Firebas
 - `npm run build` no compila si hay un ejercicio que no existe, un rango al revés o un medio que falta, y te dice cuál.
 
 ## Importador de ejercicios
+
+> Lo normal ahora es **Catálogo → + Nuevo ejercicio** en el panel. El importador por consola sigue sirviendo y también rellena los músculos.
 
 Para añadir un ejercicio que no puedes grabar, con una animación de [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (dominio público, 880 ejercicios, en inglés):
 

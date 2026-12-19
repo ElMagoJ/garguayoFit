@@ -20,6 +20,8 @@ export interface SourceExercise {
   name: string
   equipment: string | null
   images: string[]
+  primaryMuscles?: string[]
+  secondaryMuscles?: string[]
   instructions?: string[]
 }
 

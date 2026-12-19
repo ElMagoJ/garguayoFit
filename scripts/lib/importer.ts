@@ -2,6 +2,7 @@
  * Importador de ejercicios desde free-exercise-db (https://github.com/yuhonas/free-exercise-db),
  * dominio público (Unlicense). Ver DECISIONS.md → "Importador".
  */
+import { musclesFromSource } from '../../src/logic/muscles.ts'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Exercise, ExercisesFile } from '../../src/logic/contentSchema.ts'
@@ -67,6 +68,7 @@ export async function addExercise(query: string, opts: Options, deps: Deps): Pro
     accessory: opts.accessory ?? guessAccessory(src.name),
     pulleyHeight: opts.pulleyHeight ?? null,
     weightIncrement: opts.increment ?? 2.5,
+    muscles: musclesFromSource(src.primaryMuscles, src.secondaryMuscles, src.name),
     media: {
       type: 'gif',
       src: gifRel,

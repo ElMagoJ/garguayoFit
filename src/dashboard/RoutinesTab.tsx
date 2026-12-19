@@ -1,10 +1,15 @@
 import { useMemo, useState } from 'react'
-import { allExercises, bundledExercises, getRoutine, mediaExists, profiles } from '../content'
+import { bundledExercises, getRoutine, mediaExists, profiles } from '../content'
 import { routineWarnings, validateContent, type Routine } from '../logic/contentSchema'
 import { DEFAULT_PROGRESS_AT } from '../logic/progression'
 import { applyEdit, type ExerciseEdit, type RemotePlan } from '../logic/remoteContent'
 import type { DashboardApi } from './api'
-import { addDay, asPlanFor, move, updateDay, updateExercise } from './logic'
+import { MUSCLES } from '../logic/muscles'
+import { thumbOf } from './catalogUtils'
+import { ExercisePicker } from './ExercisePicker'
+import { addDay, asPlanFor, move, muscleSets, routineMuscleSets, updateDay, updateExercise } from './logic'
+import { MuscleTags } from './Muscles'
+import { NewExercise } from './NewExercise'
 
 const without = (d: Record<string, Routine>, k: string) => Object.fromEntries(Object.entries(d).filter(([id]) => id !== k))
 const num = (v: string) => (v.trim() === '' ? NaN : Number(v.replace(',', '.')))
@@ -14,13 +19,20 @@ export function RoutinesTab({ api, plans, edits, onSaved }: { api: DashboardApi;
   const [drafts, setDrafts] = useState<Record<string, Routine>>({})
   const [status, setStatus] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
   const [saving, setSaving] = useState(false)
+  const [dayBy, setDayBy] = useState<Record<string, number>>({})
+  const [picker, setPicker] = useState<{ ei: number | null } | null>(null)
+  const [creating, setCreating] = useState(false)
 
   const profile = profiles.find((p) => p.id === who)!
   const saved = plans[who]?.routine
   const base = saved ?? asPlanFor(getRoutine(profile.routine)!, who, profile.name)
   const routine = drafts[who] ?? base
   const dirty = !!drafts[who]
+  const dayIdx = Math.min(dayBy[who] ?? 0, routine.days.length - 1)
+  const day = routine.days[dayIdx]
+  const setDay = (i: number) => setDayBy((d) => ({ ...d, [who]: i }))
   const catalog = useMemo(() => bundledExercises.exercises.map((e) => applyEdit(e, edits[e.id])), [edits])
+  const musclesOf = (id: string) => catalog.find((e) => e.id === id)?.muscles
   const setRoutine = (r: Routine) => {
     setDrafts((d) => ({ ...d, [who]: r }))
     setStatus(null)
@@ -105,127 +117,214 @@ export function RoutinesTab({ api, plans, edits, onSaved }: { api: DashboardApi;
         )}
       </section>
 
-      <div className="days">
-        {routine.days.map((day, di) => (
-          <section key={day.id} className="day">
-            <header className="day__head">
-              <span className="day__n">{di + 1}</span>
-              <input className="day__name" aria-label="Nombre del día" value={day.name} onChange={(e) => setRoutine(updateDay(routine, di, { name: e.target.value }))} />
-              <div className="icon-row">
-                <button type="button" className="icon" aria-label="Mover día antes" disabled={di === 0} onClick={() => setRoutine({ ...routine, days: move(routine.days, di, di - 1) })}>
-                  ←
-                </button>
-                <button type="button" className="icon" aria-label="Mover día después" disabled={di === routine.days.length - 1} onClick={() => setRoutine({ ...routine, days: move(routine.days, di, di + 1) })}>
-                  →
-                </button>
-                <button
-                  type="button"
-                  className="icon icon--danger"
-                  aria-label={`Borrar el día ${day.name}`}
-                  disabled={routine.days.length === 1}
-                  onClick={() => confirm(`¿Borrar el día "${day.name}"?`) && setRoutine({ ...routine, days: routine.days.filter((_, i) => i !== di) })}
-                >
-                  ✕
-                </button>
-              </div>
-            </header>
-
-            <ol className="exlist">
-              {day.exercises.map((re, ei) => (
-                <li key={`${re.exercise}-${ei}`} className="exrow">
-                  <select aria-label="Ejercicio" value={re.exercise} onChange={(e) => setRoutine(updateExercise(routine, di, ei, { exercise: e.target.value }))}>
-                    {catalog.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                  <div className="exrow__nums">
-                    <label className="field">
-                      <span>Series</span>
-                      <input type="number" min={1} max={10} value={re.sets} onChange={(e) => setRoutine(updateExercise(routine, di, ei, { sets: num(e.target.value) }))} />
-                    </label>
-                    <label className="field">
-                      <span>Repes mín.</span>
-                      <input type="number" min={1} value={re.reps[0]} onChange={(e) => setRoutine(updateExercise(routine, di, ei, { reps: [num(e.target.value), re.reps[1]] }))} />
-                    </label>
-                    <label className="field">
-                      <span>Repes máx.</span>
-                      <input type="number" min={1} value={re.reps[1]} onChange={(e) => setRoutine(updateExercise(routine, di, ei, { reps: [re.reps[0], num(e.target.value)] }))} />
-                    </label>
-                    <label className="field" title="Si en la 2.ª serie llega a estas repes, la próxima vez sube de peso">
-                      <span>Sube con</span>
-                      <input
-                        type="number"
-                        min={1}
-                        placeholder={String(DEFAULT_PROGRESS_AT)}
-                        value={re.progressAt ?? ''}
-                        onChange={(e) => setRoutine(updateExercise(routine, di, ei, { progressAt: num(e.target.value) }))}
-                      />
-                    </label>
-                    <label className="field" title="Peso para la primera vez (si no, empieza en 0 y lo ajustan)">
-                      <span>Peso inicial</span>
-                      <input
-                        type="number"
-                        min={0}
-                        step={0.5}
-                        placeholder="—"
-                        value={re.startWeight ?? ''}
-                        onChange={(e) => setRoutine(updateExercise(routine, di, ei, { startWeight: num(e.target.value) }))}
-                      />
-                    </label>
-                  </div>
-                  <div className="icon-row">
-                    <button type="button" className="icon" aria-label="Subir ejercicio" disabled={ei === 0} onClick={() => setRoutine(updateDay(routine, di, { exercises: move(day.exercises, ei, ei - 1) }))}>
-                      ↑
-                    </button>
-                    <button
-                      type="button"
-                      className="icon"
-                      aria-label="Bajar ejercicio"
-                      disabled={ei === day.exercises.length - 1}
-                      onClick={() => setRoutine(updateDay(routine, di, { exercises: move(day.exercises, ei, ei + 1) }))}
-                    >
-                      ↓
-                    </button>
-                    <button
-                      type="button"
-                      className="icon icon--danger"
-                      aria-label="Quitar ejercicio"
-                      disabled={day.exercises.length === 1}
-                      onClick={() => setRoutine(updateDay(routine, di, { exercises: day.exercises.filter((_, i) => i !== ei) }))}
-                    >
-                      ✕
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ol>
+      <div className="rt">
+        <div className="rt__main">
+          <nav className="daytabs" aria-label="Días de la rutina">
+            {routine.days.map((d, i) => (
+              <button key={d.id} type="button" className={`daytab${i === dayIdx ? ' daytab--on' : ''}`} aria-pressed={i === dayIdx} onClick={() => setDay(i)}>
+                <span className="daytab__n">{i + 1}</span>
+                {d.name || 'Sin nombre'}
+                <span className="daytab__c">{d.exercises.length}</span>
+              </button>
+            ))}
             <button
               type="button"
-              className="btn btn--ghost btn--small"
-              onClick={() => setRoutine(updateDay(routine, di, { exercises: [...day.exercises, { exercise: catalog[0].id, sets: 3, reps: [10, 12] }] }))}
+              className="daytab daytab--add"
+              onClick={() => {
+                const name = prompt('Nombre del día nuevo (p. ej. "Pierna"):')?.trim()
+                if (!name) return
+                const first = catalog.find((e) => !e.sample) ?? catalog[0]
+                setRoutine(addDay(routine, name, first.id))
+                setDay(routine.days.length)
+              }}
             >
-              + Añadir ejercicio
+              + Día
             </button>
-          </section>
-        ))}
-        <button
-          type="button"
-          className="day day--add"
-          onClick={() => {
-            const name = prompt('Nombre del día nuevo (p. ej. "Pierna"):')?.trim()
-            if (name) setRoutine(addDay(routine, name, allExercises()[0].id))
-          }}
-        >
-          + Añadir día
-        </button>
+          </nav>
+
+          {day && (
+            <section className="day">
+              <header className="day__head">
+                <input className="day__name" aria-label="Nombre del día" value={day.name} onChange={(e) => setRoutine(updateDay(routine, dayIdx, { name: e.target.value }))} />
+                <div className="icon-row">
+                  <button type="button" className="icon" aria-label="Mover día antes" title="Mover antes" disabled={dayIdx === 0} onClick={() => (setRoutine({ ...routine, days: move(routine.days, dayIdx, dayIdx - 1) }), setDay(dayIdx - 1))}>
+                    ←
+                  </button>
+                  <button
+                    type="button"
+                    className="icon"
+                    aria-label="Mover día después"
+                    title="Mover después"
+                    disabled={dayIdx === routine.days.length - 1}
+                    onClick={() => (setRoutine({ ...routine, days: move(routine.days, dayIdx, dayIdx + 1) }), setDay(dayIdx + 1))}
+                  >
+                    →
+                  </button>
+                  <button
+                    type="button"
+                    className="icon icon--danger"
+                    aria-label={`Borrar el día ${day.name}`}
+                    title="Borrar el día"
+                    disabled={routine.days.length === 1}
+                    onClick={() => {
+                      if (!confirm(`¿Borrar el día "${day.name}"?`)) return
+                      setRoutine({ ...routine, days: routine.days.filter((_, i) => i !== dayIdx) })
+                      setDay(Math.max(0, dayIdx - 1))
+                    }}
+                  >
+                    ✕
+                  </button>
+                </div>
+              </header>
+              <DayMuscles sets={muscleSets(day.exercises, musclesOf)} />
+
+              <div className="exhead" aria-hidden="true">
+                <span />
+                <span>Ejercicio</span>
+                <span>Series</span>
+                <span>Repes</span>
+                <span title="Si en la 2.ª serie llega a estas repes, la próxima vez sube de peso">Sube con</span>
+                <span title="Peso para la primera vez (si no, empieza en 0)">Peso inicial</span>
+                <span />
+              </div>
+              <ol className="rexlist">
+                {day.exercises.map((re, ei) => {
+                  const ex = catalog.find((c) => c.id === re.exercise)
+                  const img = ex ? thumbOf(ex) : null
+                  return (
+                    <li key={`${re.exercise}-${ei}`} className="exrow">
+                      <div className="exrow__order">
+                        <button type="button" className="icon icon--sm" aria-label="Subir ejercicio" disabled={ei === 0} onClick={() => setRoutine(updateDay(routine, dayIdx, { exercises: move(day.exercises, ei, ei - 1) }))}>
+                          ↑
+                        </button>
+                        <button
+                          type="button"
+                          className="icon icon--sm"
+                          aria-label="Bajar ejercicio"
+                          disabled={ei === day.exercises.length - 1}
+                          onClick={() => setRoutine(updateDay(routine, dayIdx, { exercises: move(day.exercises, ei, ei + 1) }))}
+                        >
+                          ↓
+                        </button>
+                      </div>
+                      <button type="button" className="exrow__pick" onClick={() => setPicker({ ei })} title="Cambiar ejercicio">
+                        {img ? <img src={img} alt="" className="exrow__img" /> : <span className="exrow__img exrow__img--none" />}
+                        <span className="exrow__txt">
+                          <span className="exrow__name">{ex?.name ?? `Falta en el catálogo: ${re.exercise}`}</span>
+                          <MuscleTags ids={ex?.muscles} max={3} />
+                        </span>
+                      </button>
+                      <NumIn label="Series" value={re.sets} min={1} max={10} onChange={(v) => setRoutine(updateExercise(routine, dayIdx, ei, { sets: v }))} />
+                      <span className="exrow__reps">
+                        <NumIn label="Repes mínimas" value={re.reps[0]} min={1} onChange={(v) => setRoutine(updateExercise(routine, dayIdx, ei, { reps: [v, re.reps[1]] }))} />
+                        <span className="muted">–</span>
+                        <NumIn label="Repes máximas" value={re.reps[1]} min={1} onChange={(v) => setRoutine(updateExercise(routine, dayIdx, ei, { reps: [re.reps[0], v] }))} />
+                      </span>
+                      <NumIn label="Sube con (repes en la 2.ª serie)" value={re.progressAt} placeholder={String(DEFAULT_PROGRESS_AT)} min={1} onChange={(v) => setRoutine(updateExercise(routine, dayIdx, ei, { progressAt: v }))} />
+                      <NumIn label="Peso inicial (kg)" value={re.startWeight} placeholder="—" min={0} step={0.5} onChange={(v) => setRoutine(updateExercise(routine, dayIdx, ei, { startWeight: v }))} />
+                      <button
+                        type="button"
+                        className="icon icon--danger"
+                        aria-label="Quitar ejercicio"
+                        title="Quitar del día"
+                        disabled={day.exercises.length === 1}
+                        onClick={() => setRoutine(updateDay(routine, dayIdx, { exercises: day.exercises.filter((_, i) => i !== ei) }))}
+                      >
+                        ✕
+                      </button>
+                    </li>
+                  )
+                })}
+              </ol>
+              <button type="button" className="btn btn--add" onClick={() => setPicker({ ei: null })}>
+                + Añadir ejercicio a {day.name || 'este día'}
+              </button>
+            </section>
+          )}
+          <p className="muted small">
+            Los días se hacen en orden y en bucle (1 → 2 → 3 → 1…), sin depender del día de la semana. ¿Falta un ejercicio? Créalo desde «+ Añadir ejercicio» o en la pestaña Catálogo.
+          </p>
+        </div>
+
+        <aside className="panel rt__side">
+          <h3>Series por músculo</h3>
+          <p className="muted small">En una vuelta completa a la rutina. Un ejercicio cuenta en todos los músculos que tiene marcados.</p>
+          <MuscleBars sets={routineMuscleSets(routine, musclesOf)} />
+        </aside>
       </div>
-      <p className="muted small">
-        Los días se hacen en orden y en bucle (1 → 2 → 3 → 1…), sin depender del día de la semana. Para añadir un ejercicio que no está en la lista, hay que importarlo
-        con <code>npm run add-exercise</code> y publicar la app (ver README).
-      </p>
+
+      {picker && day && (
+        <ExercisePicker
+          catalog={catalog}
+          taken={day.exercises.map((x) => x.exercise)}
+          current={picker.ei === null ? undefined : day.exercises[picker.ei].exercise}
+          title={picker.ei === null ? `Añadir a ${day.name}` : 'Cambiar ejercicio'}
+          onClose={() => setPicker(null)}
+          onCreate={() => {
+            setPicker(null)
+            setCreating(true)
+          }}
+          onPick={(id) => {
+            if (picker.ei === null) setRoutine(updateDay(routine, dayIdx, { exercises: [...day.exercises, { exercise: id, sets: 3, reps: [8, 12] }] }))
+            else setRoutine(updateExercise(routine, dayIdx, picker.ei, { exercise: id }))
+            setPicker(null)
+          }}
+        />
+      )}
+      {creating && <NewExercise demo={api.mode === 'demo'} onClose={() => setCreating(false)} />}
     </div>
+  )
+}
+
+/** Campo numérico compacto; vacío = sin valor (NaN para obligatorios, undefined para opcionales lo decide quien llama). */
+function NumIn({ label, value, onChange, min, max, step, placeholder }: { label: string; value: number | undefined; onChange: (v: number) => void; min?: number; max?: number; step?: number; placeholder?: string }) {
+  return (
+    <input
+      className="numin"
+      type="number"
+      aria-label={label}
+      title={label}
+      min={min}
+      max={max}
+      step={step}
+      placeholder={placeholder}
+      value={value === undefined || Number.isNaN(value) ? '' : value}
+      onChange={(e) => onChange(num(e.target.value))}
+    />
+  )
+}
+
+function DayMuscles({ sets }: { sets: Map<string, number> }) {
+  const list = MUSCLES.filter((m) => sets.get(m.id))
+  if (!list.length) return null
+  return (
+    <p className="daymus">
+      {list.map((m) => (
+        <span key={m.id} className="daymus__i">
+          {m.label} <strong>{sets.get(m.id)}</strong>
+        </span>
+      ))}
+    </p>
+  )
+}
+
+function MuscleBars({ sets }: { sets: Map<string, number> }) {
+  const max = Math.max(1, ...sets.values())
+  return (
+    <ul className="mbars">
+      {MUSCLES.map((m) => {
+        const n = sets.get(m.id) ?? 0
+        return (
+          <li key={m.id} className={n ? '' : 'mbars--zero'}>
+            <span className="mbars__l">{m.label}</span>
+            <span className="mbars__track">
+              <span className="mbars__fill" style={{ width: `${(n / max) * 100}%` }} />
+            </span>
+            <span className="mbars__n">{n}</span>
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 
