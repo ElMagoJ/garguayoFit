@@ -378,6 +378,149 @@
         "src": "media/gifs/seated-cable-rows.gif",
         "credit": "Animación: free-exercise-db (dominio público)"
       }
+    },
+    {
+      "id": "prensa-piernas",
+      "name": "Prensa de piernas: empujar la plataforma con los pies",
+      "photo": null,
+      "accessory": null,
+      "pulleyHeight": null,
+      "weightIncrement": 2.5,
+      "muscles": [
+        "gluteo",
+        "cuadriceps"
+      ],
+      "media": {
+        "type": "gif",
+        "src": "media/gifs/prensa-piernas.gif",
+        "credit": "Animación: free-exercise-db (dominio público)"
+      },
+      "note": "Importado. Revisa nombre, accesorio, altura de la polea e incremento, y añade la foto de la máquina.",
+      "source": {
+        "db": "free-exercise-db",
+        "id": "Leg_Press",
+        "name": "Leg Press",
+        "license": "Unlicense (dominio público)",
+        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Leg_Press"
+      }
+    },
+    {
+      "id": "extension-cuadriceps",
+      "name": "Extensión de cuádriceps en máquina: estirar las piernas",
+      "photo": null,
+      "accessory": null,
+      "pulleyHeight": null,
+      "weightIncrement": 2.5,
+      "muscles": [
+        "cuadriceps"
+      ],
+      "media": {
+        "type": "gif",
+        "src": "media/gifs/extension-cuadriceps.gif",
+        "credit": "Animación: free-exercise-db (dominio público)"
+      },
+      "note": "Importado. Revisa nombre, accesorio, altura de la polea e incremento, y añade la foto de la máquina.",
+      "source": {
+        "db": "free-exercise-db",
+        "id": "Leg_Extensions",
+        "name": "Leg Extensions",
+        "license": "Unlicense (dominio público)",
+        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Leg_Extensions"
+      }
+    },
+    {
+      "id": "curl-femoral-sentado",
+      "name": "Curl femoral sentado: doblar las rodillas hacia abajo",
+      "photo": null,
+      "accessory": null,
+      "pulleyHeight": null,
+      "weightIncrement": 2.5,
+      "muscles": [
+        "femoral"
+      ],
+      "media": {
+        "type": "gif",
+        "src": "media/gifs/curl-femoral-sentado.gif",
+        "credit": "Animación: free-exercise-db (dominio público)"
+      },
+      "note": "Importado. Revisa nombre, accesorio, altura de la polea e incremento, y añade la foto de la máquina.",
+      "source": {
+        "db": "free-exercise-db",
+        "id": "Seated_Leg_Curl",
+        "name": "Seated Leg Curl",
+        "license": "Unlicense (dominio público)",
+        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Seated_Leg_Curl"
+      }
+    },
+    {
+      "id": "aductores-maquina",
+      "name": "Aductores en máquina: juntar las piernas",
+      "photo": null,
+      "accessory": null,
+      "pulleyHeight": null,
+      "weightIncrement": 2.5,
+      "muscles": [],
+      "media": {
+        "type": "gif",
+        "src": "media/gifs/aductores-maquina.gif",
+        "credit": "Animación: free-exercise-db (dominio público)"
+      },
+      "note": "Importado. Revisa nombre, accesorio, altura de la polea e incremento, y añade la foto de la máquina.",
+      "source": {
+        "db": "free-exercise-db",
+        "id": "Thigh_Adductor",
+        "name": "Thigh Adductor",
+        "license": "Unlicense (dominio público)",
+        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Thigh_Adductor"
+      }
+    },
+    {
+      "id": "abductores-maquina",
+      "name": "Abductores en máquina: abrir las piernas",
+      "photo": null,
+      "accessory": null,
+      "pulleyHeight": null,
+      "weightIncrement": 2.5,
+      "muscles": [
+        "gluteo"
+      ],
+      "media": {
+        "type": "gif",
+        "src": "media/gifs/abductores-maquina.gif",
+        "credit": "Animación: free-exercise-db (dominio público)"
+      },
+      "note": "Importado. Revisa nombre, accesorio, altura de la polea e incremento, y añade la foto de la máquina.",
+      "source": {
+        "db": "free-exercise-db",
+        "id": "Thigh_Abductor",
+        "name": "Thigh Abductor",
+        "license": "Unlicense (dominio público)",
+        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Thigh_Abductor"
+      }
+    },
+    {
+      "id": "gemelos-prensa",
+      "name": "Gemelos en la prensa: empujar solo con las puntas de los pies",
+      "photo": null,
+      "accessory": null,
+      "pulleyHeight": null,
+      "weightIncrement": 2.5,
+      "muscles": [
+        "gemelos"
+      ],
+      "media": {
+        "type": "gif",
+        "src": "media/gifs/gemelos-prensa.gif",
+        "credit": "Animación: free-exercise-db (dominio público)"
+      },
+      "note": "Importado. Revisa nombre, accesorio, altura de la polea e incremento, y añade la foto de la máquina.",
+      "source": {
+        "db": "free-exercise-db",
+        "id": "Calf_Press_On_The_Leg_Press_Machine",
+        "name": "Calf Press On The Leg Press Machine",
+        "license": "Unlicense (dominio público)",
+        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Calf_Press_On_The_Leg_Press_Machine"
+      }
     }
   ]
 }

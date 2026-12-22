@@ -202,10 +202,10 @@
         },
         {
           "id": "pierna",
-          "name": "Pierna (ejemplo)",
+          "name": "Pierna",
           "exercises": [
             {
-              "exercise": "ejemplo-prensa",
+              "exercise": "prensa-piernas",
               "sets": 3,
               "reps": [
                 8,
@@ -213,7 +213,39 @@
               ]
             },
             {
-              "exercise": "ejemplo-femoral",
+              "exercise": "extension-cuadriceps",
+              "sets": 3,
+              "reps": [
+                8,
+                12
+              ]
+            },
+            {
+              "exercise": "curl-femoral-sentado",
+              "sets": 3,
+              "reps": [
+                8,
+                12
+              ]
+            },
+            {
+              "exercise": "aductores-maquina",
+              "sets": 3,
+              "reps": [
+                8,
+                12
+              ]
+            },
+            {
+              "exercise": "abductores-maquina",
+              "sets": 3,
+              "reps": [
+                8,
+                12
+              ]
+            },
+            {
+              "exercise": "gemelos-prensa",
               "sets": 3,
               "reps": [
                 8,

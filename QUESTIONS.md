@@ -16,7 +16,12 @@ Dudas que solo puedes resolver tú. Mientras tanto he tomado la opción indicada
 
 ## Antes de Nochebuena (19/12)
 
-6. **Rutinas de verdad para la familia.** ~~Empuje y Tirón~~ **Resuelto (19/12):** Jaco, Yoli y Celia ya usan la PPL buena (`ppl`), la misma que Pruebas. Falta el día de Pierna de verdad.
+6. **Rutinas de verdad para la familia.** ~~Empuje y Tirón~~ **Resuelto (19/12):** Jaco, Yoli y Celia ya usan la PPL buena (`ppl`), la misma que Pruebas. Pierna montado el 22/12 (prensa, extensión de cuádriceps, curl femoral sentado, aductores, abductores y gemelos en la prensa; 3 × 8-12).
 7. ~~¿Quito Pruebas de «Cambiar de persona»?~~ **Decidido:** se queda visible la primera semana; cuando los tres la hayan probado, se esconde.
 8. **¿«Incluir Pruebas» desmarcado por defecto en el panel?** Ahora viene marcado porque de momento solo Pruebas tiene datos. Cuando empiece la familia, mejor desmarcado.
 
+
+## Pierna (22/12)
+
+9. **¿Añado «Aductores» a la lista de músculos?** La máquina de aductores trabaja la cara interna del muslo, que no está en tu lista, así que la he dejado sin músculos (sale en rojo en el catálogo). Si me dices que sí, lo añado; si no, márcale el que prefieras desde el panel.
+10. **Animaciones de prensa y gemelos.** La base libre solo tiene la prensa inclinada (45°), no la horizontal. Gemelos lo puse en la prensa porque ya la usan; si en su Basic-Fit hay máquina de gemelos (de pie o sentado), cámbialo desde el panel o grábales el vídeo.
