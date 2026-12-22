@@ -21,6 +21,8 @@ export interface SessionRow {
   /** Epoch ms */
   startedAt: number
   finishedAt: number | null
+  /** Ejercicios de este entreno si se cambiaron en el gimnasio (ids en orden). Sin índice: no necesita migración. */
+  exercises?: string[]
 }
 
 export interface SetRow {

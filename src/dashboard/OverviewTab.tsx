@@ -4,6 +4,7 @@ import { relativeDay } from '../logic/dates'
 import { fmtKg } from '../logic/format'
 import type { SessionDoc } from '../sync/types'
 import type { Family } from './family'
+import { GymChanges } from './GymChanges'
 import { activity, colorOf, overview, prEvents, toCsv, weekStart, type PersonOverview } from './insights'
 
 const DAY = 86_400_000
@@ -19,9 +20,10 @@ interface Props {
   onOpenPerson: (profileId: string) => void
   /** Momento de los datos (cuando se pidieron). */
   now: number
+  onApplyChange: (profileId: string, dayId: string, add: string, replace: string | null) => Promise<void>
 }
 
-export function OverviewTab({ sessions, family, onOpenExercise, onOpenPerson, now }: Props) {
+export function OverviewTab({ sessions, family, onOpenExercise, onOpenPerson, now, onApplyChange }: Props) {
   const people = family.people
   const cards = useMemo(() => people.map((p) => overview(sessions, p.id, family.routineOf(p.id), now)), [sessions, people, family, now])
   const prs = useMemo(() => prEvents(sessions).filter((e) => people.some((p) => p.id === e.profileId)).slice(0, 8), [sessions, people])
@@ -49,6 +51,8 @@ export function OverviewTab({ sessions, family, onOpenExercise, onOpenPerson, no
           <PersonCard key={c.profileId} c={c} name={nameOf(c.profileId)} now={now} onOpen={() => onOpenPerson(c.profileId)} />
         ))}
       </section>
+
+      <GymChanges sessions={sessions} family={family} now={now} onApply={onApplyChange} />
 
       {!anyData && (
         <p className="empty">

@@ -1,11 +1,13 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronLeft, ChevronRight, Flag, Settings, Trash2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Flag, Plus, Repeat2, Settings, Trash2, X } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { ExerciseCard } from '../components/ExerciseCard'
 import { ConfirmSheet } from '../components/ConfirmSheet'
 import { getExercise } from '../content'
 import { InstallCard } from '../pwa/InstallCard'
-import { db, dayOf, discardSession, finishSession } from '../db/repo'
+import { addTodayExercise, db, dayOf, discardSession, finishSession, removeTodayExercise, sessionExercises, swapTodayExercise } from '../db/repo'
+import { useOverlay } from '../components/useOverlay'
+import { ExerciseChooser } from './ExerciseChooser'
 import type { SessionRow } from '../db/schema'
 import type { Routine } from '../logic/contentSchema'
 
@@ -19,8 +21,11 @@ interface Props {
   onDiscarded: () => void
 }
 
-export function Workout({ routine, session, onShowMedia, onShowHistory, onSettings, onFinished, onDiscarded }: Props) {
+export function Workout({ routine, session: initial, onShowMedia, onShowHistory, onSettings, onFinished, onDiscarded }: Props) {
+  // La sesión se lee en vivo: si se cambia un ejercicio, su lista de hoy cambia.
+  const session = useLiveQuery(() => db.sessions.get(initial.id!), [initial.id]) ?? initial
   const day = dayOf(routine, session.dayId)
+  const chooser = useOverlay<{ kind: 'swap' | 'add'; index: number }>()
   const sets = useLiveQuery(() => db.sets.where('sessionId').equals(session.id!).toArray(), [session.id])
   // null = aún no ha elegido: se abre en el primer ejercicio con algo pendiente
   // (si Android cerró la app entre series, al volver sigue donde iba).
@@ -32,7 +37,7 @@ export function Workout({ routine, session, onShowMedia, onShowHistory, onSettin
 
   if (!sets) return <div className="screen" aria-busy="true" />
 
-  const items = day.exercises
+  const items = sessionExercises(session, routine)
     .map((re) => ({
       re,
       ex: getExercise(re.exercise),
@@ -63,6 +68,9 @@ export function Workout({ routine, session, onShowMedia, onShowHistory, onSettin
   // (así se ve "Hacer otra serie" y se pasa con Siguiente, como en el resto).
   if (index === null) setIndex(i)
   const cur = items[i]
+  const dayIds = day.exercises.map((e) => e.exercise)
+  const curStarted = cur.sets.some((s) => s.done)
+  const curAdded = !dayIds.includes(cur.re.exercise)
   const isLast = i === items.length - 1
   const curDone = cur.sets.every((s) => s.done)
   const done = sets.filter((s) => s.done).length
@@ -123,6 +131,32 @@ export function Workout({ routine, session, onShowMedia, onShowHistory, onSettin
         />
       </div>
 
+      <div className="change-row">
+        {!curStarted && (
+          <button type="button" className="btn btn--quiet change-row__btn" onClick={() => chooser.open({ kind: 'swap', index: i })}>
+            <Repeat2 size={24} strokeWidth={2.5} aria-hidden />
+            Hacer otro en su lugar
+          </button>
+        )}
+        <button type="button" className="btn btn--quiet change-row__btn" onClick={() => chooser.open({ kind: 'add', index: i })}>
+          <Plus size={24} strokeWidth={2.5} aria-hidden />
+          Añadir otro ejercicio
+        </button>
+        {curAdded && !curStarted && items.length > 1 && (
+          <button
+            type="button"
+            className="btn btn--quiet change-row__btn"
+            onClick={async () => {
+              await removeTodayExercise(session, routine, i)
+              go(Math.max(0, i - 1))
+            }}
+          >
+            <X size={24} strokeWidth={2.5} aria-hidden />
+            Quitar este de hoy
+          </button>
+        )}
+      </div>
+
       <nav className="bottombar" aria-label="Pasar de ejercicio">
         <button type="button" className="btn btn--quiet bottombar__prev" disabled={i === 0} onClick={() => go(i - 1)}>
           <ChevronLeft size={32} strokeWidth={2.75} aria-hidden />
@@ -169,6 +203,26 @@ export function Workout({ routine, session, onShowMedia, onShowHistory, onSettin
             finish()
           }}
           onCancel={() => setConfirm(false)}
+        />
+      )}
+
+      {chooser.overlay && (
+        <ExerciseChooser
+          title={chooser.overlay.kind === 'swap' ? `¿Qué haces en vez de «${items[chooser.overlay.index]?.ex?.name ?? ''}»?` : '¿Qué ejercicio añades?'}
+          exclude={items.map((it) => it.re.exercise)}
+          showSamples={!!routine.sample}
+          onBack={chooser.close}
+          onPick={async (id) => {
+            const o = chooser.overlay!
+            chooser.close()
+            if (o.kind === 'swap') {
+              await swapTodayExercise(session, routine, o.index, id)
+              go(o.index)
+            } else {
+              await addTodayExercise(session, routine, o.index, id)
+              go(o.index + 1)
+            }
+          }}
         />
       )}
 

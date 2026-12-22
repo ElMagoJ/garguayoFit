@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { openDb } from '../src/db/schema'
-import { addExtraSet, db, discardSession, getHistory, getToday, finishSession, removeExtraSet, reopenSession, updateSet, useDb } from '../src/db/repo'
+import { addExtraSet, addTodayExercise, db, discardSession, getHistory, getToday, finishSession, removeExtraSet, removeTodayExercise, reopenSession, sessionExercises, sessionResults, swapTodayExercise, updateSet, useDb } from '../src/db/repo'
 import { getExercise, getProfile, getRoutine } from '../src/content'
 
 vi.mock('../src/content', () => import('./fixtures/content'))
@@ -264,5 +264,70 @@ describe('series de más', () => {
     expect(c.session.dayId).toBe(routine.days[0].id)
     const rows = (await db.sets.where('sessionId').equals(c.session.id!).toArray()).filter((s) => s.exerciseId === routine.days[0].exercises[0].exercise)
     expect(rows.every((s) => s.weight === 30 && s.reps === 12)).toBe(true)
+  })
+})
+
+describe('cambiar el entreno en el gimnasio (solo hoy)', () => {
+  const ids = async (sid: number) => sessionExercises((await db.sessions.get(sid))!, routine).map((e) => e.exercise)
+  const rowsOf = async (sid: number, ex: string) => (await db.sets.where('sessionId').equals(sid).toArray()).filter((r) => r.exerciseId === ex)
+
+  it('cambia un ejercicio por otro con las series y repes que tiene en otro día', async () => {
+    const t = await getToday(profile, routine, t0)
+    await swapTodayExercise(t.session, routine, 1, 'remo', t0)
+    expect(await ids(t.session.id!)).toEqual(['prensa', 'remo'])
+    expect(await rowsOf(t.session.id!, 'polea')).toHaveLength(0)
+    expect(await rowsOf(t.session.id!, 'remo')).toHaveLength(3)
+    expect(await db.outbox.get(t.session.id!)).toBeTruthy()
+  })
+
+  it('no deja cambiar un ejercicio que ya tiene series hechas', async () => {
+    const t = await getToday(profile, routine, t0)
+    const [first] = await rowsOf(t.session.id!, 'polea')
+    await updateSet(first.id!, { done: true }, t0)
+    await swapTodayExercise(t.session, routine, 1, 'remo', t0)
+    expect(await ids(t.session.id!)).toEqual(['prensa', 'polea'])
+  })
+
+  it('añadir uno: cuenta en el resumen, la próxima vez parte de lo que hizo y la rutina no cambia', async () => {
+    const a = await getToday(profile, routine, t0)
+    await addTodayExercise(a.session, routine, 0, 'remo', t0)
+    expect(await ids(a.session.id!)).toEqual(['prensa', 'remo', 'polea'])
+    await doAll(a.session.id!, 30, 12, t0 + 1000)
+    await finishSession(a.session.id!, t0 + 2000)
+    expect((await sessionResults((await db.sessions.get(a.session.id!))!)).map((r) => r.exerciseId)).toEqual(['prensa', 'remo', 'polea'])
+
+    // Día B tiene remo en la rutina: parte de lo hecho (2.ª serie con 12 ≥ 10 → sube 2,5).
+    const b = await getToday(profile, routine, t0 + DAY)
+    expect(b.session.dayId).toBe('B')
+    expect((await rowsOf(b.session.id!, 'remo'))[0].weight).toBe(32.5)
+    await doAll(b.session.id!, 30, 9, t0 + DAY + 1000)
+    await finishSession(b.session.id!, t0 + DAY + 2000)
+
+    // El siguiente día A vuelve a ser el de la rutina.
+    const c = await getToday(profile, routine, t0 + 2 * DAY)
+    expect(c.session.dayId).toBe('A')
+    expect(await ids(c.session.id!)).toEqual(['prensa', 'polea'])
+  })
+
+  it('quitar de hoy lo añadido y descartar vuelven a la rutina', async () => {
+    const t = await getToday(profile, routine, t0)
+    await addTodayExercise(t.session, routine, 1, 'remo', t0)
+    await removeTodayExercise(t.session, routine, 2, t0)
+    expect(await ids(t.session.id!)).toEqual(['prensa', 'polea'])
+    expect((await db.sessions.get(t.session.id!))!.exercises).toBeUndefined()
+
+    await swapTodayExercise(t.session, routine, 0, 'remo', t0)
+    await discardSession((await db.sessions.get(t.session.id!))!, routine, t0)
+    expect(await ids(t.session.id!)).toEqual(['prensa', 'polea'])
+    expect(await rowsOf(t.session.id!, 'remo')).toHaveLength(0)
+  })
+
+  it('al volver a abrir la app sigue con la lista cambiada', async () => {
+    const a = await getToday(profile, routine, t0)
+    await swapTodayExercise(a.session, routine, 1, 'remo', t0)
+    const again = await getToday(profile, routine, t0 + 3600_000)
+    expect(again.session.id).toBe(a.session.id)
+    expect(await ids(again.session.id!)).toEqual(['prensa', 'remo'])
+    expect(await rowsOf(again.session.id!, 'polea')).toHaveLength(0)
   })
 })

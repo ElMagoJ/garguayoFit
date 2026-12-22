@@ -1,10 +1,11 @@
 import type { ExerciseResult } from '../logic/wins'
 /** Operaciones de datos de la app. Todo se guarda primero en local (IndexedDB); el envío al dashboard va por la cola `outbox`. */
 import { getExercise, getRoutine } from '../content'
-import type { Profile, Routine, RoutineDay } from '../logic/contentSchema'
+import type { Profile, Routine, RoutineDay, RoutineExercise } from '../logic/contentSchema'
 import { sameDay } from '../logic/dates'
 import { planSets, type Plan } from '../logic/progression'
 import { nextDayId } from '../logic/schedule'
+import { addAfter, idsOf, swapIn, todayExercises } from '../logic/todayPlan'
 import { openDb, type AppDb, type SessionRow, type SetRow } from './schema'
 
 export let db: AppDb = openDb()
@@ -145,15 +146,60 @@ export function dayOf(routine: Routine, dayId: string): RoutineDay {
   return routine.days.find((d) => d.id === dayId) ?? routine.days[0]
 }
 
+/** Ejercicios de este entreno: los del día, o la lista propia si se cambió en el gimnasio. */
+export function sessionExercises(session: SessionRow, routine: Routine): RoutineExercise[] {
+  return todayExercises(dayOf(routine, session.dayId), routine, session.exercises).filter((e) => getExercise(e.exercise))
+}
+
+async function setTodayList(session: SessionRow, routine: Routine, ids: string[], drop: string[], now: number) {
+  await db.transaction('rw', db.sessions, db.sets, async () => {
+    const fresh = (await db.sessions.get(session.id!))!
+    const rows = await db.sets.where('sessionId').equals(session.id!).toArray()
+    // Solo se quita lo que no tiene nada hecho.
+    const gone = rows.filter((r) => drop.includes(r.exerciseId) && !r.done)
+    await db.sets.bulkDelete(gone.map((r) => r.id!))
+    const dayIds = idsOf(dayOf(routine, fresh.dayId).exercises)
+    const next = { ...fresh, exercises: ids.join('|') === dayIds.join('|') ? undefined : ids }
+    await db.sessions.put(next)
+    await ensureSessionSets(next, routine)
+  })
+  await enqueue(session.id!, now)
+}
+
+/** Cambia, solo para hoy, el ejercicio de la posición `index` por otro (si no tiene series hechas). */
+export async function swapTodayExercise(session: SessionRow, routine: Routine, index: number, to: string, now = Date.now()) {
+  const fresh = (await db.sessions.get(session.id!))!
+  const ids = idsOf(sessionExercises(fresh, routine))
+  const from = ids[index]
+  const rows = await db.sets.where('sessionId').equals(session.id!).toArray()
+  if (!from || rows.some((r) => r.exerciseId === from && r.done)) return
+  await setTodayList(fresh, routine, swapIn(ids, index, to), [from], now)
+}
+
+/** Añade, solo para hoy, un ejercicio justo después de la posición `after`. */
+export async function addTodayExercise(session: SessionRow, routine: Routine, after: number, id: string, now = Date.now()) {
+  const fresh = (await db.sessions.get(session.id!))!
+  await setTodayList(fresh, routine, addAfter(idsOf(sessionExercises(fresh, routine)), after, id), [], now)
+}
+
+/** Quita de hoy un ejercicio sin series hechas. */
+export async function removeTodayExercise(session: SessionRow, routine: Routine, index: number, now = Date.now()) {
+  const fresh = (await db.sessions.get(session.id!))!
+  const ids = idsOf(sessionExercises(fresh, routine))
+  const rows = await db.sets.where('sessionId').equals(session.id!).toArray()
+  const id = ids[index]
+  if (!id || ids.length === 1 || rows.some((r) => r.exerciseId === id && r.done)) return
+  await setTodayList(fresh, routine, ids.filter((_, i) => i !== index), [id], now)
+}
+
 /** Crea las series que falten (p. ej. si la rutina cambió con una actualización). */
 export async function ensureSessionSets(session: SessionRow, routine: Routine) {
-  const day = dayOf(routine, session.dayId)
   const existing = await db.sets.where('sessionId').equals(session.id!).toArray()
   const toAdd: SetRow[] = []
-  for (const re of day.exercises) {
+  for (const re of sessionExercises(session, routine)) {
     const have = existing.filter((r) => r.exerciseId === re.exercise).length
     if (have >= re.sets) continue
-    const plan = await planFor(session, re.exercise)
+    const plan = await planFor(session, re.exercise, re)
     for (let i = have; i < re.sets; i++) {
       toAdd.push({
         sessionId: session.id!,
@@ -171,9 +217,10 @@ export async function ensureSessionSets(session: SessionRow, routine: Routine) {
 }
 
 /** Plan del ejercicio para esta sesión según la última vez. */
-export async function planFor(session: SessionRow, exerciseId: string): Promise<Plan> {
+export async function planFor(session: SessionRow, exerciseId: string, given?: RoutineExercise): Promise<Plan> {
   const ex = getExercise(exerciseId)
-  const routineEx = getRoutine(session.routineId)?.days.find((d) => d.id === session.dayId)?.exercises.find((e) => e.exercise === exerciseId)
+  const routine = getRoutine(session.routineId)
+  const routineEx = given ?? (routine ? sessionExercises(session, routine).find((e) => e.exercise === exerciseId) : undefined)
   const input = {
     sets: routineEx?.sets ?? 3,
     reps: routineEx?.reps ?? ([10, 12] as [number, number]),
@@ -189,11 +236,11 @@ export async function planFor(session: SessionRow, exerciseId: string): Promise<
 
 /** Datos para la pantalla final: lo de hoy y la última vez de cada ejercicio del día. */
 export async function sessionResults(session: SessionRow): Promise<ExerciseResult[]> {
-  const day = getRoutine(session.routineId)?.days.find((d) => d.id === session.dayId)
-  if (!day) return []
+  const routine = getRoutine(session.routineId)
+  if (!routine || !routine.days.some((d) => d.id === session.dayId)) return []
   const todayRows = await db.sets.where('sessionId').equals(session.id!).toArray()
   return Promise.all(
-    day.exercises.map(async (re) => ({
+    sessionExercises(session, routine).map(async (re) => ({
       exerciseId: re.exercise,
       plan: {
         sets: re.sets,
@@ -226,7 +273,9 @@ export async function updateSet(id: number, patch: Partial<Pick<SetRow, 'weight'
 export async function discardSession(session: SessionRow, routine: Routine, now = Date.now()) {
   await db.transaction('rw', db.sessions, db.sets, async () => {
     await db.sets.where('sessionId').equals(session.id!).delete()
-    await ensureSessionSets(session, routine)
+    const fresh = { ...((await db.sessions.get(session.id!)) ?? session), exercises: undefined }
+    await db.sessions.put(fresh)
+    await ensureSessionSets(fresh, routine)
   })
   await enqueue(session.id!, now)
 }

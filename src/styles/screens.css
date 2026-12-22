@@ -1241,3 +1241,122 @@
   grid-template-columns: 1fr 1fr;
   gap: 10px;
 }
+
+/* ---------- Cambiar o añadir un ejercicio (solo hoy) ---------- */
+.change-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.change-row__btn {
+  flex: 1 1 auto;
+  min-height: 56px;
+  font-size: 1.05rem;
+  color: var(--ink-2);
+}
+
+.chooser {
+  gap: 14px;
+}
+
+.chooser__title {
+  font-size: var(--fs-title);
+  line-height: 1.15;
+}
+
+.chooser__sub {
+  margin: -6px 0 0;
+  color: var(--ink-2);
+  font-size: 1.05rem;
+}
+
+.chooser__muscles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mchip {
+  min-height: 56px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 2px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.mchip--on {
+  background: var(--cobalt);
+  border-color: var(--cobalt);
+  color: var(--on-accent);
+}
+
+.chooser__search {
+  min-height: 56px;
+  padding: 0 16px;
+  border-radius: 14px;
+  border: 2px solid var(--line);
+  background: var(--well);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.1rem;
+}
+
+.chooser__search:focus {
+  border-color: var(--cobalt);
+  outline: none;
+}
+
+.chooser__empty {
+  color: var(--ink-2);
+  font-size: 1.1rem;
+}
+
+.chooser__list {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 calc(24px + var(--safe-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pick {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 14px;
+  align-items: center;
+  padding: 10px;
+  border: 2px solid transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+}
+
+.pick:active {
+  border-color: var(--cobalt);
+}
+
+.pick__img {
+  width: 96px;
+  height: 80px;
+  border-radius: 12px;
+  object-fit: cover;
+  background: #fff;
+}
+
+.pick__img--none {
+  background: var(--well);
+}
+
+.pick__name {
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.3;
+}

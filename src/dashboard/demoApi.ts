@@ -10,7 +10,7 @@ import type { SessionDoc } from '../sync/types'
 import type { DashboardApi, TokenRow } from './api'
 import { asPlanFor, newToken } from './logic'
 
-const KEY = 'garguayofit:demo:v2'
+const KEY = 'garguayofit:demo:v3'
 interface DemoState {
   plans: Record<string, RemotePlan>
   edits: Record<string, ExerciseEdit>
@@ -78,6 +78,11 @@ function demoSessions(now: number): SessionDoc[] {
       out.push({ profileId: p.id, routineId: routine.id, dayId: day.id, dayName: day.name, startedAt, finishedAt: clock + 60_000, updatedAt: clock, appVersion: 'demo', sets })
     }
   }
+  // Un cambio hecho en el gimnasio: en su último entreno, Yoli cambió un ejercicio por el curl bayesian.
+  const yoli = out.filter((x) => x.profileId === 'yoli').at(-1)
+  const swapped = yoli?.sets.find((x) => x.exerciseId !== 'curl-bayesian')?.exerciseId
+  if (yoli && swapped && !yoli.sets.some((x) => x.exerciseId === 'curl-bayesian') && exOf('curl-bayesian'))
+    yoli.sets = yoli.sets.map((x) => (x.exerciseId === swapped ? { ...x, exerciseId: 'curl-bayesian', exerciseName: exOf('curl-bayesian')!.name } : x))
   return out
 }
 

@@ -7,6 +7,15 @@
  */
 import { chromium, devices, type Page } from 'playwright'
 import { build, preview } from 'vite'
+import { readFileSync } from 'node:fs'
+
+// Lo que sube el primer ejercicio de Empuje de Jaco, sacado del contenido real (no fijo en la prueba).
+const content = (f: string) => JSON.parse(readFileSync(new URL(`../content/${f}`, import.meta.url), 'utf8'))
+const ROUTINES = content('routines.json')
+const FIRST = ROUTINES.routines.find((r: { id: string }) => r.id === ROUTINES.profiles.find((p: { id: string }) => p.id === 'jaco').routine).days[0].exercises[0]
+const INC: number = content('exercises.json').exercises.find((e: { id: string }) => e.id === FIRST.exercise).weightIncrement
+const UP = 40 + INC
+const UP_TXT = String(UP).replace('.', ',')
 
 process.env.APP_VERSION = '0.0.0-e2e'
 await build({ logLevel: 'error' })
@@ -111,6 +120,23 @@ try {
   await openOn(page, 2)
   await start(page)
   check((await dayTitle(page)).includes('Tirón'), 'le toca Tirón')
+  // Cambia el primer ejercicio por otro y añade uno más, solo para hoy.
+  const exName = () => page.locator('.excard__name').first().innerText()
+  const tironFirst = await exName()
+  const total = async () => Number((await page.getByText(/Ejercicio \d+ de \d+/).first().innerText()).match(/de (\d+)/)![1])
+  const n0 = await total()
+  await page.getByRole('button', { name: 'Hacer otro en su lugar' }).click()
+  const picked = (await page.locator('.pick__name').first().innerText()).trim()
+  await page.locator('.pick').first().click()
+  await page.locator('.excard__name', { hasText: picked }).waitFor({ timeout: 5000 }).catch(() => {})
+  check((await exName()).trim() === picked && picked !== tironFirst.trim(), 'cambia un ejercicio por otro del catálogo')
+  await page.getByRole('button', { name: 'Añadir otro ejercicio' }).click()
+  await page.locator('.pick').first().click()
+  await page.getByText(`de ${n0 + 1}`).first().waitFor({ timeout: 5000 }).catch(() => {})
+  check((await total()) === n0 + 1 && (await page.getByRole('button', { name: 'Quitar este de hoy' }).isVisible()), 'añade un ejercicio más para hoy (y se puede quitar)')
+  await page.getByRole('button', { name: 'Quitar este de hoy' }).click()
+  await page.getByText(new RegExp(`Ejercicio \\d+ de ${n0}$`)).first().waitFor({ timeout: 5000 }).catch(() => {})
+  check((await total()) === n0, 'quitarlo vuelve a dejar los de antes')
   await terminar(page, /No has marcado ninguna serie/)
   await page.getByRole('button', { name: 'Salir sin guardar' }).click()
   await page.getByRole('button', { name: 'Empezar' }).waitFor()
@@ -119,6 +145,7 @@ try {
   await openOn(page, 3, 5) // 23:00
   await start(page)
   check((await dayTitle(page)).includes('Tirón'), 'salir sin marcar no gasta el día: sigue Tirón')
+  check((await page.locator('.excard__name').first().innerText()).trim() === tironFirst.trim(), 'el cambio era solo para aquel entreno: vuelve el ejercicio de su rutina')
   await doSet(page, 10, '30')
   await openOn(page, 3, 6.5) // 00:30 del día siguiente
   check((await page.getByText(/Ejercicio \d+ de/).count()) > 0 && (await dayTitle(page)).includes('Tirón'), 'pasada la medianoche sigue en el mismo entreno')
@@ -143,7 +170,7 @@ try {
   await openOn(page, 7)
   await start(page)
   check((await dayTitle(page)).includes('Empuje'), 'vuelve a Empuje')
-  check((await current(page)) === '45x8', 'ej. 1: la 2.ª serie llegó a 10 → sube 5 kg (45) y vuelve a 8 repes')
+  check((await current(page)) === `${UP_TXT}x${FIRST.reps[0]}`, `ej. 1: la 2.ª serie llegó a 10 → sube ${INC} kg (${UP_TXT}) y vuelve a ${FIRST.reps[0]} repes`)
   check(await open(page).getByText(/40\s*kg\s*×\s*11/).first().isVisible(), 'junto a la serie se ve lo de la última vez (40 kg × 11)')
   await doSet(page, 8)
   await doSet(page, 8)
@@ -166,7 +193,7 @@ try {
   await page.getByRole('button', { name: 'Hacer otra serie' }).click()
   await doSet(page, 8)
   await terminar(page)
-  check(await page.getByText(/De\s*40\s*a\s*45\s*kg/).first().isVisible(), 'la pantalla final dice en qué ha mejorado (de 40 a 45 kg)')
+  check(await page.getByText(new RegExp(`De\\s*40\\s*a\\s*${UP_TXT}\\s*kg`)).first().isVisible(), `la pantalla final dice en qué ha mejorado (de 40 a ${UP_TXT} kg)`)
   check(await page.getByText(/2\s*repes más con 20\s*kg/).first().isVisible(), 'y compara serie a serie: «2 repes más con 20 kg» (no suma la serie de más)')
 
   console.log('Día 9: Tirón con 30 kg 10 la última vez (1 serie) → sin 2.ª serie no sube')

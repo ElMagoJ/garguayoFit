@@ -7,6 +7,8 @@ export interface Family {
   /** Personas que se enseñan (la familia y, si se quiere, Pruebas). */
   people: Profile[]
   routineOf(profileId: string): Routine | undefined
+  /** Cuándo se guardó su rutina desde el panel (0 si usa la de la app). */
+  planUpdatedAt(profileId: string): number
   exercise(id: string): Exercise | undefined
   exName(id: string, fallback?: string): string
 }
@@ -19,6 +21,7 @@ export function makeFamily(plans: Record<string, RemotePlan>, edits: Record<stri
       const p = profiles.find((x) => x.id === id)
       return plans[id]?.routine ?? bundledRoutines.routines.find((r) => r.id === p?.routine)
     },
+    planUpdatedAt: (id) => plans[id]?.updatedAt ?? 0,
     exercise: (id) => catalog.get(id),
     exName: (id, fallback) => catalog.get(id)?.name ?? fallback ?? id,
   }

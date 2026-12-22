@@ -70,9 +70,18 @@ try {
     await page.getByRole('button', { name: 'Hecha' }).click()
     await shot('03-serie-marcada', true)
 
-    await page.getByRole('button', { name: 'Ver cómo se hace' }).click()
-    await shot('04-video')
-    await page.getByRole('button', { name: 'Cerrar' }).click()
+    // «Ver cómo se hace» solo sale si el ejercicio tiene foto de la máquina (si no, la animación ya está en la tarjeta).
+    if (await page.getByRole('button', { name: 'Ver cómo se hace' }).count()) {
+      await page.getByRole('button', { name: 'Ver cómo se hace' }).click()
+      await shot('04-video')
+      await page.getByRole('button', { name: 'Cerrar' }).click()
+    }
+
+    // Cambiar el entreno solo para hoy: la lista para elegir otro ejercicio.
+    await page.getByRole('button', { name: 'Añadir otro ejercicio' }).click()
+    await page.locator('.pick').first().waitFor()
+    await shot('04b-elegir-ejercicio')
+    await page.getByRole('button', { name: 'Volver' }).click()
 
     await page.getByRole('button', { name: /Ver lo que hice/ }).click()
     if (await page.getByRole('dialog').count()) {
@@ -115,8 +124,9 @@ try {
     await shot('07-ultimo-ejercicio')
     // Si Android cierra la app entre series, al volver sigue en el ejercicio pendiente.
     await page.reload()
-    await page.getByText('Ejercicio 2 de 2').waitFor()
-    console.log('  ✓ al recargar sigue en el ejercicio 2')
+    // Sigue en el último ejercicio (Ejercicio N de N), no vuelve al primero.
+    await page.getByText(/Ejercicio (\d+) de \1$/).waitFor()
+    console.log('  ✓ al recargar sigue en el último ejercicio')
     await page.getByRole('button', { name: 'Terminar' }).click()
     await shot('08-hecho')
 

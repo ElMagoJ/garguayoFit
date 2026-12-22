@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronRight, Settings, TrendingUp } from 'lucide-react'
 import { getExercise } from '../content'
-import { db, dayOf, planFor } from '../db/repo'
+import { db, dayOf, planFor, sessionExercises } from '../db/repo'
 import type { SessionRow } from '../db/schema'
 import type { Profile, Routine } from '../logic/contentSchema'
 import { shortAgo } from '../logic/dates'
@@ -24,8 +24,10 @@ const greeting = (h: number) => (h < 6 ? 'Hola' : h < 14 ? 'Buenos días' : h < 
  * Solo sale si el entreno de hoy aún no tiene ninguna serie marcada; si ya se empezó, la app
  * entra directa al ejercicio pendiente.
  */
-export function HomeScreen({ profile, routine, session, onStart, onSettings }: Props) {
-  const day = dayOf(routine, session.dayId)
+export function HomeScreen({ profile, routine, session: initial, onStart, onSettings }: Props) {
+  // En vivo: si hoy se cambió algún ejercicio, aquí sale la lista ya cambiada.
+  const session = useLiveQuery(() => db.sessions.get(initial.id!), [initial.id]) ?? initial
+  const day = { ...dayOf(routine, session.dayId), exercises: sessionExercises(session, routine) }
 
   const last = useLiveQuery(async () => {
     const rows = await db.sessions.where('[profileId+startedAt]').between([profile.id, 0], [profile.id, Infinity]).reverse().toArray()
@@ -36,7 +38,7 @@ export function HomeScreen({ profile, routine, session, onStart, onSettings }: P
   // Lo que sube de peso hoy, para verlo antes de empezar.
   const ups = useLiveQuery(
     async () => Object.fromEntries(await Promise.all(day.exercises.map(async (e) => [e.exercise, (await planFor(session, e.exercise)).increaseTo] as const))),
-    [session.id, day],
+    [session.id, session.exercises?.join('|'), routine],
   )
 
   const sets = day.exercises.reduce((t, e) => t + e.sets, 0)

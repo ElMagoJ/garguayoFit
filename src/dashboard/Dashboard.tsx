@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ExerciseEdit, RemotePlan } from '../logic/remoteContent'
 import type { SessionDoc } from '../sync/types'
+import { getRoutine, profiles } from '../content'
+import { applyGymChange, asPlanFor } from './logic'
 import type { AdminStatus, DashboardApi, DashboardUser, TokenRow } from './api'
 import { ExerciseBoard } from './ExerciseBoard'
 import { ExercisesTab } from './ExercisesTab'
@@ -244,7 +246,19 @@ export function Dashboard({ api }: { api: DashboardApi }) {
         ) : !data ? (
           <p className="muted">Cargando datos…</p>
         ) : tab === 'resumen' ? (
-          <OverviewTab sessions={data.sessions} family={family} onOpenExercise={openExercise} onOpenPerson={openPerson} now={loadedAt ?? 0} />
+          <OverviewTab
+            sessions={data.sessions}
+            family={family}
+            onOpenExercise={openExercise}
+            onOpenPerson={openPerson}
+            now={loadedAt ?? 0}
+            onApplyChange={async (who, dayId, add, replace) => {
+              const p = profiles.find((x) => x.id === who)!
+              const base = data.plans[who]?.routine ?? asPlanFor(getRoutine(p.routine)!, who, p.name)
+              await api.savePlan(who, applyGymChange(base, dayId, add, replace))
+              await reload()
+            }}
+          />
         ) : tab === 'ejercicio' ? (
           <ExerciseBoard sessions={data.sessions} family={family} selected={exerciseId} onSelect={openExercise} now={loadedAt ?? 0} />
         ) : tab === 'entrenos' ? (

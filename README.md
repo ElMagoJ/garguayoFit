@@ -7,6 +7,9 @@ PWA para Android (Chrome) con la que mi familia (Jaco, Yoli y Celia) sigue la ru
 
 Decisiones y su porqué: [DECISIONS.md](DECISIONS.md). Lo que queda pendiente: [RESUMEN.md](RESUMEN.md) y [QUESTIONS.md](QUESTIONS.md).
 
+### Cuando cambian el entreno en el gimnasio
+Desde el móvil pueden cambiar un ejercicio por otro o añadir uno, solo para ese día. En el panel, **Resumen → Cambios en el gimnasio** te enseña qué hicieron fuera de su rutina, con «Pasar a su rutina» o «Ignorar».
+
 ## Arrancar
 
 ```bash
