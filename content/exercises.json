@@ -391,18 +391,11 @@
         "cuadriceps"
       ],
       "media": {
-        "type": "gif",
-        "src": "media/gifs/prensa-piernas.gif",
-        "credit": "Animación: free-exercise-db (dominio público)"
+        "type": "video",
+        "src": "media/videos/prensa-piernas.mp4",
+        "poster": null
       },
-      "note": "Importado. Revisa nombre, accesorio, altura de la polea e incremento, y añade la foto de la máquina.",
-      "source": {
-        "db": "free-exercise-db",
-        "id": "Leg_Press",
-        "name": "Leg Press",
-        "license": "Unlicense (dominio público)",
-        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Leg_Press"
-      }
+      "note": "Importado. Revisa nombre, accesorio, altura de la polea e incremento, y añade la foto de la máquina."
     },
     {
       "id": "extension-cuadriceps",
@@ -459,7 +452,9 @@
       "accessory": null,
       "pulleyHeight": null,
       "weightIncrement": 2.5,
-      "muscles": [],
+      "muscles": [
+        "aductores"
+      ],
       "media": {
         "type": "gif",
         "src": "media/gifs/aductores-maquina.gif",

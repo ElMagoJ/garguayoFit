@@ -12,6 +12,7 @@ export const MUSCLES = [
   { id: 'gluteo', label: 'Glúteo', zone: 'Pierna' },
   { id: 'cuadriceps', label: 'Cuádriceps', zone: 'Pierna' },
   { id: 'femoral', label: 'Femoral', zone: 'Pierna' },
+  { id: 'aductores', label: 'Aductores', zone: 'Pierna' },
   { id: 'gemelos', label: 'Gemelos', zone: 'Pierna' },
   { id: 'lumbar', label: 'Lumbar', zone: 'Tronco' },
   { id: 'abs', label: 'Abdominales', zone: 'Tronco' },
@@ -45,6 +46,7 @@ export function musclesFromSource(primary: string[] = [], secondary: string[] = 
       case 'quadriceps': out.add('cuadriceps'); break
       case 'hamstrings': out.add('femoral'); break
       case 'glutes': case 'abductors': out.add('gluteo'); break
+      case 'adductors': out.add('aductores'); break
       case 'calves': out.add('gemelos'); break
       case 'shoulders':
         if (/rear|reverse|face pull/.test(n)) out.add('hombro-posterior')

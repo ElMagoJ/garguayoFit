@@ -23,5 +23,5 @@ Dudas que solo puedes resolver tú. Mientras tanto he tomado la opción indicada
 
 ## Pierna (22/12)
 
-9. **¿Añado «Aductores» a la lista de músculos?** La máquina de aductores trabaja la cara interna del muslo, que no está en tu lista, así que la he dejado sin músculos (sale en rojo en el catálogo). Si me dices que sí, lo añado; si no, márcale el que prefieras desde el panel.
-10. **Animaciones de prensa y gemelos.** La base libre solo tiene la prensa inclinada (45°), no la horizontal. Gemelos lo puse en la prensa porque ya la usan; si en su Basic-Fit hay máquina de gemelos (de pie o sentado), cámbialo desde el panel o grábales el vídeo.
+9. ~~¿Añado «Aductores»?~~ **Hecho (22/12).** La máquina de aductores trabaja la cara interna del muslo, que no está en tu lista, así que la he dejado sin músculos (sale en rojo en el catálogo). Si me dices que sí, lo añado; si no, márcale el que prefieras desde el panel.
+10. **Animaciones de prensa y gemelos.** ~~Prensa horizontal~~ **Hecho:** vídeo de dominio público de los CDC. Gemelos lo puse en la prensa porque ya la usan; si en su Basic-Fit hay máquina de gemelos (de pie o sentado), cámbialo desde el panel o grábales el vídeo.

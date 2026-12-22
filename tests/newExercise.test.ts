@@ -41,6 +41,7 @@ describe('músculos', () => {
     expect(musclesFromSource(['shoulders'], [], 'Reverse Machine Flyes')).toEqual(['hombro-posterior'])
     expect(musclesFromSource(['chest'], ['shoulders', 'triceps'], 'Incline Press')).toEqual(['pecho', 'hombro-anterior', 'triceps'])
     expect(musclesFromSource(['neck'], [])).toEqual([])
+    expect(musclesFromSource(['adductors'], [])).toEqual(['aductores'])
   })
 
   it('el panel puede cambiarlos y un valor raro se ignora', () => {
@@ -52,8 +53,8 @@ describe('músculos', () => {
     expect(bad.errors).toHaveLength(1)
   })
 
-  it('todos los ejercicios del catálogo tienen músculos (salvo aductores, que no está en la lista)', () => {
-    expect(exercises.exercises.filter((e) => !(e as { muscles?: string[] }).muscles?.length).map((e) => e.id)).toEqual(['aductores-maquina'])
+  it('todos los ejercicios del catálogo tienen músculos', () => {
+    expect(exercises.exercises.filter((e) => !(e as { muscles?: string[] }).muscles?.length).map((e) => e.id)).toEqual([])
   })
 })
 
