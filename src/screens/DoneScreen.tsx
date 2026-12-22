@@ -96,9 +96,9 @@ export function DoneScreen({ profile, routine, session, onSettings, onAnother, o
 
       <section className="done__hero">
         <div className="done__mark" aria-hidden>
-          <img src={`${import.meta.env.BASE_URL}icons/favicon.svg`} alt="" width={112} height={112} />
+          <img src={`${import.meta.env.BASE_URL}icons/favicon.svg`} alt="" width={128} height={128} />
           <span className="done__check">
-            <svg viewBox="0 0 24 24" width="34" height="34">
+            <svg viewBox="0 0 24 24" width="28" height="28">
               <path className="done__tick" d="M5 12.5 L10 17.5 L19 7" />
             </svg>
           </span>

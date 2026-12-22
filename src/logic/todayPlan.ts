@@ -6,9 +6,9 @@
 import type { Routine, RoutineDay, RoutineExercise } from './contentSchema'
 
 /** Series y repes para un ejercicio que no está en el día de hoy. */
-export const DEFAULT_EXTRA: Omit<RoutineExercise, 'exercise'> = { sets: 3, reps: [8, 12] }
+export const DEFAULT_EXTRA: Omit<RoutineExercise, 'exercise'> = { sets: 3, reps: [6, 10] }
 
-/** Busca el ejercicio en el día; si no, en otro día de la rutina (sus series y repes); si no, 3 × 8-12. */
+/** Busca el ejercicio en el día; si no, en otro día de la rutina (sus series y repes); si no, 3 × 6-10. */
 export function exerciseParams(id: string, day: RoutineDay, routine: Routine): RoutineExercise {
   const own = day.exercises.find((e) => e.exercise === id)
   if (own) return own

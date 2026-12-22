@@ -1,24 +1,54 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <clipPath id="cara">
+      <path d="M256 146 C 330 146 384 184 402 244 C 408 264 414 280 432 298 C 422 304 418 308 414 314 C 420 328 426 336 436 344 C 420 350 408 356 398 366 C 400 378 402 386 408 396 C 390 396 374 402 362 410 C 334 430 296 440 256 440 C 216 440 178 430 150 410 C 138 402 122 396 104 396 C 110 386 112 378 114 366 C 104 356 92 350 76 344 C 86 336 92 328 98 314 C 94 308 90 304 80 298 C 98 280 104 264 110 244 C 128 184 182 146 256 146 Z"/>
+    </clipPath>
+  </defs>
   <rect width="512" height="512" rx="116" fill="#1B1C20"/>
-  <!-- orejas -->
-  <path d="M120 250 L142 92 Q148 74 164 84 L246 168 Z" fill="#7C8594"/>
-  <path d="M392 250 L370 92 Q364 74 348 84 L266 168 Z" fill="#7C8594"/>
-  <path d="M146 214 L158 118 L216 176 Z" fill="#F1A9AE"/>
-  <path d="M366 214 L354 118 L296 176 Z" fill="#F1A9AE"/>
-  <!-- cabeza -->
-  <path d="M256 150 C 356 150 410 214 410 296 C 410 382 340 432 256 432 C 172 432 102 382 102 296 C 102 214 156 150 256 150 Z" fill="#7C8594"/>
-  <!-- mancha blanca en V y hocico -->
-  <path d="M256 196 C 248 236 226 270 206 304 C 186 338 178 372 196 398 C 214 424 238 432 256 432 C 274 432 298 424 316 398 C 334 372 326 338 306 304 C 286 270 264 236 256 196 Z" fill="#F6F7F9"/>
-  <!-- ojos -->
-  <g>
-    <path d="M150 286 Q 190 244 234 282 Q 192 318 150 286 Z" fill="#D6CF5C"/>
-    <path d="M362 286 Q 322 244 278 282 Q 320 318 362 286 Z" fill="#D6CF5C"/>
-    <ellipse cx="193" cy="283" rx="8" ry="21" fill="#18120C"/>
-    <ellipse cx="319" cy="283" rx="8" ry="21" fill="#18120C"/>
-    <circle cx="201" cy="273" r="5" fill="#FFFFFF" opacity="0.9"/>
-    <circle cx="327" cy="273" r="5" fill="#FFFFFF" opacity="0.9"/>
+
+  <!-- la gata gris, detrás -->
+  <g transform="translate(148 233) rotate(5) scale(0.75) translate(-256 -270)">
+    <path d="M118 262 L138 92 Q143 72 160 84 L250 172 Z" fill="#7C8594"/>
+    <path d="M394 262 L374 92 Q369 72 352 84 L262 172 Z" fill="#7C8594"/>
+    <path d="M146 216 L157 122 L214 178 Z" fill="#F1A9AE"/>
+    <path d="M366 216 L355 122 L298 178 Z" fill="#F1A9AE"/>
+    <path d="M256 150 C 356 150 410 214 410 296 C 410 382 340 432 256 432 C 172 432 102 382 102 296 C 102 214 156 150 256 150 Z" fill="#7C8594"/>
+    <path d="M256 196 C 248 236 226 270 206 304 C 186 338 178 372 196 398 C 214 424 238 432 256 432 C 274 432 298 424 316 398 C 334 372 326 338 306 304 C 286 270 264 236 256 196 Z" fill="#F6F7F9"/>
+    <path d="M144 288 Q 188 238 236 284 Q 192 326 144 288 Z" fill="#D9D05E"/>
+    <path d="M368 288 Q 324 238 276 284 Q 320 326 368 288 Z" fill="#D9D05E"/>
+    <ellipse cx="192" cy="284" rx="10" ry="23" fill="#18120C"/>
+    <ellipse cx="320" cy="284" rx="10" ry="23" fill="#18120C"/>
+    <circle cx="201" cy="273" r="6" fill="#FFF"/>
+    <circle cx="329" cy="273" r="6" fill="#FFF"/>
+    <path d="M234 338 Q 256 328 278 338 Q 268 360 256 361 Q 244 360 234 338 Z" fill="#EE8E99"/>
+    <path d="M256 360 V374 Q 244 388 230 380 M256 374 Q 268 388 282 380" fill="none" stroke="#8F97A5" stroke-width="7" stroke-linecap="round"/>
   </g>
-  <!-- nariz y boca -->
-  <path d="M238 338 Q 256 330 274 338 Q 266 356 256 358 Q 246 356 238 338 Z" fill="#EE8E99"/>
-  <path d="M256 358 L256 372 M256 372 Q 244 384 232 378 M256 372 Q 268 384 280 378" fill="none" stroke="#A9B0BC" stroke-width="5" stroke-linecap="round"/>
+
+  <!-- la gata tricolor, delante; el borde del color del fondo la separa de la gris -->
+  <g transform="translate(343 305) rotate(-6) scale(0.76) translate(-256 -280)">
+    <g fill="#1B1C20" stroke="#1B1C20" stroke-width="26" stroke-linejoin="round">
+      <path d="M112 262 L132 90 Q138 70 156 82 L250 170 Z"/>
+      <path d="M400 262 L380 90 Q374 70 356 82 L262 170 Z"/>
+      <path d="M256 146 C 330 146 384 184 402 244 C 408 264 414 280 432 298 C 422 304 418 308 414 314 C 420 328 426 336 436 344 C 420 350 408 356 398 366 C 400 378 402 386 408 396 C 390 396 374 402 362 410 C 334 430 296 440 256 440 C 216 440 178 430 150 410 C 138 402 122 396 104 396 C 110 386 112 378 114 366 C 104 356 92 350 76 344 C 86 336 92 328 98 314 C 94 308 90 304 80 298 C 98 280 104 264 110 244 C 128 184 182 146 256 146 Z"/>
+    </g>
+    <path d="M112 262 L132 90 Q138 70 156 82 L250 170 Z" fill="#40383A"/>
+    <path d="M400 262 L380 90 Q374 70 356 82 L262 170 Z" fill="#DE8A45"/>
+    <path d="M142 214 L152 120 L210 176 Z" fill="#D9959B"/>
+    <path d="M370 214 L360 120 L302 176 Z" fill="#F6BDB4"/>
+    <g clip-path="url(#cara)">
+      <rect x="60" y="130" width="392" height="330" fill="#FBF8F3"/>
+      <!-- negro: media cara -->
+      <path d="M40 120 H262 C 256 170 254 214 248 252 C 244 290 226 316 196 336 C 168 354 140 358 40 372 Z" fill="#40383A"/>
+      <!-- naranja: de la oreja a la mejilla -->
+      <path d="M284 120 H470 V330 C 420 342 398 322 388 290 C 378 256 356 226 322 214 C 298 204 286 170 284 120 Z" fill="#DE8A45"/>
+    </g>
+    <circle cx="188" cy="284" r="36" fill="#D9D05E"/>
+    <circle cx="324" cy="284" r="36" fill="#D9D05E"/>
+    <ellipse cx="190" cy="285" rx="13" ry="26" fill="#18120C"/>
+    <ellipse cx="322" cy="285" rx="13" ry="26" fill="#18120C"/>
+    <circle cx="200" cy="272" r="7" fill="#FFF"/>
+    <circle cx="332" cy="272" r="7" fill="#FFF"/>
+    <path d="M234 340 Q 256 330 278 340 Q 268 362 256 363 Q 244 362 234 340 Z" fill="#EE8E99"/>
+    <path d="M256 362 V376 Q 244 390 230 382 M256 376 Q 268 390 282 382" fill="none" stroke="#9A8F8B" stroke-width="7" stroke-linecap="round"/>
+  </g>
 </svg>

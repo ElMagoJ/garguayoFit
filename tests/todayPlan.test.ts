@@ -16,9 +16,9 @@ describe('lista de ejercicios de hoy', () => {
   it('sin cambios es la del día', () => {
     expect(todayExercises(day, routine)).toBe(day.exercises)
   })
-  it('un ejercicio de otro día trae sus series y repes; uno nuevo, 3 × 8-12', () => {
+  it('un ejercicio de otro día trae sus series y repes; uno nuevo, 3 × 6-10', () => {
     expect(exerciseParams('curl', day, routine)).toEqual({ exercise: 'curl', sets: 2, reps: [10, 15], progressAt: 12 })
-    expect(exerciseParams('gluteo-polea', day, routine)).toEqual({ exercise: 'gluteo-polea', sets: 3, reps: [8, 12] })
+    expect(exerciseParams('gluteo-polea', day, routine)).toEqual({ exercise: 'gluteo-polea', sets: 3, reps: [6, 10] })
     expect(exerciseParams('press', day, routine).startWeight).toBe(20)
   })
   it('cambiar y añadir', () => {
@@ -52,7 +52,7 @@ describe('panel: cambios hechos en el gimnasio', () => {
   it('lo pasa a la rutina en lugar de otro o al final', () => {
     const r1 = applyGymChange(routine, 'a', 'gluteo-polea', 'aperturas')
     expect(r1.days[0].exercises.map((e) => e.exercise)).toEqual(['press', 'gluteo-polea'])
-    expect(r1.days[0].exercises[1]).toEqual({ exercise: 'gluteo-polea', sets: 3, reps: [8, 12] })
+    expect(r1.days[0].exercises[1]).toEqual({ exercise: 'gluteo-polea', sets: 3, reps: [6, 10] })
     const r2 = applyGymChange(routine, 'a', 'curl', null)
     expect(r2.days[0].exercises.at(-1)).toEqual({ exercise: 'curl', sets: 2, reps: [10, 15], progressAt: 12 })
     expect(routine.days[0].exercises).toHaveLength(2)

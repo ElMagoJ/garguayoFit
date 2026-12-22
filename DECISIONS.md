@@ -16,7 +16,7 @@ Registro de decisiones tomadas en modo autónomo. Cada una: qué y por qué.
 
 ## Identidad visual
 - **Nombre:** *GarguayoFit* (lo eligió el autor). Antes se llamaba *Apunta*.
-- **Logo:** la gata de casa, semi-minimalista: cabeza gris con la V blanca en la cara, orejas rosas y ojos verde-amarillo, sobre grafito `#1B1C20` (`public/icons/favicon.svg`, PNG con `npm run icons`). Se reconoce a 48 px.
+- **Logo:** las dos gatas de casa, semi-minimalistas, sobre grafito `#1B1C20`: detrás la gris (V blanca, ojos rasgados) y delante la tricolor (media cara negra, mancha naranja de la oreja a la mejilla, pelo largo en los carrillos, ojos redondos). La mitad negra cae sobre la gris para que no se pierda en el fondo oscuro. `public/icons/favicon.svg`, PNG con `npm run icons`.
 - **Tema oscuro por defecto** (lo pidió el autor) y **claro** en Ajustes → Aspecto. El tema se fija en `<html data-theme>` con un script en `index.html` antes de pintar, para que no parpadee; la elección se guarda en `localStorage` de ese móvil.
 - **Paleta 60-30-10** (lo pidió el autor, con el negro de base). Sustituye a la de azul noche + cobalto + verde + mostaza.
   | Parte | Oscuro | Claro | Uso |
@@ -215,6 +215,6 @@ Fuentes revisadas el 11/12/2026, leyendo sus páginas y ficheros de licencia:
 ## Cambiar el entreno en el gimnasio (solo para ese día)
 - En la tarjeta de cada ejercicio hay «Hacer otro en su lugar» (si aún no tiene series marcadas), «Añadir otro ejercicio» y, en los añadidos sin marcar, «Quitar este de hoy». Se elige de una lista con foto y botones grandes por músculo; el buscador es opcional.
 - El cambio vale solo para ese entreno (`SessionRow.exercises`, sin migración: campo no indexado). La rutina no cambia. Al descartar el entreno se vuelve a la lista de la rutina.
-- Series y repes de un ejercicio que no está en ese día: las que tenga en otro día de su rutina; si no está en ninguno, 3 × 8-12. La progresión sale de su historial, igual que siempre.
+- Series y repes de un ejercicio que no está en ese día: las que tenga en otro día de su rutina; si no está en ninguno, 3 × 6-10 (lo pidió el autor el 23/12; también al añadir un ejercicio en el editor de rutinas). Lo que ya estaba en las rutinas sigue en 8-12. La progresión sale de su historial, igual que siempre.
 - A Firebase no se manda nada nuevo (las reglas limitan los campos de la sesión): el panel deduce los cambios comparando las series hechas con ese día de su rutina actual. Por eso solo cuentan los entrenos posteriores a la última vez que guardaste su rutina, y de los últimos 30 días.
 - En el panel (Resumen → «Cambios en el gimnasio») decides: «Pasar a su rutina» (en lugar del que se saltó ese día, o al final del día) o «Ignorar» (se recuerda en ese navegador).

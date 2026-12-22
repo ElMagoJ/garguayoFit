@@ -3,6 +3,7 @@ import { bundledExercises, getRoutine, mediaExists, profiles } from '../content'
 import { routineWarnings, validateContent, type Routine } from '../logic/contentSchema'
 import { DEFAULT_PROGRESS_AT } from '../logic/progression'
 import { applyEdit, type ExerciseEdit, type RemotePlan } from '../logic/remoteContent'
+import { DEFAULT_EXTRA } from '../logic/todayPlan'
 import type { DashboardApi } from './api'
 import { MUSCLES } from '../logic/muscles'
 import { thumbOf } from './catalogUtils'
@@ -265,7 +266,7 @@ export function RoutinesTab({ api, plans, edits, onSaved }: { api: DashboardApi;
             setCreating(true)
           }}
           onPick={(id) => {
-            if (picker.ei === null) setRoutine(updateDay(routine, dayIdx, { exercises: [...day.exercises, { exercise: id, sets: 3, reps: [8, 12] }] }))
+            if (picker.ei === null) setRoutine(updateDay(routine, dayIdx, { exercises: [...day.exercises, { exercise: id, ...DEFAULT_EXTRA }] }))
             else setRoutine(updateExercise(routine, dayIdx, picker.ei, { exercise: id }))
             setPicker(null)
           }}

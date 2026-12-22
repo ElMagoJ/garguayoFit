@@ -851,9 +851,9 @@
 
 .done__mark {
   position: relative;
-  width: 112px;
-  height: 112px;
-  margin-bottom: 0.5rem;
+  width: 128px;
+  height: 128px;
+  margin-bottom: 1.25rem;
   animation: pop 460ms var(--ease-out) both;
 }
 
@@ -865,12 +865,12 @@
 
 .done__check {
   position: absolute;
-  right: -10px;
-  bottom: -10px;
+  right: -20px;
+  bottom: -20px;
   display: grid;
   place-items: center;
-  width: 52px;
-  height: 52px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   background: var(--leaf);
   box-shadow: 0 0 0 5px var(--chalk);

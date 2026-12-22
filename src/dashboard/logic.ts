@@ -171,17 +171,16 @@ export function routineMuscleSets(routine: Routine, musclesOf: (id: string) => r
 
 /**
  * Pasa a la rutina un cambio hecho en el gimnasio: `add` entra en el día `dayId`, en lugar de
- * `replace` (con sus series y repes) o, si no, al final (con las de otro día de la rutina o 3 × 8-12).
+ * `replace` o, si no, al final. Series y repes: las que hizo (las de otro día de la rutina o 3 × 6-10).
  */
 export function applyGymChange(routine: Routine, dayId: string, add: string, replace: string | null): Routine {
   const copy = structuredClone(routine)
   const day = copy.days.find((d) => d.id === dayId)
   if (!day || day.exercises.some((e) => e.exercise === add)) return copy
   const at = replace ? day.exercises.findIndex((e) => e.exercise === replace) : -1
-  if (at >= 0) {
-    const old = day.exercises[at]
-    day.exercises[at] = { exercise: add, sets: old.sets, reps: old.reps, ...(old.progressAt ? { progressAt: old.progressAt } : {}) }
-  } else day.exercises.push(exerciseParams(add, { ...day, exercises: [] }, copy))
+  const next = exerciseParams(add, { ...day, exercises: [] }, copy)
+  if (at >= 0) day.exercises[at] = next
+  else day.exercises.push(next)
   return copy
 }
 
