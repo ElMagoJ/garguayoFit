@@ -16,16 +16,15 @@ import { Workout } from './screens/Workout'
 import './styles/screens.css'
 import { BackupSection } from './screens/BackupSection'
 import { InstallCard } from './pwa/InstallCard'
-import { UpdateBanner } from './pwa/UpdateBanner'
+import { UpdateGate } from './pwa/UpdateGate'
 
 type Overlay = { kind: 'media'; exerciseId: string } | { kind: 'history'; exerciseId: string } | { kind: 'settings' } | { kind: 'picker' }
 
 export default function App() {
   return (
-    <>
-      <UpdateBanner />
+    <UpdateGate>
       <AppContent />
-    </>
+    </UpdateGate>
   )
 }
 

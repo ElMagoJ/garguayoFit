@@ -111,9 +111,9 @@ try {
           }
           await subirPeso(page, 4)
         }
-        // Llegar al tope del rango para provocar la subida de peso la próxima vez.
-        await page.getByRole('button', { name: 'Subir repes' }).click()
-        await page.getByRole('button', { name: 'Subir repes' }).click()
+        // Llegar a 10 repes para provocar la subida de peso la próxima vez.
+        const repes = page.getByRole('group', { name: 'Repes' }).locator('.stepper__num')
+        for (let n = Number(await repes.textContent()); n < 10; n++) await page.getByRole('button', { name: 'Subir repes' }).click()
         await page.getByRole('button', { name: 'Hecha' }).click()
         await page.waitForTimeout(120)
       }
@@ -248,15 +248,24 @@ try {
   await page.evaluate(() => navigator.serviceWorker.ready)
   await page.reload()
   await page.getByText('¿Quién va a entrenar?').waitFor()
+  await page.getByRole('button', { name: /Yoli/ }).click()
+  await enter(page)
+  await subirPeso(page, 4)
+  await page.getByRole('button', { name: 'Hecha' }).click()
   await buildAs('0.1.1-capturas')
   await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.update())
   await page.getByText('Hay una versión nueva').waitFor({ timeout: 20_000 })
   await page.waitForTimeout(400)
   await page.screenshot({ path: resolve(dir, '13-version-nueva.png') })
   console.log('  412/13-version-nueva.png')
+  // Es obligatoria: solo hay un botón y recargar no la quita. El entreno a medias sigue ahí después.
+  await page.reload()
+  await page.getByText('Hay una versión nueva').waitFor({ timeout: 20_000 })
+  if ((await page.getByRole('button').count()) !== 1) throw new Error('La actualización se puede saltar')
   await page.getByRole('button', { name: 'Actualizar' }).click()
-  await page.getByText('¿Quién va a entrenar?').waitFor()
-  await page.getByRole('button', { name: /Yoli/ }).click()
+  await page.getByText('Ejercicio 1 de').waitFor({ timeout: 20_000 })
+  await page.locator('.set--done').first().waitFor()
+  console.log('  ✓ actualización obligatoria, sin perder la serie marcada')
   await page.getByRole('button', { name: 'Ajustes' }).click()
   const version = await page.getByText(/^Versión /).textContent()
   console.log(`  Tras actualizar: ${version}`)

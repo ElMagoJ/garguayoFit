@@ -16,7 +16,7 @@ Dudas que solo puedes resolver tú. Mientras tanto he tomado la opción indicada
 
 ## Antes de Nochebuena (19/12)
 
-6. **Rutinas de verdad para la familia.** ~~Empuje y Tirón~~ **Resuelto (19/12):** Jaco, Yoli y Celia ya usan la PPL buena (`ppl`), la misma que Pruebas. Pierna montado el 22/12 (prensa, extensión de cuádriceps, curl femoral sentado, aductores, abductores y gemelos en máquina de pie; 3 × 8-12).
+6. **Rutinas de verdad para la familia.** ~~Empuje y Tirón~~ **Resuelto (19/12):** Jaco, Yoli y Celia ya usan la PPL buena (`ppl`), la misma que Pruebas. Pierna montado el 22/12 (prensa, extensión de cuádriceps, curl femoral sentado, aductores, abductores y gemelos en máquina de pie; 3 × 6-10 desde el 23/12).
 7. ~~¿Quito Pruebas de «Cambiar de persona»?~~ **Decidido:** se queda visible la primera semana; cuando los tres la hayan probado, se esconde.
 8. **¿«Incluir Pruebas» desmarcado por defecto en el panel?** Ahora viene marcado porque de momento solo Pruebas tiene datos. Cuando empiece la familia, mejor desmarcado.
 

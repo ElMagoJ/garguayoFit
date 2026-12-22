@@ -146,7 +146,7 @@ Fuentes revisadas el 11/12/2026, leyendo sus páginas y ficheros de licencia:
 
 ## Cambiar foto o animación desde el panel
 - Lo pidió el autor: corregir medios sin tener que pedírmelo. En Ejercicios → «Cambiar foto o animación»: buscar en free-exercise-db (el GIF se monta en el navegador con la misma función que el importador) o subir un vídeo/imagen propio, y «Guardar y publicar».
-- **Cómo publica:** un commit en `main` por la API de GitHub (blobs → árbol → commit → mover la rama sin forzar) con `content/exercises.json` actualizado, el archivo nuevo y el borrado del que ya no use ningún ejercicio. El workflow de siempre despliega en 2-3 minutos y los móviles ven "Hay una versión nueva". Los medios siguen dentro de la app: funcionan sin conexión.
+- **Cómo publica:** un commit en `main` por la API de GitHub (blobs → árbol → commit → mover la rama sin forzar) con `content/exercises.json` actualizado, el archivo nuevo y el borrado del que ya no use ningún ejercicio. El workflow de siempre despliega en 2-3 minutos y los móviles ven "Hay una versión nueva" (obligatoria). Los medios siguen dentro de la app: funcionan sin conexión.
 - **Por qué no Firebase Storage:** es de pago en el plan actual, y además los archivos dejarían de ir dentro de la app.
 - **La clave:** fine-grained token de GitHub limitado al repositorio garguayoFit con "Contents: Read and write". El autor la pega en el panel y se guarda solo en el `localStorage` de ese navegador; no va en el código ni en Firebase. Para revocarla, GitHub → Settings → Developer settings → Fine-grained tokens.
 - Nombres de archivo con sufijo de tiempo (`curl-bayesian-m3x9.mp4`) para que el móvil no siga mostrando uno viejo de la caché.
@@ -215,6 +215,8 @@ Fuentes revisadas el 11/12/2026, leyendo sus páginas y ficheros de licencia:
 ## Cambiar el entreno en el gimnasio (solo para ese día)
 - En la tarjeta de cada ejercicio hay «Hacer otro en su lugar» (si aún no tiene series marcadas), «Añadir otro ejercicio» y, en los añadidos sin marcar, «Quitar este de hoy». Se elige de una lista con foto y botones grandes por músculo; el buscador es opcional.
 - El cambio vale solo para ese entreno (`SessionRow.exercises`, sin migración: campo no indexado). La rutina no cambia. Al descartar el entreno se vuelve a la lista de la rutina.
-- Series y repes de un ejercicio que no está en ese día: las que tenga en otro día de su rutina; si no está en ninguno, 3 × 6-10 (lo pidió el autor el 23/12; también al añadir un ejercicio en el editor de rutinas). Lo que ya estaba en las rutinas sigue en 8-12. La progresión sale de su historial, igual que siempre.
+- Series y repes de un ejercicio que no está en ese día: las que tenga en otro día de su rutina; si no está en ninguno, 3 × 6-10 (lo pidió el autor el 23/12; también al añadir un ejercicio en el editor de rutinas). Ese mismo día los 17 de la PPL pasaron también de 8-12 a 6-10. La progresión sale de su historial, igual que siempre.
 - A Firebase no se manda nada nuevo (las reglas limitan los campos de la sesión): el panel deduce los cambios comparando las series hechas con ese día de su rutina actual. Por eso solo cuentan los entrenos posteriores a la última vez que guardaste su rutina, y de los últimos 30 días.
 - En el panel (Resumen → «Cambios en el gimnasio») decides: «Pasar a su rutina» (en lugar del que se saltó ese día, o al final del día) o «Ignorar» (se recuerda en ese navegador).
+
+- **Actualización obligatoria (23/12, lo pidió el autor):** cuando hay versión nueva descargada, `UpdateGate` sustituye a la app por una pantalla con un solo botón. Sin conexión no aparece salvo que ya estuviera descargada, no pierde el entreno (cada cambio va directo a IndexedDB) y, si el cambio de versión no recarga solo en 5 s, se recarga a mano.

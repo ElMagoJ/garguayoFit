@@ -13,6 +13,7 @@ import { readFileSync } from 'node:fs'
 const content = (f: string) => JSON.parse(readFileSync(new URL(`../content/${f}`, import.meta.url), 'utf8'))
 const ROUTINES = content('routines.json')
 const FIRST = ROUTINES.routines.find((r: { id: string }) => r.id === ROUTINES.profiles.find((p: { id: string }) => p.id === 'jaco').routine).days[0].exercises[0]
+const TIRON = ROUTINES.routines.find((r: { id: string }) => r.id === ROUTINES.profiles.find((p: { id: string }) => p.id === 'jaco').routine).days[1].exercises[0]
 const INC: number = content('exercises.json').exercises.find((e: { id: string }) => e.id === FIRST.exercise).weightIncrement
 const UP = 40 + INC
 const UP_TXT = String(UP).replace('.', ',')
@@ -101,7 +102,7 @@ try {
   check((await dayTitle(page)).includes('Empuje'), 'empieza por Empuje')
   // Ejercicio 1: 40 kg, 2.ª serie con 10 → la próxima vez debe subir.
   await doSet(page, 11, '40')
-  check((await current(page)) === '40x8', 'la 2.ª serie copia el peso escrito en la 1.ª (40 kg)')
+  check((await current(page)) === `40x${FIRST.reps[0]}`, 'la 2.ª serie copia el peso escrito en la 1.ª (40 kg)')
   await doSet(page, 10)
   await doSet(page, 8)
   check(await page.getByRole('button', { name: 'Hacer otra serie' }).isVisible(), 'al acabar las series sale «Hacer otra serie»')
@@ -199,7 +200,7 @@ try {
   console.log('Día 9: Tirón con 30 kg 10 la última vez (1 serie) → sin 2.ª serie no sube')
   await openOn(page, 9)
   await start(page)
-  check((await current(page)) === '30x11', 'con una sola serie hecha no sube: mismo peso, una repe más')
+  check((await current(page)) === `30x${Math.min(11, TIRON.reps[1])}`, 'con una sola serie hecha no sube: mismo peso, una repe más sin pasar del máximo')
   await terminar(page, /No has marcado ninguna serie/)
   await page.getByRole('button', { name: 'Salir sin guardar' }).click()
 
