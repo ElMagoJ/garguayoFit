@@ -63,9 +63,49 @@ export function guessAccessory(name: string): string | null {
   return map.find(([re]) => re.test(n))?.[1] ?? null
 }
 
+/** Ancho máximo de las animaciones: van todas dentro de la app y cada móvil se las descarga enteras. */
+const GIF_MAX_WIDTH = 640
+
+interface Bitmap {
+  width: number
+  height: number
+  data: Uint8Array
+}
+
+/** Reduce la imagen promediando los píxeles que caen en cada uno nuevo. Nunca la amplía. */
+export function shrink(img: Bitmap, maxWidth = GIF_MAX_WIDTH): Bitmap {
+  if (img.width <= maxWidth) return img
+  const k = img.width / maxWidth
+  const width = maxWidth
+  const height = Math.round(img.height / k)
+  const data = new Uint8Array(width * height * 4)
+  for (let y = 0; y < height; y++) {
+    const y0 = Math.floor(y * k)
+    const y1 = Math.min(img.height, Math.max(y0 + 1, Math.ceil((y + 1) * k)))
+    for (let x = 0; x < width; x++) {
+      const x0 = Math.floor(x * k)
+      const x1 = Math.min(img.width, Math.max(x0 + 1, Math.ceil((x + 1) * k)))
+      const sum = [0, 0, 0, 0]
+      let total = 0
+      for (let sy = y0; sy < y1; sy++) {
+        const wy = Math.min(sy + 1, (y + 1) * k) - Math.max(sy, y * k)
+        for (let sx = x0; sx < x1; sx++) {
+          const w = wy * (Math.min(sx + 1, (x + 1) * k) - Math.max(sx, x * k))
+          if (w <= 0) continue
+          const i = (sy * img.width + sx) * 4
+          for (let c = 0; c < 4; c++) sum[c] += img.data[i + c] * w
+          total += w
+        }
+      }
+      for (let c = 0; c < 4; c++) data[(y * width + x) * 4 + c] = Math.round(sum[c] / total)
+    }
+  }
+  return { width, height, data }
+}
+
 /** Combina fotogramas JPG en un GIF animado que se repite. */
 export function framesToGif(jpgs: Uint8Array[], delayMs = 900): Uint8Array {
-  const decoded = jpgs.map((b) => jpeg.decode(b, { useTArray: true, formatAsRGBA: true }))
+  const decoded = jpgs.map((b) => shrink(jpeg.decode(b, { useTArray: true, formatAsRGBA: true })))
   const { width, height } = decoded[0]
   const frames = decoded.filter((d) => d.width === width && d.height === height)
   // Paleta común a partir de todos los fotogramas, para que no parpadee.

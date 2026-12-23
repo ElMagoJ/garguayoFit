@@ -516,6 +516,625 @@
         "license": "Unlicense (dominio público)",
         "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Standing_Calf_Raises"
       }
+    },
+    {
+      "id": "press-pecho-maquina",
+      "name": "Press de pecho en máquina: empujar al frente",
+      "photo": null,
+      "accessory": "Agarres de la máquina",
+      "pulleyHeight": null,
+      "weightIncrement": 2.5,
+      "muscles": [
+        "pecho",
+        "hombro-anterior",
+        "triceps"
+      ],
+      "media": {
+        "type": "gif",
+        "src": "media/gifs/press-pecho-maquina.gif",
+        "credit": "Animación: free-exercise-db (dominio público)"
+      },
+      "source": {
+        "db": "free-exercise-db",
+        "id": "Machine_Bench_Press",
+        "name": "Machine Bench Press",
+        "license": "Unlicense (dominio público)",
+        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Machine_Bench_Press"
+      }
+    },
+    {
+      "id": "press-pecho-mancuernas",
+      "name": "Press de pecho con mancuernas: tumbado, empujar hacia arriba",
+      "photo": null,
+      "accessory": "Dos mancuernas (apunta el peso de una)",
+      "pulleyHeight": null,
+      "weightIncrement": 2.5,
+      "muscles": [
+        "pecho",
+        "hombro-anterior",
+        "triceps"
+      ],
+      "media": {
+        "type": "gif",
+        "src": "media/gifs/press-pecho-mancuernas.gif",
+        "credit": "Animación: free-exercise-db (dominio público)"
+      },
+      "source": {
+        "db": "free-exercise-db",
+        "id": "Dumbbell_Bench_Press",
+        "name": "Dumbbell Bench Press",
+        "license": "Unlicense (dominio público)",
+        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Dumbbell_Bench_Press"
+      }
+    },
+    {
+      "id": "cruces-polea",
+      "name": "Cruces en polea: juntar las manos por delante",
+      "photo": null,
+      "accessory": "Dos manerales, uno en cada polea",
+      "pulleyHeight": "Arriba",
+      "weightIncrement": 2.5,
+      "muscles": [
+        "pecho"
+      ],
+      "media": {
+        "type": "gif",
+        "src": "media/gifs/cruces-polea.gif",
+        "credit": "Animación: free-exercise-db (dominio público)"
+      },
+      "source": {
+        "db": "free-exercise-db",
+        "id": "Cable_Crossover",
+        "name": "Cable Crossover",
+        "license": "Unlicense (dominio público)",
+        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Cable_Crossover"
+      }
+    },
+    {
+      "id": "press-hombros-mancuernas",
+      "name": "Press de hombros con mancuernas: empujar hacia arriba",
+      "photo": null,
+      "accessory": "Dos mancuernas (apunta el peso de una)",
+      "pulleyHeight": null,
+      "weightIncrement": 2.5,
+      "muscles": [
+        "hombro-anterior",
+        "triceps"
+      ],
+      "media": {
+        "type": "gif",
+        "src": "media/gifs/press-hombros-mancuernas.gif",
+        "credit": "Animación: free-exercise-db (dominio público)"
+      },
+      "source": {
+        "db": "free-exercise-db",
+        "id": "Dumbbell_Shoulder_Press",
+        "name": "Dumbbell Shoulder Press",
+        "license": "Unlicense (dominio público)",
+        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Dumbbell_Shoulder_Press"
+      }
+    },
+    {
+      "id": "elevaciones-laterales-mancuernas",
+      "name": "Elevaciones laterales con mancuernas: subir los brazos hacia los lados",
+      "photo": null,
+      "accessory": "Dos mancuernas (apunta el peso de una)",
+      "pulleyHeight": null,
+      "weightIncrement": 2.5,
+      "muscles": [
+        "hombro-medio"
+      ],
+      "media": {
+        "type": "gif",
+        "src": "media/gifs/elevaciones-laterales-mancuernas.gif",
+        "credit": "Animación: free-exercise-db (dominio público)"
+      },
+      "source": {
+        "db": "free-exercise-db",
+        "id": "Side_Lateral_Raise",
+        "name": "Side Lateral Raise",
+        "license": "Unlicense (dominio público)",
+        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Side_Lateral_Raise"
+      }
+    },
+    {
+      "id": "face-pull",
+      "name": "Tirón a la cara con cuerda (face pull)",
+      "photo": null,
+      "accessory": "Cuerda",
+      "pulleyHeight": "A la altura de la cara o un poco más alta",
+      "weightIncrement": 2.5,
+      "muscles": [
+        "espalda-alta",
+        "hombro-posterior"
+      ],
+      "media": {
+        "type": "gif",
+        "src": "media/gifs/face-pull.gif",
+        "credit": "Animación: free-exercise-db (dominio público)"
+      },
+      "source": {
+        "db": "free-exercise-db",
+        "id": "Face_Pull",
+        "name": "Face Pull",
+        "license": "Unlicense (dominio público)",
+        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Face_Pull"
+      }
+    },
+    {
+      "id": "pushdown-cuerda",
+      "name": "Polea alta con cuerda: empujar hacia abajo",
+      "photo": null,
+      "accessory": "Cuerda",
+      "pulleyHeight": "Arriba del todo",
+      "weightIncrement": 2.5,
+      "muscles": [
+        "triceps"
+      ],
+      "media": {
+        "type": "gif",
+        "src": "media/gifs/pushdown-cuerda.gif",
+        "credit": "Animación: free-exercise-db (dominio público)"
+      },
+      "source": {
+        "db": "free-exercise-db",
+        "id": "Triceps_Pushdown_-_Rope_Attachment",
+        "name": "Triceps Pushdown - Rope Attachment",
+        "license": "Unlicense (dominio público)",
+        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Triceps_Pushdown_-_Rope_Attachment"
+      }
+    },
+    {
+      "id": "jalon-polea-barra",
+      "name": "Jalón al pecho en polea con barra larga",
+      "photo": null,
+      "accessory": "Barra larga",
+      "pulleyHeight": null,
+      "weightIncrement": 2.5,
+      "muscles": [
+        "dorsales",
+        "biceps"
+      ],
+      "media": {
+        "type": "gif",
+        "src": "media/gifs/jalon-polea-barra.gif",
+        "credit": "Animación: free-exercise-db (dominio público)"
+      },
+      "source": {
+        "db": "free-exercise-db",
+        "id": "Wide-Grip_Lat_Pulldown",
+        "name": "Wide-Grip Lat Pulldown",
+        "license": "Unlicense (dominio público)",
+        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Wide-Grip_Lat_Pulldown"
+      }
+    },
+    {
+      "id": "pullover-polea",
+      "name": "Polea alta con los brazos estirados: bajar la barra hasta los muslos",
+      "photo": null,
+      "accessory": "Barra",
+      "pulleyHeight": "Arriba del todo",
+      "weightIncrement": 2.5,
+      "muscles": [
+        "dorsales"
+      ],
+      "media": {
+        "type": "gif",
+        "src": "media/gifs/pullover-polea.gif",
+        "credit": "Animación: free-exercise-db (dominio público)"
+      },
+      "source": {
+        "db": "free-exercise-db",
+        "id": "Straight-Arm_Pulldown",
+        "name": "Straight-Arm Pulldown",
+        "license": "Unlicense (dominio público)",
+        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Straight-Arm_Pulldown"
+      }
+    },
+    {
+      "id": "remo-maquina",
+      "name": "Remo en máquina: tirar hacia atrás",
+      "photo": null,
+      "accessory": "Agarres de la máquina",
+      "pulleyHeight": null,
+      "weightIncrement": 2.5,
+      "muscles": [
+        "dorsales",
+        "espalda-alta",
+        "biceps"
+      ],
+      "media": {
+        "type": "gif",
+        "src": "media/gifs/remo-maquina.gif",
+        "credit": "Animación: free-exercise-db (dominio público)"
+      },
+      "source": {
+        "db": "free-exercise-db",
+        "id": "Leverage_Iso_Row",
+        "name": "Leverage Iso Row",
+        "license": "Unlicense (dominio público)",
+        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Leverage_Iso_Row"
+      }
+    },
+    {
+      "id": "remo-mancuerna",
+      "name": "Remo con mancuerna, un brazo cada vez",
+      "photo": null,
+      "accessory": "Una mancuerna y un banco",
+      "pulleyHeight": null,
+      "weightIncrement": 2.5,
+      "muscles": [
+        "dorsales",
+        "espalda-alta",
+        "biceps"
+      ],
+      "media": {
+        "type": "gif",
+        "src": "media/gifs/remo-mancuerna.gif",
+        "credit": "Animación: free-exercise-db (dominio público)"
+      },
+      "source": {
+        "db": "free-exercise-db",
+        "id": "One-Arm_Dumbbell_Row",
+        "name": "One-Arm Dumbbell Row",
+        "license": "Unlicense (dominio público)",
+        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/One-Arm_Dumbbell_Row"
+      }
+    },
+    {
+      "id": "curl-polea-barra",
+      "name": "Curl de bíceps en polea con barra",
+      "photo": null,
+      "accessory": "Barra",
+      "pulleyHeight": "Abajo del todo",
+      "weightIncrement": 2.5,
+      "muscles": [
+        "biceps"
+      ],
+      "media": {
+        "type": "gif",
+        "src": "media/gifs/curl-polea-barra.gif",
+        "credit": "Animación: free-exercise-db (dominio público)"
+      },
+      "source": {
+        "db": "free-exercise-db",
+        "id": "Standing_Biceps_Cable_Curl",
+        "name": "Standing Biceps Cable Curl",
+        "license": "Unlicense (dominio público)",
+        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Standing_Biceps_Cable_Curl"
+      }
+    },
+    {
+      "id": "curl-martillo",
+      "name": "Curl martillo con mancuernas: palmas mirándose",
+      "photo": null,
+      "accessory": "Dos mancuernas (apunta el peso de una)",
+      "pulleyHeight": null,
+      "weightIncrement": 2.5,
+      "muscles": [
+        "biceps",
+        "antebrazo"
+      ],
+      "media": {
+        "type": "gif",
+        "src": "media/gifs/curl-martillo.gif",
+        "credit": "Animación: free-exercise-db (dominio público)"
+      },
+      "source": {
+        "db": "free-exercise-db",
+        "id": "Hammer_Curls",
+        "name": "Hammer Curls",
+        "license": "Unlicense (dominio público)",
+        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Hammer_Curls"
+      }
+    },
+    {
+      "id": "curl-muneca",
+      "name": "Curl de muñeca con mancuernas: antebrazos apoyados en el banco",
+      "photo": null,
+      "accessory": "Dos mancuernas (apunta el peso de una)",
+      "pulleyHeight": null,
+      "weightIncrement": 2.5,
+      "muscles": [
+        "antebrazo"
+      ],
+      "media": {
+        "type": "gif",
+        "src": "media/gifs/curl-muneca.gif",
+        "credit": "Animación: free-exercise-db (dominio público)"
+      },
+      "source": {
+        "db": "free-exercise-db",
+        "id": "Palms-Up_Dumbbell_Wrist_Curl_Over_A_Bench",
+        "name": "Palms-Up Dumbbell Wrist Curl Over A Bench",
+        "license": "Unlicense (dominio público)",
+        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Palms-Up_Dumbbell_Wrist_Curl_Over_A_Bench"
+      }
+    },
+    {
+      "id": "patada-gluteo-polea",
+      "name": "Elevaciones de glúteo en polea: llevar la pierna hacia atrás",
+      "photo": null,
+      "accessory": "Tobillera",
+      "pulleyHeight": "Abajo del todo",
+      "weightIncrement": 2.5,
+      "muscles": [
+        "gluteo"
+      ],
+      "media": {
+        "type": "gif",
+        "src": "media/gifs/patada-gluteo-polea.gif",
+        "credit": "Animación: free-exercise-db (dominio público)"
+      },
+      "source": {
+        "db": "free-exercise-db",
+        "id": "One-Legged_Cable_Kickback",
+        "name": "One-Legged Cable Kickback",
+        "license": "Unlicense (dominio público)",
+        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/One-Legged_Cable_Kickback"
+      }
+    },
+    {
+      "id": "hip-thrust",
+      "name": "Hip thrust con barra: espalda en el banco, subir la cadera",
+      "photo": null,
+      "accessory": "Barra y banco",
+      "pulleyHeight": null,
+      "weightIncrement": 2.5,
+      "muscles": [
+        "gluteo",
+        "femoral"
+      ],
+      "media": {
+        "type": "gif",
+        "src": "media/gifs/hip-thrust.gif",
+        "credit": "Animación: free-exercise-db (dominio público)"
+      },
+      "source": {
+        "db": "free-exercise-db",
+        "id": "Barbell_Hip_Thrust",
+        "name": "Barbell Hip Thrust",
+        "license": "Unlicense (dominio público)",
+        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Barbell_Hip_Thrust"
+      }
+    },
+    {
+      "id": "pull-through",
+      "name": "Tirón de cadera en polea: cuerda entre las piernas, de espaldas",
+      "photo": null,
+      "accessory": "Cuerda",
+      "pulleyHeight": "Abajo del todo",
+      "weightIncrement": 2.5,
+      "muscles": [
+        "gluteo",
+        "femoral"
+      ],
+      "media": {
+        "type": "gif",
+        "src": "media/gifs/pull-through.gif",
+        "credit": "Animación: free-exercise-db (dominio público)"
+      },
+      "source": {
+        "db": "free-exercise-db",
+        "id": "Pull_Through",
+        "name": "Pull Through",
+        "license": "Unlicense (dominio público)",
+        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Pull_Through"
+      }
+    },
+    {
+      "id": "sentadilla-goblet",
+      "name": "Sentadilla con una pesa agarrada al pecho",
+      "photo": null,
+      "accessory": "Una pesa rusa o mancuerna",
+      "pulleyHeight": null,
+      "weightIncrement": 2.5,
+      "muscles": [
+        "gluteo",
+        "cuadriceps"
+      ],
+      "media": {
+        "type": "gif",
+        "src": "media/gifs/sentadilla-goblet.gif",
+        "credit": "Animación: free-exercise-db (dominio público)"
+      },
+      "source": {
+        "db": "free-exercise-db",
+        "id": "Goblet_Squat",
+        "name": "Goblet Squat",
+        "license": "Unlicense (dominio público)",
+        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Goblet_Squat"
+      }
+    },
+    {
+      "id": "sentadilla-smith",
+      "name": "Sentadilla en la máquina Smith",
+      "photo": null,
+      "accessory": "Barra de la máquina Smith",
+      "pulleyHeight": null,
+      "weightIncrement": 2.5,
+      "muscles": [
+        "gluteo",
+        "cuadriceps"
+      ],
+      "media": {
+        "type": "gif",
+        "src": "media/gifs/sentadilla-smith.gif",
+        "credit": "Animación: free-exercise-db (dominio público)"
+      },
+      "source": {
+        "db": "free-exercise-db",
+        "id": "Smith_Machine_Squat",
+        "name": "Smith Machine Squat",
+        "license": "Unlicense (dominio público)",
+        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Smith_Machine_Squat"
+      }
+    },
+    {
+      "id": "zancadas-mancuernas",
+      "name": "Zancadas con mancuernas",
+      "photo": null,
+      "accessory": "Dos mancuernas (apunta el peso de una)",
+      "pulleyHeight": null,
+      "weightIncrement": 2.5,
+      "muscles": [
+        "gluteo",
+        "cuadriceps"
+      ],
+      "media": {
+        "type": "gif",
+        "src": "media/gifs/zancadas-mancuernas.gif",
+        "credit": "Animación: free-exercise-db (dominio público)"
+      },
+      "source": {
+        "db": "free-exercise-db",
+        "id": "Dumbbell_Lunges",
+        "name": "Dumbbell Lunges",
+        "license": "Unlicense (dominio público)",
+        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Dumbbell_Lunges"
+      }
+    },
+    {
+      "id": "peso-muerto-rumano",
+      "name": "Peso muerto rumano con barra: bajar con la espalda recta",
+      "photo": null,
+      "accessory": "Barra",
+      "pulleyHeight": null,
+      "weightIncrement": 2.5,
+      "muscles": [
+        "gluteo",
+        "femoral",
+        "lumbar"
+      ],
+      "media": {
+        "type": "gif",
+        "src": "media/gifs/peso-muerto-rumano.gif",
+        "credit": "Animación: free-exercise-db (dominio público)"
+      },
+      "source": {
+        "db": "free-exercise-db",
+        "id": "Romanian_Deadlift",
+        "name": "Romanian Deadlift",
+        "license": "Unlicense (dominio público)",
+        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Romanian_Deadlift"
+      }
+    },
+    {
+      "id": "curl-femoral-tumbado",
+      "name": "Curl femoral tumbado: doblar las rodillas hacia arriba",
+      "photo": null,
+      "accessory": null,
+      "pulleyHeight": null,
+      "weightIncrement": 2.5,
+      "muscles": [
+        "femoral"
+      ],
+      "media": {
+        "type": "gif",
+        "src": "media/gifs/curl-femoral-tumbado.gif",
+        "credit": "Animación: free-exercise-db (dominio público)"
+      },
+      "source": {
+        "db": "free-exercise-db",
+        "id": "Lying_Leg_Curls",
+        "name": "Lying Leg Curls",
+        "license": "Unlicense (dominio público)",
+        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Lying_Leg_Curls"
+      }
+    },
+    {
+      "id": "gemelos-sentado",
+      "name": "Gemelos sentado: subir de puntillas",
+      "photo": null,
+      "accessory": null,
+      "pulleyHeight": null,
+      "weightIncrement": 2.5,
+      "muscles": [
+        "gemelos"
+      ],
+      "media": {
+        "type": "gif",
+        "src": "media/gifs/gemelos-sentado.gif",
+        "credit": "Animación: free-exercise-db (dominio público)"
+      },
+      "source": {
+        "db": "free-exercise-db",
+        "id": "Seated_Calf_Raise",
+        "name": "Seated Calf Raise",
+        "license": "Unlicense (dominio público)",
+        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Seated_Calf_Raise"
+      }
+    },
+    {
+      "id": "abdominales-maquina",
+      "name": "Abdominales en máquina: encoger la tripa hacia delante",
+      "photo": null,
+      "accessory": "Agarres de la máquina",
+      "pulleyHeight": null,
+      "weightIncrement": 2.5,
+      "muscles": [
+        "abs"
+      ],
+      "media": {
+        "type": "gif",
+        "src": "media/gifs/abdominales-maquina.gif",
+        "credit": "Animación: free-exercise-db (dominio público)"
+      },
+      "source": {
+        "db": "free-exercise-db",
+        "id": "Ab_Crunch_Machine",
+        "name": "Ab Crunch Machine",
+        "license": "Unlicense (dominio público)",
+        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Ab_Crunch_Machine"
+      }
+    },
+    {
+      "id": "abdominales-polea",
+      "name": "Abdominales en polea: de rodillas, encoger la tripa",
+      "photo": null,
+      "accessory": "Cuerda",
+      "pulleyHeight": "Arriba del todo",
+      "weightIncrement": 2.5,
+      "muscles": [
+        "abs"
+      ],
+      "media": {
+        "type": "gif",
+        "src": "media/gifs/abdominales-polea.gif",
+        "credit": "Animación: free-exercise-db (dominio público)"
+      },
+      "source": {
+        "db": "free-exercise-db",
+        "id": "Cable_Crunch",
+        "name": "Cable Crunch",
+        "license": "Unlicense (dominio público)",
+        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Cable_Crunch"
+      }
+    },
+    {
+      "id": "extension-lumbar",
+      "name": "Extensión lumbar en banco: bajar y subir el tronco",
+      "photo": null,
+      "accessory": null,
+      "pulleyHeight": null,
+      "weightIncrement": 0,
+      "muscles": [
+        "gluteo",
+        "femoral",
+        "lumbar"
+      ],
+      "media": {
+        "type": "gif",
+        "src": "media/gifs/extension-lumbar.gif",
+        "credit": "Animación: free-exercise-db (dominio público)"
+      },
+      "source": {
+        "db": "free-exercise-db",
+        "id": "Hyperextensions_Back_Extensions",
+        "name": "Hyperextensions (Back Extensions)",
+        "license": "Unlicense (dominio público)",
+        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Hyperextensions_Back_Extensions"
+      }
     }
   ]
 }
