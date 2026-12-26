@@ -87,7 +87,7 @@
      durante la animación y ya no la vuelve a estrechar (la barra de abajo queda torcida). */
   overflow-x: clip;
   /* hueco para la barra inferior fija */
-  padding-bottom: calc(var(--tap-xl) + 40px + var(--safe-bottom));
+  padding-bottom: calc(var(--tap-xl) + 40px + var(--safe-bottom) + var(--typing-room, 0px));
 }
 
 .topbar__sub {
@@ -185,7 +185,7 @@
   visibility: hidden;
 }
 
-.is-typing .workout {
+.is-typing .chooser {
   padding-bottom: 80lvh;
 }
 
@@ -579,6 +579,13 @@
 
 .stepper__value:active {
   background: var(--paper);
+}
+
+/* En 320 px, que quepa «102,5». */
+@media (max-width: 340px) {
+  .stepper__row {
+    grid-template-columns: 56px minmax(0, 1fr) 56px;
+  }
 }
 
 .stepper__input {

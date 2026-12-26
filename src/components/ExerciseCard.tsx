@@ -2,7 +2,7 @@ import { History, Play, Plus, TrendingUp } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { mediaUrl } from '../content'
-import { addExtraSet, lastDoneSets, planFor, removeExtraSet, updateSet } from '../db/repo'
+import { addExtraSet, db, lastDoneSets, planFor, removeExtraSet, updateSet } from '../db/repo'
 import { cardioOf, DEFAULT_CARDIO, isCardio } from '../logic/cardio'
 import { shortAgo } from '../logic/dates'
 import { DEFAULT_PROGRESS_AT } from '../logic/progression'
@@ -42,6 +42,14 @@ export function ExerciseCard({ session, exercise, routineEx, sets, onShowMedia, 
 
   // Si a una fila de cardio le falta algún dato, se guarda entera: con uno solo no valdría.
   const missing = (s: SetRow) => (cardio && !cardioOf(s) ? DEFAULT_CARDIO : {})
+
+  // Se vuelve a leer la serie: si se toca «Hecha» con el teclado abierto, lo que se acaba de escribir
+  // ya está guardado, pero esta tarjeta aún enseña lo de antes.
+  const onDone = async (shown: SetRow) => {
+    const s = (await db.sets.get(shown.id!)) ?? shown
+    if (!cardio && exercise.weightIncrement > 0 && s.weight === 0) setZeroCheck(s)
+    else markDone(s)
+  }
 
   const markDone = (s: SetRow) => {
     navigator.vibrate?.(30)
@@ -121,7 +129,7 @@ export function ExerciseCard({ session, exercise, routineEx, sets, onShowMedia, 
               onRemove={s.extra && !s.done ? () => removeExtraSet(s.id!) : undefined}
               onExpand={() => setOpen(i)}
               onChange={(patch) => updateSet(s.id!, { ...missing(s), ...patch })}
-              onDone={() => (!cardio && exercise.weightIncrement > 0 && s.weight === 0 ? setZeroCheck(s) : markDone(s))}
+              onDone={() => void onDone(s)}
               onUndo={() => {
                 updateSet(s.id!, { done: false })
                 setOpen(i, doneCount - 1)

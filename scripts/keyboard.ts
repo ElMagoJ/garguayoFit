@@ -58,12 +58,39 @@ async function run(name: string, width: number, height: number, font: string, ca
     check(shown !== text && shown !== '0', `${label}: escribir ${text} y tocar + suma (${shown})`)
     check(await p.locator('.bottombar').isVisible(), `${label}: al acabar vuelve la barra de abajo`)
   }
+  // Cerrar el teclado con el gesto de atrás: Android deja el campo activo, pero todo vuelve a su sitio.
+  const last0 = field(cardio ? 'Inclinación' : 'Repes')
+  await last0.locator('.stepper__value').tap()
+  await p.setViewportSize({ width, height: free })
+  await p.waitForTimeout(150)
+  await p.keyboard.type('7')
+  await p.setViewportSize({ width, height })
+  await p.waitForTimeout(600)
+  check((await last0.locator('.stepper__num').innerText()) === '7' && (await p.locator('.bottombar').isVisible()), 'cerrar el teclado con el gesto de atrás guarda y devuelve la barra')
+  // Doble toque en el número: el segundo no puede caer en lo que haya quedado debajo.
+  const num = last0.locator('.stepper__value')
+  await num.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().bottom - innerHeight + 130))
+  const b = (await num.boundingBox())!
+  await p.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2)
+  await p.waitForTimeout(150)
+  await p.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2)
+  await p.waitForTimeout(200)
+  check((await p.evaluate(() => document.activeElement?.tagName)) === 'INPUT' && (await p.locator('.set--done').count()) === 0, 'un doble toque en el número no pulsa otro botón')
+  // Al acabar, la página no se mueve: tocar + otra vez en el mismo sitio sigue siendo el mismo +.
+  const plus = last0.getByRole('button', { name: /^Subir/ })
+  await plus.tap()
+  await p.waitForTimeout(50)
+  const before = (await plus.boundingBox())!.y
+  await p.waitForTimeout(700)
+  check(Math.abs((await plus.boundingBox())!.y - before) < 2, 'al terminar de escribir la página no salta')
   const last = field(cardio ? 'Inclinación' : 'Repes')
-  await last.locator('.stepper__value').tap()
-  await last.getByRole('textbox').fill('8')
+  const typed = cardio ? last : field('Peso')
+  await typed.locator('.stepper__value').tap()
+  await typed.getByRole('textbox').fill(cardio ? '8' : '60')
   await p.locator('.set--open .set__done').tap()
   await p.waitForTimeout(500)
   check((await p.locator('.set--done').count()) === 1, 'escribir y tocar «Hecho» sin cerrar el teclado marca la serie')
+  if (!cardio) check((await p.locator('.set__summary').allInnerTexts()).every((t) => t.startsWith('60')) && (await field('Peso').locator('.stepper__num').innerText()) === '60', 'y el peso escrito pasa a las series siguientes')
   await ctx.close()
 }
 
