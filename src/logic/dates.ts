@@ -8,10 +8,12 @@ export function dayKey(ms: number): string {
 export const sameDay = (a: number, b: number) => dayKey(a) === dayKey(b)
 
 const dateFmt = new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })
+const dateYearFmt = new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
-/** "jueves, 10 de diciembre" → "Jueves 10 de diciembre" */
-export function longDate(ms: number): string {
-  const s = dateFmt.format(new Date(ms)).replace(',', '')
+/** "jueves, 10 de diciembre" → "Jueves 10 de diciembre" (con el año si no es este). */
+export function longDate(ms: number, now = Date.now()): string {
+  const sameYear = new Date(ms).getFullYear() === new Date(now).getFullYear()
+  const s = (sameYear ? dateFmt : dateYearFmt).format(new Date(ms)).replace(',', '')
   return s.charAt(0).toUpperCase() + s.slice(1)
 }
 
@@ -23,10 +25,10 @@ export function relativeDay(ms: number, now = Date.now()): string {
     return d.getTime()
   }
   const days = Math.round((startOf(now) - startOf(ms)) / 86_400_000)
-  if (days === 0) return 'Hoy'
+  if (days <= 0) return 'Hoy'
   if (days === 1) return 'Ayer'
   if (days < 7) return `Hace ${days} días`
-  return longDate(ms)
+  return longDate(ms, now)
 }
 
 const shortFmt = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short' })

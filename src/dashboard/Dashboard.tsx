@@ -56,7 +56,7 @@ export function Dashboard({ api }: { api: DashboardApi }) {
   const [error, setError] = useState<string | null>(null)
   const [tab, setTab] = useState<Tab>(() => parseHash().tab)
   const [exerciseId, setExerciseId] = useState<string | null>(() => (parseHash().tab === 'ejercicio' ? parseHash().arg : null))
-  const [person, setPerson] = useState<string | null>(null)
+  const [person, setPerson] = useState<string | null>(() => (parseHash().tab === 'entrenos' ? parseHash().arg : null))
   const [withHidden, setWithHidden] = useState(loadWithHidden)
   const [loadedAt, setLoadedAt] = useState<number | null>(null)
   const loadedRef = useRef<number | null>(null)
@@ -132,7 +132,8 @@ export function Dashboard({ api }: { api: DashboardApi }) {
     const sync = () => {
       const h = parseHash()
       setTab(h.tab)
-      if (h.tab === 'ejercicio' && h.arg) setExerciseId(h.arg)
+      if (h.tab === 'ejercicio') setExerciseId(h.arg)
+      if (h.tab === 'entrenos') setPerson(h.arg)
     }
     window.addEventListener('popstate', sync)
     window.addEventListener('hashchange', sync)
@@ -147,7 +148,7 @@ export function Dashboard({ api }: { api: DashboardApi }) {
   }
   const openPerson = (id: string) => {
     setPerson(id)
-    go('entrenos')
+    go('entrenos', id)
   }
 
   return (
@@ -163,7 +164,7 @@ export function Dashboard({ api }: { api: DashboardApi }) {
         {admin === 'admin' && (
           <nav className="tabs" aria-label="Secciones">
             {TABS.map((t) => (
-              <button key={t.id} type="button" className={`tabs__btn ${tab === t.id ? 'tabs__btn--on' : ''}`} aria-current={tab === t.id ? 'page' : undefined} onClick={() => go(t.id)}>
+              <button key={t.id} type="button" className={`tabs__btn ${tab === t.id ? 'tabs__btn--on' : ''}`} aria-current={tab === t.id ? 'page' : undefined} onClick={() => go(t.id, (t.id === 'ejercicio' ? exerciseId : t.id === 'entrenos' ? person : null) ?? undefined)}>
                 {t.label}
               </button>
             ))}
@@ -268,7 +269,7 @@ export function Dashboard({ api }: { api: DashboardApi }) {
         ) : tab === 'ejercicio' ? (
           <ExerciseBoard sessions={data.sessions} family={family} selected={exerciseId} onSelect={openExercise} now={loadedAt ?? 0} />
         ) : tab === 'entrenos' ? (
-          <TrainingTab key={person ?? ''} sessions={data.sessions} initialWho={person} />
+          <TrainingTab key={person ?? ''} sessions={data.sessions} family={family} person={person} onPerson={openPerson} />
         ) : tab === 'rutinas' ? (
           <RoutinesTab api={api} plans={data.plans} edits={data.edits} onSaved={reload} />
         ) : tab === 'catalogo' ? (

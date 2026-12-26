@@ -21,12 +21,12 @@ function ticks(min: number, max: number): number[] {
   return out
 }
 
-export function ProgressChart({ title, points, cardio = false }: { title: string; points: ProgressPoint[]; cardio?: boolean }) {
+export function ProgressChart({ title, points, cardio = false, hasWeight = true }: { title: string; points: ProgressPoint[]; cardio?: boolean; hasWeight?: boolean }) {
   const [hover, setHover] = useState<number | null>(null)
   const id = useId()
   if (points.length === 0) return null
-  const unit = cardio ? 'min' : 'kg'
-  const val = (p: ProgressPoint) => (cardio ? (p.minutes ?? 0) : p.weight)
+  const unit = cardio ? 'min' : hasWeight ? 'kg' : 'repes'
+  const val = (p: ProgressPoint) => (cardio ? (p.minutes ?? 0) : hasWeight ? p.weight : p.reps)
   const ws = points.map(val)
   const lo = Math.min(...ws)
   const hi = Math.max(...ws)
@@ -48,7 +48,7 @@ export function ProgressChart({ title, points, cardio = false }: { title: string
         <span className="chart__title">{title}</span>
         <span className="chart__delta">
           {fmtKg(val(last))} {unit}{' '}
-          <span className={diff > 0 ? 'up' : 'flat'}>{diff > 0 ? `+${fmtKg(diff)} ${unit}` : cardio && diff < 0 ? `${fmtKg(diff)} ${unit}` : 'sin cambios'}</span>
+          <span className={diff > 0 ? 'up' : 'flat'}>{diff > 0 ? `+${fmtKg(diff)} ${unit}` : diff < 0 ? `${fmtKg(diff)} ${unit}` : 'sin cambios'}</span>
         </span>
       </figcaption>
       <div className="chart__plot">
@@ -106,7 +106,7 @@ export function ProgressChart({ title, points, cardio = false }: { title: string
               const c = cardio ? cardioOf(s) : null
               return (
                 <span key={i} className={i === 1 && !cardio ? 'ref' : undefined}>
-                  {c ? `Tramo ${i + 1}: ${fmtCardio(c)}` : `Serie ${i + 1}: ${fmtKg(s.weight)} kg × ${s.reps}`}
+                  {c ? `Tramo ${i + 1}: ${fmtCardio(c)}` : hasWeight ? `Serie ${i + 1}: ${fmtKg(s.weight)} kg × ${s.reps}` : `Serie ${i + 1}: ${s.reps} repes`}
                 </span>
               )
             })}

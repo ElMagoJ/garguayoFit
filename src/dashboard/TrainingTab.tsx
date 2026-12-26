@@ -1,28 +1,38 @@
 import { useMemo, useState } from 'react'
-import { profiles } from '../content'
 import { cardioOf, fmtCardio } from '../logic/cardio'
 import { fmtKg } from '../logic/format'
-import { relativeDay } from '../logic/dates'
+import { longDate, relativeDay } from '../logic/dates'
 import type { SessionDoc } from '../sync/types'
 import { ProgressChart } from './Chart'
-import { isCardioId } from './family'
+import { isCardioId, type Family } from './family'
 import { countDone, countText, groupByExercise, progressByExercise, realSessions, summarize } from './logic'
 
-const nameOf = (id: string) => profiles.find((p) => p.id === id)?.name ?? id
-const fullDate = (t: number) => new Date(t).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })
 const time = (t: number) => new Date(t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
 
-function chipText(exerciseId: string, x: { weight: number; reps: number }) {
+function chipText(exerciseId: string, x: { weight: number; reps: number }, hasWeight: boolean) {
+  if (!isCardioId(exerciseId) && !hasWeight) return `${x.reps} repes`
   if (!isCardioId(exerciseId)) return `${fmtKg(x.weight)} × ${x.reps}`
   const c = cardioOf(x)
   return c ? fmtCardio(c) : 'Sin datos'
 }
 
-export function TrainingTab({ sessions, initialWho }: { sessions: SessionDoc[]; initialWho?: string | null }) {
-  const [who, setWho] = useState<string>(initialWho ?? profiles[0]?.id ?? '')
+interface Props {
+  sessions: SessionDoc[]
+  family: Family
+  /** Persona elegida (va en la dirección: #entrenos/yoli). */
+  person: string | null
+  onPerson: (profileId: string) => void
+}
+
+export function TrainingTab({ sessions, family, person, onPerson }: Props) {
+  const people = family.people
+  const who = people.find((p) => p.id === person)?.id ?? people[0]?.id ?? ''
+  const nameOf = (id: string) => people.find((p) => p.id === id)?.name ?? id
+  // Un ejercicio que ya no está en el catálogo se enseña con su peso, como se apuntó.
+  const hasWeight = (id: string) => (family.exercise(id)?.weightIncrement ?? 1) > 0
   const [open, setOpen] = useState<string | null>(null)
   const [limit, setLimit] = useState(10)
-  const summary = useMemo(() => summarize(sessions, profiles.map((p) => p.id)), [sessions])
+  const summary = useMemo(() => summarize(sessions, people.map((p) => p.id)), [sessions, people])
   const progress = useMemo(() => progressByExercise(sessions, who, isCardioId), [sessions, who])
   const list = useMemo(() => realSessions(sessions).filter((s) => s.profileId === who), [sessions, who])
 
@@ -30,7 +40,7 @@ export function TrainingTab({ sessions, initialWho }: { sessions: SessionDoc[]; 
     <div className="stack">
       <section className="tiles" aria-label="Resumen">
         {summary.map((s) => (
-          <button key={s.profileId} type="button" className={`tile ${who === s.profileId ? 'tile--on' : ''}`} aria-pressed={who === s.profileId} onClick={() => setWho(s.profileId)}>
+          <button key={s.profileId} type="button" className={`tile ${who === s.profileId ? 'tile--on' : ''}`} aria-pressed={who === s.profileId} onClick={() => onPerson(s.profileId)}>
             <span className="tile__name">{nameOf(s.profileId)}</span>
             <span className="tile__big">{s.lastAt ? relativeDay(s.lastAt) : 'Sin entrenos'}</span>
             <span className="tile__sub">
@@ -50,7 +60,7 @@ export function TrainingTab({ sessions, initialWho }: { sessions: SessionDoc[]; 
         ) : (
           <div className="charts">
             {[...progress.entries()].map(([id, p]) => (
-              <ProgressChart key={id} title={p.name} points={p.points} cardio={isCardioId(id)} />
+              <ProgressChart key={id} title={family.exName(id, p.name)} points={p.points} cardio={isCardioId(id)} hasWeight={hasWeight(id)} />
             ))}
           </div>
         )}
@@ -72,7 +82,7 @@ export function TrainingTab({ sessions, initialWho }: { sessions: SessionDoc[]; 
               return (
                 <li key={key} className="session">
                   <button type="button" className="session__head" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : key)}>
-                    <span className="session__date">{fullDate(s.startedAt)}</span>
+                    <span className="session__date">{longDate(s.startedAt)}</span>
                     <span className="session__day">{s.dayName}</span>
                     <span className="muted">
                       {countText(count)} · {time(s.startedAt)}
@@ -93,11 +103,11 @@ export function TrainingTab({ sessions, initialWho }: { sessions: SessionDoc[]; 
                       <tbody>
                         {groups.map((g) => (
                           <tr key={g.exerciseId}>
-                            <th scope="row">{g.exerciseName}</th>
+                            <th scope="row">{family.exName(g.exerciseId, g.exerciseName)}</th>
                             <td>
                               {g.sets.map((x) => (
                                 <span key={x.setIndex} className={`chip ${x.done ? '' : 'chip--off'}`}>
-                                  {chipText(g.exerciseId, x)}
+                                  {chipText(g.exerciseId, x, hasWeight(g.exerciseId))}
                                   {!x.done && (isCardioId(g.exerciseId) ? ' (no hecho)' : ' (no hecha)')}
                                 </span>
                               ))}

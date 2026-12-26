@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { activity, bestOf, historyFor, isBetter, minutesOf, onExercise, overview, prEvents, stalls, streakWeeks, weekDays, weekStart } from '../src/dashboard/insights'
+import { activity, addDays, bestOf, historyFor, isBetter, minutesOf, onExercise, overview, prEvents, stalls, streakWeeks, weekDays, weekStart } from '../src/dashboard/insights'
 import type { Routine } from '../src/logic/contentSchema'
 import { planSets } from '../src/logic/progression'
 import type { SessionDoc } from '../src/sync/types'
@@ -82,6 +82,10 @@ describe('semana, racha y actividad', () => {
   })
 
   it('cuadrícula de 12 semanas, de lunes a domingo', () => {
+    // Tras el cambio de hora de marzo, cada casilla sigue siendo su día.
+    const april = new Date(2027, 3, 14).getTime()
+    expect(new Date(addDays(weekStart(april), -11 * 7)).getDay()).toBe(1)
+    expect(new Date(addDays(weekStart(april), -11 * 7)).getHours()).toBe(0)
     const g = activity([S('jaco', MON + 2 * DAY, { press: [[20, 10]] })], 'jaco', MON + 3 * DAY)
     expect(g).toHaveLength(12)
     expect(g[11]).toEqual([0, 0, 1, 0, 0, 0, 0])
@@ -112,6 +116,10 @@ describe('resumen y ficha por ejercicio', () => {
     const f = onExercise(data, 'yoli', 'press', routine, 2.5, MON + DAY)
     expect(f.best).toMatchObject({ weight: 27.5, reps: 10 })
     expect(f.change30).toBe(2.5)
+    // Con historia larga se compara con cómo estaba hace 30 días, no con el primer entreno de todos.
+    const long = [S('yoli', MON - 300 * DAY, { press: [[20, 10]] }), S('yoli', MON - 40 * DAY, { press: [[60, 10]] }), S('yoli', MON, { press: [[60, 10]] })]
+    expect(onExercise(long, 'yoli', 'press', routine, 2.5, MON + DAY).change30).toBe(0)
+    expect(onExercise(long, 'yoli', 'press', routine, 2.5, MON + 60 * DAY).change30).toBeNull()
     expect(f.next?.increaseTo).toBe(30)
     expect(f.inRoutine).toBe(true)
     expect(onExercise(data, 'yoli', 'press', undefined, 2.5).next).toBeNull()

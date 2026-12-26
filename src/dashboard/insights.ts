@@ -132,13 +132,14 @@ export interface Stall {
  * Ejercicios en los que lleva varios entrenos seguidos (los más recientes) con el mismo peso en la
  * serie que decide. Sirve para pensar si cambiar el rango, el ejercicio o la técnica. El cardio no cuenta.
  */
-export function stalls(sessions: SessionDoc[], profileId: string, minSessions = 4, isCardio: IsCardio = noCardio): Stall[] {
+export function stalls(sessions: SessionDoc[], profileId: string, minSessions = 4, isCardio: IsCardio = noCardio, now = Date.now()): Stall[] {
   const names = exercisesSeen(sessions)
   const out: Stall[] = []
   for (const [exerciseId, exerciseName] of names) {
     if (isCardio(exerciseId)) continue
     const h = historyFor(sessions, profileId, exerciseId)
-    if (h.length < minSessions) continue
+    // Lo que hace más de un mes que no hace ya no es un atasco.
+    if (h.length < minSessions || now - h.at(-1)!.date > 30 * DAY) continue
     const w = h.at(-1)!.ref.weight
     if (w === 0) continue
     let n = 0
@@ -153,6 +154,13 @@ export function weekStart(t: number): number {
   const d = new Date(t)
   d.setHours(0, 0, 0, 0)
   d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return d.getTime()
+}
+
+/** `n` días de calendario después (no 24 h: los días del cambio de hora duran 23 o 25). */
+export function addDays(t: number, n: number): number {
+  const d = new Date(t)
+  d.setDate(d.getDate() + n)
   return d.getTime()
 }
 
@@ -189,7 +197,7 @@ export function streakWeeks(sessions: SessionDoc[], profileId: string, now = Dat
 
 /** Entrenos por día de las últimas `weeks` semanas: [semana][día], de la más antigua a la actual. */
 export function activity(sessions: SessionDoc[], profileId: string, now = Date.now(), weeks = 12): number[][] {
-  const first = weekStart(now) - (weeks - 1) * 7 * DAY
+  const first = addDays(weekStart(now), -(weeks - 1) * 7)
   const grid = Array.from({ length: weeks }, () => Array<number>(7).fill(0))
   for (const s of realSessions(sessions)) {
     if (s.profileId !== profileId || s.startedAt < first) continue
@@ -233,7 +241,7 @@ export function overview(sessions: SessionDoc[], profileId: string, routine: Rou
     last30: mine.filter((s) => now - s.startedAt <= 30 * DAY).length,
     prs30: prEvents(sessions, isCardio).filter((e) => e.profileId === profileId && now - e.date <= 30 * DAY).length,
     nextDay: routine ? (routine.days.find((d) => d.id === nextDayId(routine, lastDayId))?.name ?? null) : null,
-    stalls: stalls(sessions, profileId, undefined, isCardio),
+    stalls: stalls(sessions, profileId, undefined, isCardio, now),
   }
 }
 
@@ -242,7 +250,7 @@ export interface PersonOnExercise {
   history: ExerciseSession[]
   best: Best | null
   last: ExerciseSession | null
-  /** Cambio del peso de la serie que decide en los últimos 30 días (o desde el primer entreno). Null en cardio. */
+  /** Cambio del peso de la serie que decide en los últimos 30 días (o desde el primer entreno, si es más reciente). Null en cardio o si no lo ha hecho en ese tiempo. */
   change30: number | null
   /** Lo que la app le propondrá la próxima vez (null si el ejercicio no está en su rutina). */
   next: { sets: SetLite[]; increaseTo: number | null; afterBreak: boolean } | null
@@ -260,7 +268,10 @@ export function onExercise(
 ): PersonOnExercise {
   const history = historyFor(sessions, profileId, exerciseId, cardio)
   const last = history.at(-1) ?? null
-  const base = history.find((h) => now - h.date <= 30 * DAY && h !== last) ?? (history.length > 1 ? history[0] : null)
+  // Se compara con cómo estaba al empezar esos 30 días: el último entreno anterior o, si no lo hay, el primero.
+  const recent = history.filter((h) => now - h.date <= 30 * DAY)
+  const start = recent.length ? (history[history.length - recent.length - 1] ?? recent[0]) : null
+  const base = start === last ? null : start
   const re = routine?.days.flatMap((d) => d.exercises).find((e) => e.exercise === exerciseId)
   let next: PersonOnExercise['next'] = null
   if (re && cardio) {
@@ -308,7 +319,8 @@ export function toCsv(sessions: SessionDoc[], nameOf: (profileId: string) => str
     return `${pad(d.getHours())}:${pad(d.getMinutes())}`
   }
   const rows = [['Fecha', 'Hora', 'Persona', 'Día', 'Ejercicio', 'Serie', 'Peso (kg)', 'Repes', 'Minutos', 'Velocidad (km/h)', 'Inclinación (%)'].join(';')]
-  const sorted = [...sessions].sort((a, b) => a.startedAt - b.startedAt)
+  // Sin los repetidos que quedan al cambiar un enlace.
+  const sorted = [...realSessions(sessions)].sort((a, b) => a.startedAt - b.startedAt)
   for (const s of sorted) {
     const done = s.sets.filter((x) => x.done).sort((a, b) => a.exerciseId.localeCompare(b.exerciseId) || a.setIndex - b.setIndex)
     for (const x of done) {

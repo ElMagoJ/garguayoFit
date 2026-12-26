@@ -4,6 +4,7 @@ import { cardioOf, fmtCardio, fmtNum, isCardio } from '../logic/cardio'
 import { shortAgo } from '../logic/dates'
 import { fmtKg } from '../logic/format'
 import type { SessionDoc } from '../sync/types'
+import { norm } from './catalogUtils'
 import { isCardioId, type Family } from './family'
 import { colorOf, exercisesSeen, historyFor, onExercise, type PersonOnExercise, type SetLite } from './insights'
 import { MultiChart } from './MultiChart'
@@ -41,7 +42,7 @@ export function ExerciseBoard({ sessions, family, selected, onSelect, now }: Pro
 
   // Lista: los días de las rutinas (en orden) y, aparte, lo que se hizo y ya no está en ninguna rutina.
   const groups = useMemo<Group[]>(() => {
-    const seen = exercisesSeen(sessions)
+    const seen = exercisesSeen(sessions.filter((s) => people.some((p) => p.id === s.profileId)))
     const whoDid = (id: string) => people.filter((p) => historyFor(sessions, p.id, id, isCardioId(id)).length > 0).map((p) => p.id)
     const byDay = new Map<string, string[]>()
     const placed = new Set<string>()
@@ -63,8 +64,8 @@ export function ExerciseBoard({ sessions, family, selected, onSelect, now }: Pro
 
   const flat = groups.flatMap((g) => g.items)
   const current = selected && flat.some((i) => i.id === selected) ? selected : (flat.find((i) => i.who.length > 0)?.id ?? flat[0]?.id ?? null)
-  const needle = q.trim().toLowerCase()
-  const filtered = needle ? groups.map((g) => ({ ...g, items: g.items.filter((i) => i.name.toLowerCase().includes(needle)) })).filter((g) => g.items.length) : groups
+  const needle = norm(q.trim())
+  const filtered = needle ? groups.map((g) => ({ ...g, items: g.items.filter((i) => norm(i.name).includes(needle)) })).filter((g) => g.items.length) : groups
 
   return (
     <div className="board">

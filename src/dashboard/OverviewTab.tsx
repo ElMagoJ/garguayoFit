@@ -1,12 +1,12 @@
 /** Resumen: de un vistazo, cómo va cada uno, quién está yendo, récords recientes y qué conviene revisar. */
 import { useMemo } from 'react'
-import { relativeDay } from '../logic/dates'
+import { dayKey, relativeDay } from '../logic/dates'
 import { fmtKg } from '../logic/format'
 import type { SessionDoc } from '../sync/types'
 import { isCardioId, type Family } from './family'
 import { GymChanges } from './GymChanges'
 import { countText } from './logic'
-import { activity, colorOf, overview, prEvents, toCsv, weekStart, type PersonOverview } from './insights'
+import { activity, addDays, colorOf, overview, prEvents, toCsv, weekStart, type PersonOverview } from './insights'
 
 const DAY = 86_400_000
 const WEEKDAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
@@ -127,7 +127,7 @@ export function OverviewTab({ sessions, family, onOpenExercise, onOpenPerson, no
       </div>
 
       <p className="export">
-        <button type="button" className="btn btn--ghost btn--small" onClick={() => download(sessions)}>
+        <button type="button" className="btn btn--ghost btn--small" onClick={() => download(sessions.filter((s) => people.some((p) => p.id === s.profileId)))}>
           Descargar todos los entrenos (CSV)
         </button>
         <span className="muted small">Una fila por serie (o tramo de cardio). Se abre con Excel.</span>
@@ -139,7 +139,7 @@ export function OverviewTab({ sessions, family, onOpenExercise, onOpenPerson, no
     const csv = toCsv(list, nameOf, family.exName, isCardioId)
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
-    a.download = `garguayofit-entrenos-${new Date(now).toISOString().slice(0, 10)}.csv`
+    a.download = `garguayofit-entrenos-${dayKey(Date.now())}.csv`
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   }
@@ -199,20 +199,20 @@ function PersonCard({ c, name, now, onOpen }: { c: PersonOverview; name: string;
 }
 
 function Heat({ name, color, grid, now, labels }: { name: string; color: string; grid: number[][]; now: number; labels?: boolean }) {
-  const first = weekStart(now) - (grid.length - 1) * 7 * DAY
+  const first = addDays(weekStart(now), -(grid.length - 1) * 7)
   const total = grid.flat().reduce((a, b) => a + b, 0)
   return (
     <div className="heat__row">
       <span className="heat__name">{name}</span>
       <div className="heat__weeks" role="img" aria-label={`${name}: ${total} entrenos en 12 semanas`}>
         {grid.map((week, wi) => {
-          const ws = first + wi * 7 * DAY
+          const ws = addDays(first, wi * 7)
           return (
             <div key={wi} className="heat__week">
               {labels && <span className="heat__label">{dayMonth(ws)}</span>}
               <div className="heat__days">
                 {week.map((n, di) => {
-                  const t = ws + di * DAY
+                  const t = addDays(ws, di)
                   return (
                     <span
                       key={di}
