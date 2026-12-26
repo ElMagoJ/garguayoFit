@@ -44,3 +44,6 @@ Repaso completo: sin nada crítico ni alto y sin claves filtradas en el código 
 18. **La copia de seguridad del móvil lleva dentro el código de su enlace personal.** Quien reciba el archivo podría mandar entrenos a su nombre (no puede leer nada). ¿La quito de la copia? A cambio, al cambiar de móvil tendrían que abrir otra vez su enlace.
 19. **Si un móvil abre un enlace con un código equivocado**, pierde el bueno y sus entrenos dejan de llegar al panel sin avisar (se quedan en el móvil). ¿Quieres que la app pregunte antes de cambiarlo?
 20. **El repositorio es público** y en los documentos salen los nombres de tu familia y el parentesco. Si no te convence, lo quito (seguiría en el historial de git).
+21. **No hay tope de uso en Firebase.** Quien tenga un enlace personal podría mandar entrenos sin límite y gastar la cuota gratis del día. ¿Activo App Check (Google comprueba que las peticiones vienen de la app)? Necesita que lo des de alta tú en la consola.
+
+Comprobado el 26/12 en el Firebase real, solo leyendo y sin iniciar sesión: entrenos, enlaces, administradores y `meta/lock` responden «prohibido» (403). No se ha probado a escribir.
