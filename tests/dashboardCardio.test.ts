@@ -99,8 +99,8 @@ describe('panel, cardio: rutinas', () => {
     expect(r.days[0].exercises).toEqual([{ exercise: 'cinta', sets: 1, reps: [1, 1], cardio: DEFAULT_CARDIO }])
     expect(swapExercise(r, 0, 0, 'remo', isCardio).days[0].exercises).toEqual([{ exercise: 'remo', sets: 3, reps: [6, 10] }])
   })
-  it('entre dos de fuerza se queda lo que había', () => {
-    expect(swapExercise(routine(), 0, 0, 'remo', isCardio).days[0].exercises[0]).toEqual({ exercise: 'remo', sets: 4, reps: [8, 12], startWeight: 20, progressAt: 12 })
+  it('entre dos de fuerza se quedan series y repes, pero no el peso inicial (era del otro)', () => {
+    expect(swapExercise(routine(), 0, 0, 'remo', isCardio).days[0].exercises[0]).toEqual({ exercise: 'remo', sets: 4, reps: [8, 12], progressAt: 12 })
   })
   it('vaciar un campo da un error de validación, y sin cardio no queda la clave', () => {
     const cat = ['press', 'remo', 'cinta'].map((id): Exercise => ({ id, name: id, photo: null, accessory: null, pulleyHeight: null, weightIncrement: 0, media: { type: 'gif', src: null }, ...(isCardio(id) ? { kind: 'cardio' as const } : {}) }))

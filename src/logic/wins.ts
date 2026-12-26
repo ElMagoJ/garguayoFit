@@ -141,7 +141,7 @@ export const improvementCount = (r: SessionReport) => r.wins.filter((w) => w.kin
  * Frase de ánimo según cómo ha ido. `seed` hace que la frase sea estable para una misma sesión
  * (no cambia al volver a abrir la pantalla) pero varíe entre sesiones.
  */
-export function cheer(r: SessionReport, seed: number): { title: string; line: string } {
+export function cheer(r: SessionReport, seed: number, firstEver = true): { title: string; line: string } {
   const pick = (list: string[]) => list[Math.abs(Math.floor(seed)) % list.length]
   const better = improvementCount(r)
   const ups = r.wins.filter((w) => w.kind === 'nextUp').length
@@ -151,6 +151,12 @@ export function cheer(r: SessionReport, seed: number): { title: string; line: st
     return {
       title: 'Cardio hecho',
       line: pick(['Moverse también cuenta. Hoy has sumado.', 'Hecho. Cada rato andando suma.', 'Un día más en marcha. Muy bien.']),
+    }
+  }
+  if (r.compared === 0 && !r.cardioCompared && !firstEver) {
+    return {
+      title: 'Ejercicios nuevos apuntados',
+      line: pick(['La próxima vez la app te dirá qué peso poner en estos también.', 'Ya tienes tu punto de partida en los ejercicios de hoy.']),
     }
   }
   if (r.compared === 0 && !r.cardioCompared) {
@@ -167,9 +173,9 @@ export function cheer(r: SessionReport, seed: number): { title: string; line: st
     return {
       title: 'Día de récords',
       line: pick([
-        'Has mejorado en casi todo. Así se nota el trabajo de las semanas.',
         'Más fuerte que la última vez. Eso es progresar.',
-        'Hoy has dado un paso adelante en varios ejercicios. Muy bien.',
+        better >= 3 ? 'Hoy has dado un paso adelante en varios ejercicios. Muy bien.' : 'Hoy has dado un paso adelante. Muy bien.',
+        'Has superado tu última vez. Así se nota el trabajo de las semanas.',
       ]),
     }
   }
@@ -185,7 +191,7 @@ export function cheer(r: SessionReport, seed: number): { title: string; line: st
   }
   if (ups >= 1) {
     return {
-      title: 'Listo para subir',
+      title: 'Toca subir',
       line: pick([
         'Hoy has llegado a lo que tocaba. La próxima vez, un poco más de peso.',
         'Has cumplido. La próxima vez la app te subirá el peso.',

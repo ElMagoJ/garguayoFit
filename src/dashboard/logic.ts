@@ -130,7 +130,8 @@ export function slug(text: string): string {
 
 /** Id de día nuevo y único. Los ids de los días existentes NO cambian al renombrar (el historial los usa). */
 export function newDayId(routine: Routine, name: string): string {
-  const base = slug(name)
+  // Corto: el id se queda para siempre y el móvil no admite más de 60.
+  const base = slug(name).slice(0, 50).replace(/-$/, '')
   const ids = new Set(routine.days.map((d) => d.id))
   let id = base
   for (let i = 2; ids.has(id); i++) id = `${base}-${i}`
@@ -138,7 +139,7 @@ export function newDayId(routine: Routine, name: string): string {
 }
 
 export function addDay(routine: Routine, name: string, firstExercise: string): Routine {
-  const day: RoutineDay = { id: newDayId(routine, name), name, exercises: [{ exercise: firstExercise, sets: 3, reps: [10, 12] }] }
+  const day: RoutineDay = { id: newDayId(routine, name), name, exercises: [newRow(firstExercise, false)] }
   return { ...routine, days: [...routine.days, day] }
 }
 
@@ -165,10 +166,10 @@ export function newRow(exercise: string, cardio: boolean): RoutineExercise {
   return structuredClone(cardio ? { exercise, ...CARDIO_EXTRA, cardio: DEFAULT_CARDIO } : { exercise, ...DEFAULT_EXTRA })
 }
 
-/** Cambia el ejercicio de una fila. Entre fuerza y cardio se empieza de cero: sus series, repes, pesos o minutos no valen para el otro. */
+/** Cambia el ejercicio de una fila. El peso inicial no se conserva (era del otro ejercicio). Entre fuerza y cardio se empieza de cero: sus series, repes, pesos o minutos no valen para el otro. */
 export function swapExercise(routine: Routine, dayIndex: number, exIndex: number, to: string, isCardio: IsCardio = noCardio): Routine {
   const day = routine.days[dayIndex]
-  if (isCardio(day.exercises[exIndex].exercise) === isCardio(to)) return updateExercise(routine, dayIndex, exIndex, { exercise: to })
+  if (isCardio(day.exercises[exIndex].exercise) === isCardio(to)) return updateExercise(routine, dayIndex, exIndex, { exercise: to, startWeight: undefined })
   return updateDay(routine, dayIndex, { exercises: day.exercises.map((e, i) => (i === exIndex ? newRow(to, isCardio(to)) : e)) })
 }
 

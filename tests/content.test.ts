@@ -23,7 +23,7 @@ describe('contenido', () => {
     }
     const errors = validateContent(ex, ro, () => true).join('\n')
     expect(errors).toMatch(/"b": ese ejercicio no está/)
-    expect(errors).toMatch(/"reps" debe ser/)
+    expect(errors).toMatch(/"reps"\) deben ser/)
     expect(errors).toMatch(/la rutina "nope" no existe/)
   })
   it('perfiles ocultos: "hidden" tiene que ser booleano y al menos uno tiene que verse', () => {

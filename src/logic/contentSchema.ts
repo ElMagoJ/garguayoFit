@@ -125,14 +125,14 @@ export function validateContent(
         if (seen.has(re.exercise)) errors.push(`${where}: está dos veces en el mismo día. Pon más series en uno solo.`)
         seen.add(re.exercise)
         if (!ids.has(re.exercise)) errors.push(`${where}: ese ejercicio no está en exercises.json.`)
-        if (!Number.isInteger(re.sets) || re.sets < 1 || re.sets > 10) errors.push(`${where}: "sets" debe ser un entero entre 1 y 10.`)
+        if (!Number.isInteger(re.sets) || re.sets < 1 || re.sets > 10) errors.push(`${where}: las series ("sets") deben ser un entero entre 1 y 10.`)
         const [min, max] = (Array.isArray(re.reps) ? re.reps : []) as number[]
         if (!Number.isInteger(min) || !Number.isInteger(max) || min < 1 || max < min || max > 100)
-          errors.push(`${where}: "reps" debe ser [mínimo, máximo], p. ej. [10, 12].`)
+          errors.push(`${where}: las repes ("reps") deben ser mínimo y máximo, p. ej. [10, 12].`)
         if (re.progressAt !== undefined && (!Number.isInteger(re.progressAt) || re.progressAt < 1))
-          errors.push(`${where}: "progressAt" debe ser un entero ≥ 1.`)
+          errors.push(`${where}: «Sube con» ("progressAt") debe ser un entero ≥ 1.`)
         if (re.startWeight !== undefined && (typeof re.startWeight !== 'number' || re.startWeight < 0 || re.startWeight > 500))
-          errors.push(`${where}: "startWeight" debe ser un número de kg ≥ 0.`)
+          errors.push(`${where}: el peso inicial ("startWeight") debe ir de 0 a 500 kg.`)
         if (re.cardio !== undefined && !validCardio(re.cardio))
           errors.push(`${where}: la duración, la velocidad o la inclinación de partida no son válidas.`)
       }

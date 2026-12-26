@@ -32,15 +32,15 @@ interface Props {
   onUndo: () => void
 }
 
-const summary = (s: SetRow, hasWeight: boolean) =>
-  hasWeight ? `${fmtKg(s.weight)} kg y ${s.reps} repes` : `${s.reps} repes`
+const repes = (n: number) => `${n}\u00a0${n === 1 ? 'repe' : 'repes'}`
+const summary = (s: SetRow, hasWeight: boolean) => (hasWeight ? `${fmtKg(s.weight)} kg y ${repes(s.reps)}` : repes(s.reps))
 
-const line = (weight: number, reps: number, hasWeight: boolean) =>
-  hasWeight ? `${fmtKg(weight)}\u00a0kg × ${reps}` : `${reps}\u00a0${reps === 1 ? 'repe' : 'repes'}`
+const line = (weight: number, reps: number, hasWeight: boolean) => (hasWeight ? `${fmtKg(weight)}\u00a0kg × ${reps}` : repes(reps))
 
 function goalLabel(prev: SetRow, target: { weight: number; reps: number }, hasWeight: boolean, afterBreak: boolean) {
   if (afterBreak) return 'Tras el descanso, lo mismo'
   if (hasWeight && target.weight > prev.weight) return 'Hoy sube el peso'
+  if (target.weight < prev.weight) return 'Hoy toca'
   if (target.reps > prev.reps) return 'Hoy intenta'
   return 'Hoy, igual o más'
 }

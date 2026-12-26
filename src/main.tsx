@@ -5,15 +5,24 @@ import '@fontsource-variable/atkinson-hyperlegible-next'
 import './styles/global.css'
 import App from './App.tsx'
 import { cacheVideos } from './pwa/offlineMedia'
+import { ignoreDoubleTaps } from './taps'
 import { keepFieldVisible } from './keyboard'
+import { ErrorBoundary, StorageAlert } from './components/Trouble'
 import { startSync } from './sync/startSync'
+
+// Al recargar con una pantalla encima, esa pantalla ya no está: su «atrás» no debe quedar pendiente.
+if (history.state?.overlay) history.replaceState(null, '')
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
+    <StorageAlert />
   </StrictMode>,
 )
 
+ignoreDoubleTaps()
 keepFieldVisible()
 
 window.addEventListener('load', () => setTimeout(cacheVideos, 3000))

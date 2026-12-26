@@ -1,3 +1,4 @@
+import { InstallCard } from '../pwa/InstallCard'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronRight, Settings, TrendingUp } from 'lucide-react'
 import { getExercise } from '../content'
@@ -63,7 +64,7 @@ export function HomeScreen({ profile, routine, session: initial, onStart, onSett
         <h1 className="home__day">{day.name}</h1>
         <p className="home__meta">
           {day.exercises.length} {day.exercises.length === 1 ? 'ejercicio' : 'ejercicios'}
-          {sets > 0 && ` y ${sets} series`}
+          {sets > 0 && ` y ${sets} ${sets === 1 ? 'serie' : 'series'}`}
         </p>
         {last !== undefined && (
           <p className="home__last">{last ? `Último entreno: ${last.when}${last.day ? `, ${last.day}` : ''}` : 'Es tu primer entreno con la app'}</p>
@@ -91,7 +92,7 @@ export function HomeScreen({ profile, routine, session: initial, onStart, onSett
                 })
               ) : (
                 <span className="home__ex-meta">
-                  {e.sets} series de {e.reps[0]} a {e.reps[1]} repes
+                  {e.sets} {e.sets === 1 ? 'serie' : 'series'} de {e.reps[0]} a {e.reps[1]} repes
                 </span>
               )}
               {up != null && (
@@ -104,6 +105,8 @@ export function HomeScreen({ profile, routine, session: initial, onStart, onSett
           )
         })}
       </ol>
+
+      <InstallCard dismissible />
 
       <button type="button" className="link-btn home__other" onClick={onSettings}>
         Hoy prefiero hacer otro día

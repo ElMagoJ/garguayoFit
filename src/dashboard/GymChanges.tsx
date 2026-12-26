@@ -29,7 +29,7 @@ export function GymChanges({
   const [ignored, setIgnored] = useState(loadIgnored)
   const [choice, setChoice] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState<string | null>(null)
-  const [msg, setMsg] = useState<string | null>(null)
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const people = family.people
   const nameOf = (id: string) => people.find((p) => p.id === id)?.name ?? id
 
@@ -60,8 +60,8 @@ export function GymChanges({
         <p className="muted">Ejercicios que hicieron fuera de su rutina. Si te parece bien, pásalo a su rutina; si no, ignóralo.</p>
       </header>
       {msg && (
-        <p className="banner banner--ok" role="status">
-          {msg}
+        <p className={`banner banner--${msg.ok ? 'ok' : 'error'}`} role="status">
+          {msg.text}
         </p>
       )}
       <ul className="gymch__list">
@@ -89,14 +89,14 @@ export function GymChanges({
                 <button
                   type="button"
                   className="btn btn--primary btn--small"
-                  disabled={busy === c.key}
+                  disabled={busy !== null}
                   onClick={async () => {
                     setBusy(c.key)
                     try {
                       await onApply(c.profileId, c.dayId, c.add, replace || null)
-                      setMsg(`Guardado en la rutina de ${nameOf(c.profileId)}. Le llega la próxima vez que abra la app.`)
+                      setMsg({ ok: true, text: `Guardado en la rutina de ${nameOf(c.profileId)}. Le llega la próxima vez que abra la app.` })
                     } catch (e) {
-                      setMsg(`No se pudo guardar: ${(e as Error).message}`)
+                      setMsg({ ok: false, text: `No se pudo guardar: ${(e as Error).message}` })
                     } finally {
                       setBusy(null)
                     }

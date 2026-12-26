@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { getExercise, getProfile, profiles, routineFor } from './content'
 import { parseProfileLink } from './logic/link'
 import { prepareContent } from './sync/startSync'
-import { createSession, db, getSetting, getToday, reopenSession, setSetting, switchDay, type TodayState } from './db/repo'
+import { dropEmptyRepeat, requeueProfile, createSession, db, getSetting, getToday, reopenSession, setSetting, switchDay, type TodayState } from './db/repo'
 import { useOverlay } from './components/useOverlay'
 import { nextDayId } from './logic/schedule'
 import { DoneScreen } from './screens/DoneScreen'
@@ -33,6 +33,7 @@ function AppContent() {
   const [today, setToday] = useState<TodayState | null>(null)
   const { overlay, open, close } = useOverlay<Overlay>()
   // Inicio: se enseña al abrir mientras el entreno de hoy no tenga ninguna serie marcada.
+  const [restored, setRestored] = useState(false)
   const [started, setStarted] = useState<number | null>(null)
 
   // Rutina del dashboard (si la hay) lista antes de enseñar nada; contentRev fuerza el repintado al cambiar.
@@ -50,17 +51,26 @@ function AppContent() {
       if (link) {
         await setSetting('profileId', link.profileId)
         if (link.token) {
+          const before = await getSetting<string>('syncToken')
           // El código solo vale para el perfil de su enlace: se guardan juntos.
           await setSetting('syncToken', link.token)
           await setSetting('syncProfile', link.profileId)
+          // Código nuevo: lo que se hizo mientras el viejo no valía se envía ahora (reenviar no duplica).
+          if (before && before !== link.token) await requeueProfile(link.profileId)
         }
         history.replaceState(history.state, '', location.pathname + location.search)
       }
       const id = await getSetting<string>('profileId')
       setProfileId(getProfile(id) ? id! : null)
     })()
+    // El enlace se abre con la app ya abierta en esa ventana: se vuelve a cargar para que valga.
+    const onHash = () => {
+      if (parseProfileLink(location.hash, profiles.map((p) => p.id))) location.reload()
+    }
+    window.addEventListener('hashchange', onHash)
     // Pide al navegador que no borre los datos si el móvil va justo de espacio.
     navigator.storage?.persist?.()
+    return () => window.removeEventListener('hashchange', onHash)
   }, [])
 
   useEffect(() => {
@@ -122,11 +132,17 @@ function AppContent() {
 
   if (!today) return <div className="screen" aria-busy="true" />
 
+  const openSettings = () => {
+    setRestored(false)
+    open({ kind: 'settings' })
+  }
+
   const settings = (
     <SettingsScreen
       profile={profile}
       routine={routine}
       session={today.session}
+      anyDone={!!anyDone}
       onClose={close}
       // Se elige encima de lo que hay, con "Volver": hasta que no toque otro nombre, sigue siendo quien era.
       onChangeProfile={() => open({ kind: 'picker' })}
@@ -134,16 +150,20 @@ function AppContent() {
         <>
           <InstallCard />
           <BackupSection
+            restored={restored}
             onRestored={async () => {
               const id = await getSetting<string>('profileId')
+              setRestored(true)
+              if (id === profile.id) return load()
               setToday(null)
               setProfileId(getProfile(id) ? id! : null)
-              load()
             }}
           />
         </>
       }
       onChangeDay={async (dayId) => {
+        // Ya está en ese día: no se toca lo que lleva hecho.
+        if (today.kind === 'active' && today.session.dayId === dayId) return close()
         const s = today.kind === 'active' ? await switchDay(today.session, profile, routine, dayId) : await createSession(profile, routine, dayId)
         setToday({ kind: 'active', session: s })
         setStarted(s.id!)
@@ -178,7 +198,7 @@ function AppContent() {
         {today.kind === 'active' && anyDone === undefined ? (
           <div className="screen" aria-busy="true" />
         ) : today.kind === 'active' && !anyDone && started !== today.session.id ? (
-          <HomeScreen profile={profile} routine={routine} session={today.session} onStart={() => setStarted(today.session.id!)} onSettings={() => open({ kind: 'settings' })} />
+          <HomeScreen profile={profile} routine={routine} session={today.session} onStart={() => setStarted(today.session.id!)} onSettings={openSettings} />
         ) : today.kind === 'active' ? (
           <Workout
             key={today.session.id}
@@ -186,16 +206,19 @@ function AppContent() {
             session={today.session}
             onShowMedia={(exerciseId) => open({ kind: 'media', exerciseId })}
             onShowHistory={(exerciseId) => open({ kind: 'history', exerciseId })}
-            onSettings={() => open({ kind: 'settings' })}
+            onSettings={openSettings}
             onFinished={load}
-            onDiscarded={() => setStarted(null)}
+            onDiscarded={async () => {
+              if (await dropEmptyRepeat(today.session)) load()
+              setStarted(null)
+            }}
           />
         ) : (
           <DoneScreen
             profile={profile}
             routine={routine}
             session={today.session}
-            onSettings={() => open({ kind: 'settings' })}
+            onSettings={openSettings}
             onAnother={async () => {
               const s = await createSession(profile, routine, nextDayId(routine, today.session.dayId))
               setStarted(s.id!)

@@ -17,14 +17,15 @@ export function longDate(ms: number, now = Date.now()): string {
   return s.charAt(0).toUpperCase() + s.slice(1)
 }
 
+/** Días de calendario entre dos instantes: de las 18:00 de un día a las 10:00 del siguiente va uno. */
+export function calendarDays(from: number, to: number): number {
+  const startOf = (t: number) => new Date(t).setHours(0, 0, 0, 0)
+  return Math.round((startOf(to) - startOf(from)) / 86_400_000)
+}
+
 /** "Hoy", "Ayer" o "Hace N días" / fecha. */
 export function relativeDay(ms: number, now = Date.now()): string {
-  const startOf = (t: number) => {
-    const d = new Date(t)
-    d.setHours(0, 0, 0, 0)
-    return d.getTime()
-  }
-  const days = Math.round((startOf(now) - startOf(ms)) / 86_400_000)
+  const days = calendarDays(ms, now)
   if (days <= 0) return 'Hoy'
   if (days === 1) return 'Ayer'
   if (days < 7) return `Hace ${days} días`
@@ -35,12 +36,7 @@ const shortFmt = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'shor
 
 /** Corto, para junto a la serie: "hoy", "ayer", "hace 7 días" (hasta un mes) o "5 dic". */
 export function shortAgo(ms: number, now = Date.now()): string {
-  const startOf = (t: number) => {
-    const d = new Date(t)
-    d.setHours(0, 0, 0, 0)
-    return d.getTime()
-  }
-  const days = Math.round((startOf(now) - startOf(ms)) / 86_400_000)
+  const days = calendarDays(ms, now)
   if (days <= 0) return 'hoy'
   if (days === 1) return 'ayer'
   if (days <= 31) return `hace ${days} días`

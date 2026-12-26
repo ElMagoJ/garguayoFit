@@ -33,6 +33,7 @@
   --mustard: #ece27a;     /* subida de peso: el acento en su versión más luminosa */
   --mustard-soft: #2c2b17;
   --danger: #e5675c;
+  --on-danger: #16160f;
   --danger-soft: #3a1b19;
   --danger-ring: #8a3a35;
   --sample-border: #8f8850;
@@ -66,6 +67,7 @@
   --mustard: #d2c84f;
   --mustard-soft: #f6f2d2;
   --danger: #b3261e;
+  --on-danger: #ffffff;
   --danger-soft: #fde6e4;
   --danger-ring: #f2b8b3;
   --sample-border: #9a9040;
@@ -183,7 +185,7 @@ video {
   justify-content: center;
   gap: 0.6rem;
   min-height: var(--tap);
-  padding: 0 1.4rem;
+  padding: 0.5rem 1.4rem;
   border-radius: var(--r-btn);
   font-size: var(--fs-lead);
   font-weight: 700;
@@ -235,7 +237,7 @@ video {
 
 .btn--danger {
   background: var(--danger);
-  color: var(--on-accent);
+  color: var(--on-danger);
 }
 
 .btn--block {
@@ -399,4 +401,27 @@ video {
     animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;
   }
+}
+
+/* ---------- Aviso de que no se ha podido guardar ---------- */
+
+.trouble {
+  position: fixed;
+  inset: auto 12px calc(var(--safe-bottom) + 12px);
+  z-index: 60;
+  max-width: 536px;
+  margin-inline: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border: 2px solid var(--danger);
+}
+
+.trouble__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-lead);
+  font-weight: 700;
 }

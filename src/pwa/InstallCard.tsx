@@ -1,6 +1,7 @@
 import { Copy, Download, ExternalLink } from 'lucide-react'
+import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
-import { chromeIntentUrl, promptInstall, useInstallState } from './install'
+import { chromeIntentUrl, personalUrl, promptInstall, useInstallState } from './install'
 
 /**
  * Tarjeta de instalación. `compact` se puede cerrar ("Ahora no") hasta la próxima vez que se abra.
@@ -9,6 +10,7 @@ export function InstallCard({ dismissible = false }: { dismissible?: boolean }) 
   const state = useInstallState()
   const [hidden, setHidden] = useState(() => dismissible && sessionStorage.getItem('garguayofit:install-dismissed') === '1')
   const [copied, setCopied] = useState(false)
+  const url = useLiveQuery(personalUrl) ?? location.href
 
   if (hidden || state === 'installed' || state === 'unavailable') return null
 
@@ -32,7 +34,7 @@ export function InstallCard({ dismissible = false }: { dismissible?: boolean }) 
           Ábrela en Chrome
         </h2>
         <p>Para tenerla como una app en el móvil, esta página tiene que estar abierta en Google Chrome.</p>
-        <a className="btn btn--primary btn--block" href={chromeIntentUrl()}>
+        <a className="btn btn--primary btn--block" href={chromeIntentUrl(url)}>
           <ExternalLink size={26} strokeWidth={2.5} aria-hidden />
           Abrir en Chrome
         </a>
@@ -40,7 +42,7 @@ export function InstallCard({ dismissible = false }: { dismissible?: boolean }) 
           type="button"
           className="btn btn--quiet btn--block"
           onClick={async () => {
-            await navigator.clipboard?.writeText(location.href)
+            await navigator.clipboard?.writeText(url)
             setCopied(true)
           }}
         >

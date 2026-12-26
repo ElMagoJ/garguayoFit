@@ -17,6 +17,7 @@
     "icons": "tsx scripts/make-icons.ts",
     "shots": "tsx scripts/screenshots.ts",
     "keyboard": "tsx scripts/keyboard.ts",
+    "panel": "tsx scripts/panel.ts",
     "e2e": "tsx scripts/e2e.ts"
   },
   "dependencies": {

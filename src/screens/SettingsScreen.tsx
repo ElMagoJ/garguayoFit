@@ -1,21 +1,25 @@
 import { CalendarDays, Moon, Sun, SunMoon, UserRound } from 'lucide-react'
 import { setTheme, useTheme } from '../theme'
 import { BackBar } from '../components/BackBar'
-import type { ReactNode } from 'react'
+import { ConfirmSheet } from '../components/ConfirmSheet'
+import { useState, type ReactNode } from 'react'
 import type { SessionRow } from '../db/schema'
-import type { Profile, Routine } from '../logic/contentSchema'
+import type { Profile, Routine, RoutineDay } from '../logic/contentSchema'
 
 interface Props {
   profile: Profile
   routine: Routine
   session: SessionRow | null
+  /** ¿Hay alguna serie marcada hoy? Entonces se pregunta antes de cambiar de día. */
+  anyDone: boolean
   onClose: () => void
   onChangeProfile: () => void
   onChangeDay: (dayId: string) => void
   extra?: ReactNode
 }
 
-export function SettingsScreen({ profile, routine, session, onClose, onChangeProfile, onChangeDay, extra }: Props) {
+export function SettingsScreen({ profile, routine, session, anyDone, onClose, onChangeProfile, onChangeDay, extra }: Props) {
+  const [askDay, setAskDay] = useState<RoutineDay | null>(null)
   return (
     <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="settings-title">
       <div className="screen settings">
@@ -37,13 +41,27 @@ export function SettingsScreen({ profile, routine, session, onClose, onChangePro
                   type="button"
                   className={`btn btn--block ${current ? 'btn--primary' : 'btn--quiet'}`}
                   aria-pressed={current}
-                  onClick={() => onChangeDay(d.id)}
+                  onClick={() => (anyDone && !current ? setAskDay(d) : onChangeDay(d.id))}
                 >
                   {d.name}
                 </button>
               )
             })}
           </div>
+          <ConfirmSheet
+            open={askDay !== null}
+            title={`¿Dejar este entreno y hacer ${askDay?.name ?? ''}?`}
+            body="Lo que has marcado hoy se guarda, pero ese entreno se da por terminado."
+            confirmLabel={`Sí, hacer ${askDay?.name ?? ''}`}
+            cancelLabel="No, seguir con el que estaba"
+            safeFirst
+            onCancel={() => setAskDay(null)}
+            onConfirm={() => {
+              const d = askDay!
+              setAskDay(null)
+              onChangeDay(d.id)
+            }}
+          />
           <p className="settings__note">Lo normal es no tocar esto: la app pasa sola al día siguiente.</p>
         </section>
 

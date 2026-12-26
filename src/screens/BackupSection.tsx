@@ -4,7 +4,7 @@ import { ConfirmSheet } from '../components/ConfirmSheet'
 import { BackupError, parseBackup, restoreBackup, saveBackup, type Backup } from '../db/backup'
 import { longDate } from '../logic/dates'
 
-export function BackupSection({ onRestored }: { onRestored: () => void }) {
+export function BackupSection({ restored = false, onRestored }: { restored?: boolean; onRestored: () => void }) {
   const input = useRef<HTMLInputElement>(null)
   const [pending, setPending] = useState<Backup | null>(null)
   const [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
@@ -14,11 +14,12 @@ export function BackupSection({ onRestored }: { onRestored: () => void }) {
       <h2 id="backup-h" className="settings__h">
         <ShieldCheck size={26} aria-hidden /> Copia de seguridad
       </h2>
-      <p className="settings__note">Tus registros solo están en este móvil. Guarda una copia de vez en cuando, por si se rompe o lo cambias.</p>
+      <p className="settings__note">La copia lleva todo lo que has apuntado en este móvil. Guarda una de vez en cuando, por si se rompe o lo cambias.</p>
       <button
         type="button"
         className="btn btn--primary btn--block"
         onClick={async () => {
+          setMsg(null)
           const r = await saveBackup()
           if (r === 'shared') setMsg({ kind: 'ok', text: 'Copia enviada.' })
           if (r === 'downloaded') setMsg({ kind: 'ok', text: 'Copia guardada en la carpeta Descargas.' })
@@ -50,6 +51,11 @@ export function BackupSection({ onRestored }: { onRestored: () => void }) {
           }
         }}
       />
+      {restored && !msg && (
+        <p className="notice notice--info" role="status">
+          Copia recuperada.
+        </p>
+      )}
       {msg && (
         <p className={`notice ${msg.kind === 'ok' ? 'notice--info' : 'notice--warn'}`} role="status">
           {msg.text}
@@ -60,7 +66,7 @@ export function BackupSection({ onRestored }: { onRestored: () => void }) {
         title="¿Recuperar esta copia?"
         body={
           pending
-            ? `Es del ${longDate(Date.parse(pending.exportedAt)).toLowerCase()} y tiene ${pending.sessions.length} entrenamientos. Lo que hay ahora en este móvil se sustituye por la copia.`
+            ? `${pending.exportedAt ? `Es del ${longDate(Date.parse(pending.exportedAt)).toLowerCase()} y tiene` : 'Tiene'} ${pending.sessions.length} ${pending.sessions.length === 1 ? 'entreno' : 'entrenos'}. Lo que hay ahora en este móvil se sustituye por la copia.`
             : ''
         }
         confirmLabel="Sí, recuperar"
@@ -68,10 +74,14 @@ export function BackupSection({ onRestored }: { onRestored: () => void }) {
         danger
         onCancel={() => setPending(null)}
         onConfirm={async () => {
-          await restoreBackup(pending!)
+          try {
+            await restoreBackup(pending!)
+            onRestored()
+          } catch {
+            // La restauración es todo o nada: si falla, lo que había sigue igual.
+            setMsg({ kind: 'error', text: 'No se ha podido recuperar la copia. Lo que tenías en este móvil sigue igual.' })
+          }
           setPending(null)
-          setMsg({ kind: 'ok', text: 'Copia recuperada.' })
-          onRestored()
         }}
       />
     </section>

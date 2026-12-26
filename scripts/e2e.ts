@@ -6,6 +6,7 @@
  * Firebase está bloqueado: la prueba nunca escribe en los datos de verdad.
  */
 import { chromium, devices, type Page } from 'playwright'
+import { paceClicks } from './lib/paced'
 import { build, preview } from 'vite'
 import { readFileSync } from 'node:fs'
 
@@ -35,6 +36,7 @@ const browser = await chromium.launch({ channel: 'chrome' })
 const ctx = await browser.newContext({ ...devices['Pixel 7'], viewport: { width: 412, height: 915 }, locale: 'es-ES', serviceWorkers: 'block' })
 await ctx.route(/googleapis\.com|firebaseio\.com|firestore/, (r) => r.abort())
 const page = await ctx.newPage()
+paceClicks(page)
 const errors: string[] = []
 page.on('pageerror', (e) => errors.push(e.message))
 page.on('console', (m) => m.type() === 'error' && !/net::ERR_FAILED|Failed to load resource|firestore|Firebase/i.test(m.text()) && errors.push(m.text()))
@@ -96,6 +98,83 @@ async function terminar(p: Page, expectSheet?: RegExp) {
   await p.getByRole('button', { name: /Me faltó algo/ }).waitFor()
 }
 
+/** Casos sueltos que encontraron las pruebas a mano. Van en otras ventanas, a la vez que el recorrido. */
+async function oddCases() {
+  const ctx2 = await browser.newContext({ ...devices['Pixel 7'], viewport: { width: 360, height: 800 }, locale: 'es-ES', serviceWorkers: 'block' })
+  await ctx2.route((u) => u.hostname !== 'localhost', (r) => r.abort())
+  const q = await ctx2.newPage()
+  q.setDefaultTimeout(8000)
+  q.on('pageerror', (e) => errors.push(e.message))
+  await q.clock.setFixedTime(T0)
+  await q.goto(url + '#yoli.codigo-inventado-123')
+  await start(q)
+  const markAll = async (weights: string[]) => {
+    for (const w of weights) {
+      await typeWeight(q, w)
+      await q.waitForTimeout(500)
+      await open(q).getByRole('button', { name: 'Hecha' }).click()
+      await q.waitForTimeout(500)
+    }
+  }
+  await markAll(['40', '45', '50'])
+  // Doble toque en «Terminar»/«Cambiar de persona»: el segundo no pulsa lo que sale debajo.
+  await q.getByRole('button', { name: 'Ajustes' }).click()
+  await q.waitForTimeout(500)
+  const dayBtn = q.locator('.settings__days .btn--primary')
+  await dayBtn.click()
+  await q.waitForTimeout(500)
+  check((await q.locator('.set--done').count()) === 3, 'tocar el día en el que ya estás no borra nada de la pantalla')
+  await q.getByRole('button', { name: 'Ajustes' }).click()
+  await q.waitForTimeout(500)
+  await q.locator('.settings__days .btn--quiet').first().click()
+  check(await q.getByText(/Dejar este entreno/).isVisible(), 'cambiar de día con series hechas pregunta antes')
+  await q.waitForTimeout(500)
+  await q.getByRole('button', { name: 'No, seguir con el que estaba' }).click()
+  await q.waitForTimeout(500)
+  const change = q.getByRole('button', { name: 'Cambiar de persona' })
+  await change.scrollIntoViewIfNeeded()
+  const box = (await change.boundingBox())!
+  await q.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
+  await q.waitForTimeout(150)
+  await q.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
+  await q.waitForTimeout(300)
+  check(await q.getByText('¿Quién va a entrenar?').isVisible(), 'un doble toque en «Cambiar de persona» no cambia de persona')
+  await q.waitForTimeout(400)
+  await q.getByRole('button', { name: 'Volver' }).click()
+  // Semana siguiente: pesos distintos en cada serie. Marcar la 1.ª sin cambiarla respeta las demás.
+  await q.clock.setFixedTime(T0 + 7 * DAY)
+  await q.goto('about:blank')
+  await q.goto(url)
+  await q.getByRole('button', { name: 'Empezar' }).waitFor()
+  await q.getByRole('button', { name: 'Ajustes' }).click()
+  await q.waitForTimeout(500)
+  await q.locator('.settings__days .btn').first().click()
+  await q.waitForTimeout(500)
+  await start(q)
+  const w0 = await current(q)
+  await open(q).getByRole('button', { name: 'Hecha' }).click()
+  await q.waitForTimeout(500)
+  const w1 = await current(q)
+  check(w0.startsWith('40x') && w1.startsWith('45x'), `cada serie conserva su propuesta al marcar la anterior (${w0} → ${w1})`)
+  // Otro navegador (el de Xiaomi): «Copiar» y «Abrir en Chrome» llevan la persona y su código.
+  const ctx3 = await browser.newContext({ ...devices['Pixel 7'], locale: 'es-ES', serviceWorkers: 'block', permissions: ['clipboard-read', 'clipboard-write'] })
+  await ctx3.route((u) => u.hostname !== 'localhost', (r) => r.abort())
+  await ctx3.addInitScript(() => {
+    Object.defineProperty(navigator, 'userAgentData', { value: undefined })
+    Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (Linux; Android 14) Chrome/120 Mobile XiaoMi/MiuiBrowser/14' })
+  })
+  const x = await ctx3.newPage()
+  await x.goto(url + '#yoli.codigo-inventado-123')
+  const go = x.getByRole('link', { name: 'Abrir en Chrome' })
+  await go.waitFor()
+  await x.waitForTimeout(300)
+  check(((await go.getAttribute('href')) ?? '').includes('#yoli.codigo-inventado-123#Intent;'), '«Abrir en Chrome» conserva el enlace personal')
+  await x.getByRole('button', { name: 'Copiar el enlace' }).click()
+  await x.waitForTimeout(200)
+  check((await x.evaluate(() => navigator.clipboard.readText())).endsWith('#yoli.codigo-inventado-123'), '«Copiar el enlace» también')
+}
+const odd = oddCases().catch((e) => void failures.push(`Casos sueltos: ${(e as Error).message.split('\n').slice(0, 3).join(' ')}`))
+
 try {
   console.log('Día 0 (lunes): elige persona y hace Empuje a medias')
   await openOn(page, 0)
@@ -113,7 +192,7 @@ try {
   await doSet(page, 9, '20')
   await doSet(page, 9)
   await terminar(page)
-  check(await page.getByText(/Primer entreno|Entreno cumplido|Día de récords|Vas a más|Listo para subir/).first().isVisible(), 'pantalla final con su frase')
+  check(await page.getByText(/Primer entreno|Entreno cumplido|Día de récords|Vas a más|Toca subir/).first().isVisible(), 'pantalla final con su frase')
 
   console.log('Mismo día, un rato después: vuelve a abrir la app')
   await openOn(page, 0, 2)
@@ -272,6 +351,8 @@ try {
   await start(page)
   await addTreadmill()
   check((await cinta()) === '30 / 5,5 / 2,5', 'la próxima vez propone lo mismo')
+
+  await odd
 } catch (e) {
   failures.push(`Error: ${(e as Error).message.split('\n')[0]}`)
   await page.screenshot({ path: '.tmp/e2e-fallo.png' }).catch(() => {})

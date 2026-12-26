@@ -1,6 +1,6 @@
 import { History, Play, Plus, TrendingUp } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { mediaUrl } from '../content'
 import { addExtraSet, db, lastDoneSets, planFor, removeExtraSet, updateSet } from '../db/repo'
 import { cardioOf, DEFAULT_CARDIO, isCardio } from '../logic/cardio'
@@ -37,6 +37,8 @@ export function ExerciseCard({ session, exercise, routineEx, sets, onShowMedia, 
   const photo = mediaUrl(exercise.photo)
   const gif = !photo && exercise.media.type === 'gif' ? mediaUrl(exercise.media.src) : null
   const video = !photo && exercise.media.type === 'video' ? mediaUrl(exercise.media.src) : null
+  /** Último peso copiado a las series siguientes, para distinguirlo de uno puesto a mano. */
+  const copied = useRef<number | null>(null)
   // Serie que se quiere marcar con 0 kg en una máquina con peso: se pregunta antes.
   const [zeroCheck, setZeroCheck] = useState<SetRow | null>(null)
 
@@ -55,10 +57,20 @@ export function ExerciseCard({ session, exercise, routineEx, sets, onShowMedia, 
     navigator.vibrate?.(30)
     // El peso que se cambia en una serie se copia a las siguientes que aún no se han tocado.
     // En cardio no: cada tramo suele ser distinto (p. ej. suave y luego más rápido).
-    if (!cardio) for (const later of sets.filter((x) => x.setIndex > s.setIndex)) if (!later.done) updateSet(later.id!, { weight: s.weight })
+    // Si no se ha cambiado, cada serie conserva su propuesta (pueden llevar pesos distintos), y las que
+    // se hayan puesto a mano tampoco se tocan.
+    const proposal = (x: SetRow) => plan?.sets[x.setIndex]?.weight
+    const changed = s.weight !== proposal(s) || (copied.current !== null && s.weight !== copied.current)
+    if (!cardio && changed) {
+      const before = sets.filter((x) => x.setIndex < s.setIndex).map((x) => x.weight)
+      for (const later of sets.filter((x) => x.setIndex > s.setIndex && !x.done))
+        if (later.weight === proposal(later) || later.weight === copied.current || before.includes(later.weight)) updateSet(later.id!, { weight: s.weight })
+      copied.current = s.weight
+    }
     updateSet(s.id!, { ...missing(s), done: true })
   }
 
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches
   const facts = [
     exercise.accessory && { k: 'Accesorio', v: exercise.accessory },
     exercise.pulleyHeight && { k: 'Altura de la polea', v: exercise.pulleyHeight },
@@ -72,7 +84,7 @@ export function ExerciseCard({ session, exercise, routineEx, sets, onShowMedia, 
         ) : gif ? (
           <img src={gif} alt={`Cómo se hace: ${exercise.name}`} />
         ) : video ? (
-          <video src={video} muted loop autoPlay playsInline aria-label={`Cómo se hace: ${exercise.name}`} />
+          <video src={video} muted loop autoPlay={!still} controls={still} playsInline aria-label={`Cómo se hace: ${exercise.name}`} />
         ) : (
           <div className="excard__nophoto">Sin foto todavía</div>
         )}
@@ -105,7 +117,7 @@ export function ExerciseCard({ session, exercise, routineEx, sets, onShowMedia, 
             <TrendingUp size={30} strokeWidth={2.5} aria-hidden />
             <p>
               <strong className="notice__big">Hoy sube a {fmtKg(plan.increaseTo)} kg</strong>
-              La última vez hiciste {plan.referenceReps} repes en la 2.ª serie. Hoy empieza con {routineEx.reps[0]} repes.
+              La última vez llegaste a {plan.referenceReps} repes. Hoy empieza con {routineEx.reps[0]} repes.
             </p>
           </div>
         )}

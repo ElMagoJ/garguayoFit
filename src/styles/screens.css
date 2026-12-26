@@ -111,14 +111,15 @@
   display: block;
   width: 100%;
   /* el área táctil es alta aunque la barra se vea fina */
-  height: 28px;
+  height: 48px;
+  margin-block: -10px;
   position: relative;
 }
 
 .progress__seg button::after {
   content: '';
   position: absolute;
-  inset: 9px 0;
+  inset: 19px 0;
   border-radius: 999px;
   background: var(--line);
   transition: background-color 200ms var(--ease-out);
@@ -130,6 +131,11 @@
 
 .progress__seg--done button::after {
   background: var(--leaf);
+}
+
+/* Dónde estás, también al volver a un ejercicio ya hecho: la barra es más gruesa. */
+.progress__seg button[aria-current]::after {
+  inset-block: 16px;
 }
 
 .workout__sample {
@@ -191,9 +197,12 @@
 
 .bottombar .btn {
   min-height: var(--tap-xl);
-  padding: 0 0.6rem;
-  gap: 0.35rem;
-  font-size: var(--fs-lead);
+  /* Con letra grande la flecha pasa a otra línea en vez de salirse. */
+  flex-wrap: wrap;
+  align-content: center;
+  padding: 0 0.3rem;
+  gap: 0 0.35rem;
+  font-size: min(var(--fs-lead), 8vw);
 }
 
 .bottombar .btn {
@@ -201,7 +210,7 @@
 }
 
 .bottombar .bottombar__prev {
-  font-size: var(--fs-body);
+  font-size: min(var(--fs-body), 6.8vw);
 }
 
 .bottombar__next.is-ready {
@@ -443,7 +452,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.75rem;
   padding: 0.65rem 0.9rem;
 }
 
@@ -476,7 +486,7 @@
 }
 
 .set__prev-value {
-  font-size: var(--fs-lead);
+  font-size: min(var(--fs-lead), 8vw);
   font-weight: 800;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -808,6 +818,7 @@
 }
 
 .home__day {
+  overflow-wrap: anywhere;
   font-size: 3.25rem;
   line-height: 1;
   letter-spacing: -0.02em;
@@ -946,7 +957,7 @@
 
 .done__stats {
   display: grid;
-  grid-template-columns: auto auto 1fr;
+  grid-template-columns: auto auto minmax(0, 1fr);
   margin: 0.25rem 0 0;
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
@@ -963,7 +974,7 @@
 
 /* Con minutos de cardio son cuatro datos: dos y dos. */
 .done__stats--four {
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
 }
 
 .done__stats--four > div:nth-child(3) {
@@ -976,14 +987,13 @@
 }
 
 .done__stats dt {
-  font-size: var(--fs-small);
+  font-size: min(var(--fs-small), 6vw);
   color: var(--ink-2);
-  white-space: nowrap;
 }
 
 .done__stats dd {
   margin: 0.1rem 0 0;
-  font-size: clamp(1.9rem, 9vw, 2.25rem);
+  font-size: min(2.25rem, 9vw);
   font-weight: 800;
   line-height: 1.1;
 }
@@ -1233,6 +1243,16 @@
   color: var(--ink-2);
 }
 
+/* «Volver» siempre a mano, también al final de una lista larga. */
+.overlay .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin-inline: -16px;
+  padding: 8px 16px;
+  background: linear-gradient(to bottom, var(--chalk) 80%, transparent);
+}
+
 .backbar__btn {
   min-height: var(--tap);
   padding: 0 1.1rem 0 0.6rem;
@@ -1304,8 +1324,12 @@
 
 .theme-switch {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
   gap: 10px;
+}
+
+.theme-switch .btn {
+  padding-inline: 0.5rem;
 }
 
 /* ---------- Cambiar o añadir un ejercicio (solo hoy) ---------- */
@@ -1371,6 +1395,19 @@
   color: var(--ink);
   font: inherit;
   font-size: 1.1rem;
+}
+
+.chooser__search::placeholder {
+  color: var(--ink-2);
+}
+
+.chooser__results {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  scroll-margin-top: 84px;
+  /* Con pocos resultados, que se pueda bajar igual hasta ellos. */
+  min-height: 85dvh;
 }
 
 .chooser__search:focus {

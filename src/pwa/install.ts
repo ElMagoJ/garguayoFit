@@ -3,6 +3,8 @@
  * `beforeinstallprompt`, que Chrome lanza muy pronto.
  */
 import { useSyncExternalStore } from 'react'
+import { getSetting } from '../db/repo'
+import { buildProfileLink } from '../logic/link'
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>
@@ -44,10 +46,19 @@ export function isChrome(): boolean {
   return /Chrome\/\d/.test(ua) && !/EdgA|Edg\/|OPR|SamsungBrowser|MiuiBrowser|XiaoMi|HeyTapBrowser|YaBrowser|UCBrowser|Firefox|FxiOS|wv\)/.test(ua)
 }
 
+/** La dirección de esta app con la persona y su código: al abrirla en otro navegador sigue siendo su enlace. */
+export async function personalUrl(): Promise<string> {
+  const id = await getSetting<string>('profileId')
+  if (!id) return location.href
+  const token = (await getSetting<string>('syncProfile')) === id ? await getSetting<string>('syncToken') : null
+  return buildProfileLink(location.href, id, token)
+}
+
 /** Enlace que en Android abre esta misma página directamente en Chrome. */
 export function chromeIntentUrl(href = location.href): string {
   const u = new URL(href)
-  return `intent://${u.host}${u.pathname}${u.search}#Intent;scheme=${u.protocol.replace(':', '')};package=com.android.chrome;end`
+  // El #yoli.<código> va antes de #Intent: Android corta por la última almohadilla.
+  return `intent://${u.host}${u.pathname}${u.search}${u.hash}#Intent;scheme=${u.protocol.replace(':', '')};package=com.android.chrome;end`
 }
 
 export type InstallState = 'installed' | 'can-install' | 'not-chrome' | 'unavailable'

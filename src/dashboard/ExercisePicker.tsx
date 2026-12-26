@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { isCardio } from '../logic/cardio'
 import type { Exercise } from '../logic/contentSchema'
 import { filterExercises, muscleCounts, thumbOf } from './catalogUtils'
+import { Modal } from './Modal'
 import { MuscleFilter, MuscleTags } from './Muscles'
 
 /** Ventana para elegir un ejercicio del catálogo: buscador, filtro por músculo y miniaturas. */
@@ -34,14 +35,10 @@ export function ExercisePicker({
 
   useEffect(() => {
     input.current?.focus()
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [])
 
   return (
-    <div className="modal" role="dialog" aria-modal="true" aria-labelledby="xp-title" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal__box modal__box--wide">
+    <Modal labelledBy="xp-title" wide onClose={onClose}>
         <header className="panel__head panel__head--row">
           <h2 id="xp-title">{title}</h2>
           <button type="button" className="btn btn--ghost" onClick={onClose}>
@@ -95,7 +92,6 @@ export function ExercisePicker({
             </button>
           )}
         </footer>
-      </div>
-    </div>
+    </Modal>
   )
 }

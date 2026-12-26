@@ -36,7 +36,17 @@ async function run(name: string, width: number, height: number, font: string, ca
   await p.getByRole('button', { name: 'Empezar' }).click()
   if (cardio) {
     await p.getByRole('button', { name: 'Añadir otro ejercicio' }).click()
+    // El buscador del catálogo: se ve lo que se escribe y al menos el primer resultado.
+    await p.locator('.chooser__search').tap()
+    await p.waitForTimeout(200)
+    await p.keyboard.type('cardio')
+    await p.waitForTimeout(200)
+    const lim = Math.round(height * 0.5)
+    check(await visible(p, lim), 'buscador: se ve mientras se escribe')
+    check(await p.locator('.pick').first().evaluate((el, m) => el.getBoundingClientRect().top < m, lim), 'buscador: asoma el primer resultado')
+    await p.waitForTimeout(500)
     await p.getByRole('radio', { name: 'Cardio' }).click()
+    await p.waitForTimeout(500)
     await p.locator('.pick').first().click()
   }
   const free = Math.round(height * 0.5)

@@ -385,7 +385,7 @@
       "media": {
         "type": "video",
         "src": "media/videos/prensa-piernas.mp4",
-        "poster": null
+        "poster": "media/photos/prensa-piernas-poster.jpg"
       },
       "note": "Importado. Revisa nombre, accesorio, altura de la polea e incremento, y añade la foto de la máquina."
     },
@@ -681,7 +681,7 @@
       "name": "Jalón al pecho en polea con barra larga",
       "photo": null,
       "accessory": "Barra larga",
-      "pulleyHeight": null,
+      "pulleyHeight": "Arriba del todo",
       "weightIncrement": 2.5,
       "muscles": [
         "dorsales",

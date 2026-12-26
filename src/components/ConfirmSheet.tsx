@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useId, useRef } from 'react'
 
 interface Props {
   open: boolean
@@ -16,6 +16,7 @@ interface Props {
 /** Pregunta de confirmación como hoja inferior (nativa: <dialog>). */
 export function ConfirmSheet({ open, title, body, confirmLabel, cancelLabel, danger, safeFirst, onConfirm, onCancel }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
+  const id = useId()
   useEffect(() => {
     const d = ref.current
     if (!d) return
@@ -24,9 +25,9 @@ export function ConfirmSheet({ open, title, body, confirmLabel, cancelLabel, dan
   }, [open])
 
   return (
-    <dialog ref={ref} className="sheet" onCancel={(e) => (e.preventDefault(), onCancel())} onClick={(e) => e.target === ref.current && onCancel()}>
+    <dialog ref={ref} className="sheet" aria-labelledby={id} onCancel={(e) => (e.preventDefault(), onCancel())} onClick={(e) => e.target === ref.current && onCancel()}>
       <div className="sheet__body">
-        <h2 className="sheet__title">{title}</h2>
+        <h2 id={id} className="sheet__title">{title}</h2>
         {body && <p className="sheet__text">{body}</p>}
         <div className="sheet__actions">
           {safeFirst ? (

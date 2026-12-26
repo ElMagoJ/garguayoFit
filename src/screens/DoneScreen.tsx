@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowUp, Plus, Settings, Sparkles, TrendingUp } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { getExercise } from '../content'
-import { dayOf, sessionResults } from '../db/repo'
+import { dayOf, hasEarlierSession, sessionResults } from '../db/repo'
 import type { SessionRow } from '../db/schema'
 import { fmtNum } from '../logic/cardio'
 import type { Profile, Routine } from '../logic/contentSchema'
@@ -84,7 +84,8 @@ function linesFor(wins: Win[]): { lines: Line[]; quietFirsts: number } {
 export function DoneScreen({ profile, routine, session, onSettings, onAnother, onResume }: Props) {
   const report = useLiveQuery(async () => sessionReport(await sessionResults(session)), [session.id, session.routineId, session.dayId])
   const next = dayOf(routine, nextDayId(routine, session.dayId))
-  const mood = report ? cheer(report, session.startedAt) : null
+  const earlier = useLiveQuery(() => hasEarlierSession(session), [session.id])
+  const mood = report && earlier !== undefined ? cheer(report, session.startedAt, !earlier) : null
 
   const { lines, quietFirsts: firsts } = report ? linesFor(report.wins) : { lines: [], quietFirsts: 0 }
   const improved = !!report && (improvementCount(report) > 0 || report.wins.some((w) => w.kind === 'cardioMinutes'))
@@ -118,7 +119,7 @@ export function DoneScreen({ profile, routine, session, onSettings, onAnother, o
       </section>
 
       {report && (report.sets > 0 || report.cardioMinutes > 0) && (
-        <dl className={`done__stats${report.sets > 0 && report.cardioMinutes > 0 ? ' done__stats--four' : ''}`}>
+        <dl className={`done__stats${report.volume > 0 && report.cardioMinutes > 0 ? ' done__stats--four' : ''}`}>
           {report.sets > 0 && (
             <>
               <div>
@@ -129,10 +130,12 @@ export function DoneScreen({ profile, routine, session, onSettings, onAnother, o
                 <dt>Repes</dt>
                 <dd>{report.reps}</dd>
               </div>
-              <div>
-                <dt>Kilos movidos</dt>
-                <dd>{kgNum.format(report.volume)}</dd>
-              </div>
+              {report.volume > 0 && (
+                <div>
+                  <dt>Kilos movidos</dt>
+                  <dd>{kgNum.format(report.volume)}</dd>
+                </div>
+              )}
             </>
           )}
           {report.cardioMinutes > 0 && (

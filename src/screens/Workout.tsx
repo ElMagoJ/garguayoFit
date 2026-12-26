@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronLeft, ChevronRight, Flag, Plus, Repeat2, Settings, Trash2, X } from 'lucide-react'
 import { useRef, useState } from 'react'
@@ -5,7 +6,7 @@ import { ExerciseCard } from '../components/ExerciseCard'
 import { ConfirmSheet } from '../components/ConfirmSheet'
 import { getExercise } from '../content'
 import { InstallCard } from '../pwa/InstallCard'
-import { addTodayExercise, db, dayOf, discardSession, finishSession, removeTodayExercise, sessionExercises, swapTodayExercise } from '../db/repo'
+import { addTodayExercise, db, dayOf, discardSession, finishSession, removeTodayExercise, sessionExercises, swapTodayExercise, withDoneExercises } from '../db/repo'
 import { useOverlay } from '../components/useOverlay'
 import { ExerciseChooser } from './ExerciseChooser'
 import type { SessionRow } from '../db/schema'
@@ -42,7 +43,7 @@ export function Workout({ routine, session: initial, onShowMedia, onShowHistory,
 
   if (!sets) return <div className="screen" aria-busy="true" />
 
-  const items = sessionExercises(session, routine)
+  const items = withDoneExercises(sessionExercises(session, routine), sets)
     .map((re) => ({
       re,
       ex: getExercise(re.exercise),
@@ -103,7 +104,7 @@ export function Workout({ routine, session: initial, onShowMedia, onShowHistory,
   }
 
   return (
-    <div className="screen workout" ref={top}>
+    <div className="screen workout" ref={top} inert={chooser.overlay ? true : undefined}>
       <header className="topbar">
         <button type="button" className="icon-btn" onClick={() => setDiscard(true)} aria-label="Descartar el entreno de hoy">
           <Trash2 size={28} strokeWidth={2.25} />
@@ -220,7 +221,8 @@ export function Workout({ routine, session: initial, onShowMedia, onShowHistory,
         />
       )}
 
-      {chooser.overlay && (
+      {/* Fuera del entreno (portal): así lo de detrás queda inerte. */}
+      {chooser.overlay && createPortal(
         <ExerciseChooser
           title={chooser.overlay.kind === 'swap' ? `¿Qué haces en vez de «${items[chooser.overlay.index]?.ex?.name ?? ''}»?` : '¿Qué ejercicio añades?'}
           exclude={items.map((it) => it.re.exercise)}
@@ -237,7 +239,8 @@ export function Workout({ routine, session: initial, onShowMedia, onShowHistory,
               go(o.index + 1)
             }
           }}
-        />
+        />,
+        document.body,
       )}
 
       <ConfirmSheet

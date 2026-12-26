@@ -2,16 +2,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ExerciseEdit, RemotePlan } from '../logic/remoteContent'
 import type { SessionDoc } from '../sync/types'
 import { getRoutine, profiles } from '../content'
+import type { Routine } from '../logic/contentSchema'
 import { applyGymChange, asPlanFor } from './logic'
 import type { AdminStatus, DashboardApi, DashboardUser, TokenRow } from './api'
 import { ExerciseBoard } from './ExerciseBoard'
-import { ExercisesTab } from './ExercisesTab'
+import { ExercisesTab, type CatalogDraft } from './ExercisesTab'
 import { isCardioId, loadWithHidden, makeFamily, saveWithHidden } from './family'
 import { historyFor } from './insights'
 import { InstallButton } from './InstallButton'
 import { OverviewTab } from './OverviewTab'
 import { LinksTab } from './LinksTab'
-import { RoutinesTab } from './RoutinesTab'
+import { RoutinesTab, type RoutineDrafts } from './RoutinesTab'
 import { TrainingTab } from './TrainingTab'
 
 type Tab = 'resumen' | 'ejercicio' | 'entrenos' | 'rutinas' | 'catalogo' | 'enlaces'
@@ -64,6 +65,18 @@ export function Dashboard({ api }: { api: DashboardApi }) {
     loadedRef.current = loadedAt
   }, [loadedAt])
   const [, tick] = useState(0)
+  // Cambios sin guardar de Rutinas y Catálogo: aquí, para que no se pierdan al cambiar de pestaña.
+  const [drafts, setDrafts] = useState<RoutineDrafts>({})
+  const [catalogDraft, setCatalogDraft] = useState<CatalogDraft>(null)
+  const unsaved = Object.keys(drafts).length > 0 || catalogDraft !== null
+  useEffect(() => {
+    if (!unsaved) return
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault()
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [unsaved])
+  // Solo vale la última recarga: una empezada antes de guardar traería lo de antes.
+  const reloadSeq = useRef(0)
   const family = useMemo(() => makeFamily(data?.plans ?? {}, data?.edits ?? {}, withHidden), [data, withHidden])
 
   useEffect(() => api.onUser(setUser), [api])
@@ -81,8 +94,10 @@ export function Dashboard({ api }: { api: DashboardApi }) {
   }, [api, user])
 
   const reload = useCallback(async () => {
+    const seq = ++reloadSeq.current
     try {
       const [sessions, plans, edits, tokens] = await Promise.all([api.listSessions(), api.getPlans(), api.getEdits(), api.listTokens()])
+      if (seq !== reloadSeq.current) return
       setData({ sessions, plans, edits, tokens })
       setLoadedAt(Date.now())
       setError(null)
@@ -119,6 +134,16 @@ export function Dashboard({ api }: { api: DashboardApi }) {
       window.removeEventListener('focus', onFocus)
     }
   }, [admin, reload])
+
+  // Lo guardado se ve al momento, sin esperar a la recarga (si no, volvería lo de antes un instante).
+  const planSaved = (who: string, routine: Routine) => {
+    setData((d) => d && { ...d, plans: { ...d.plans, [who]: { routine, updatedAt: Date.now() } } })
+    void reload()
+  }
+  const editsSaved = (edits: Record<string, ExerciseEdit>) => {
+    setData((d) => d && { ...d, edits })
+    void reload()
+  }
 
   const go = (t: Tab, arg?: string) => {
     setTab(t)
@@ -262,8 +287,9 @@ export function Dashboard({ api }: { api: DashboardApi }) {
               const p = profiles.find((x) => x.id === who)!
               const base = data.plans[who]?.routine ?? asPlanFor(getRoutine(p.routine)!, who, p.name)
               const did = isCardioId(add) ? historyFor(data.sessions.filter((s) => s.dayId === dayId), who, add, true).at(-1)?.sets : undefined
-              await api.savePlan(who, applyGymChange(base, dayId, add, replace, isCardioId, did))
-              await reload()
+              const routine = applyGymChange(base, dayId, add, replace, isCardioId, did)
+              await api.savePlan(who, routine)
+              planSaved(who, routine)
             }}
           />
         ) : tab === 'ejercicio' ? (
@@ -271,9 +297,9 @@ export function Dashboard({ api }: { api: DashboardApi }) {
         ) : tab === 'entrenos' ? (
           <TrainingTab key={person ?? ''} sessions={data.sessions} family={family} person={person} onPerson={openPerson} />
         ) : tab === 'rutinas' ? (
-          <RoutinesTab api={api} plans={data.plans} edits={data.edits} onSaved={reload} />
+          <RoutinesTab api={api} plans={data.plans} edits={data.edits} drafts={drafts} setDrafts={setDrafts} onSaved={planSaved} />
         ) : tab === 'catalogo' ? (
-          <ExercisesTab api={api} edits={data.edits} onSaved={reload} />
+          <ExercisesTab api={api} edits={data.edits} draft={catalogDraft} setDraft={setCatalogDraft} onSaved={editsSaved} />
         ) : (
           <LinksTab api={api} tokens={data.tokens} onChange={reload} />
         )}

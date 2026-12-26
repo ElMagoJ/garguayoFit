@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { openDb } from '../src/db/schema'
-import { addExtraSet, addTodayExercise, db, discardSession, getHistory, getToday, finishSession, removeExtraSet, removeTodayExercise, reopenSession, sessionExercises, sessionResults, swapTodayExercise, updateSet, useDb } from '../src/db/repo'
+import { addExtraSet, addTodayExercise, createSession, db, discardSession, dropEmptyRepeat, getHistory, getToday, finishSession, removeExtraSet, removeTodayExercise, reopenSession, sessionExercises, sessionResults, swapTodayExercise, updateSet, useDb } from '../src/db/repo'
 import { getExercise, getProfile, getRoutine } from '../src/content'
 
 vi.mock('../src/content', () => import('./fixtures/content'))
@@ -329,5 +329,49 @@ describe('cambiar el entreno en el gimnasio (solo hoy)', () => {
     expect(again.session.id).toBe(a.session.id)
     expect(await ids(again.session.id!)).toEqual(['prensa', 'remo'])
     expect(await rowsOf(again.session.id!, 'polea')).toHaveLength(0)
+  })
+})
+
+describe('horarios raros', () => {
+  const at = (d: number, h: number, m = 0) => new Date(2026, 11, d, h, m).getTime()
+  const markOne = async (sessionId: number, when: number) => {
+    const [row] = await db.sets.where('sessionId').equals(sessionId).toArray()
+    await updateSet(row.id!, { done: true }, when)
+  }
+
+  it('las 5 h cuentan desde la última serie, no desde que se abrió la app', async () => {
+    const a = await getToday(profile, routine, at(10, 17))
+    await markOne(a.session.id!, at(10, 23, 54))
+    expect((await getToday(profile, routine, at(11, 0, 6))).session.id).toBe(a.session.id)
+    expect((await getToday(profile, routine, at(11, 9))).session.id).not.toBe(a.session.id)
+  })
+
+  it('terminar pasada la medianoche no gasta el día siguiente', async () => {
+    const a = await getToday(profile, routine, at(10, 22))
+    await markOne(a.session.id!, at(10, 23))
+    await finishSession(a.session.id!, at(11, 0, 6))
+    expect((await getToday(profile, routine, at(11, 0, 10))).kind).toBe('finished')
+    expect((await getToday(profile, routine, at(11, 19))).kind).toBe('active')
+  })
+
+  it('un entreno con fecha futura (reloj adelantado) no tapa el de hoy', async () => {
+    const f = await getToday(profile, routine, at(13, 18))
+    await markOne(f.session.id!, at(13, 18, 5))
+    await finishSession(f.session.id!, at(13, 19))
+    const a = await getToday(profile, routine, at(10, 18))
+    await markOne(a.session.id!, at(10, 18, 5))
+    expect((await getToday(profile, routine, at(10, 18, 10))).session.id).toBe(a.session.id)
+    await finishSession(a.session.id!, at(10, 19))
+    expect(await getToday(profile, routine, at(10, 19, 1))).toMatchObject({ kind: 'finished', session: { id: a.session.id } })
+  })
+
+  it('«otra vez hoy» sin querer se puede deshacer si no se ha hecho nada', async () => {
+    const a = await getToday(profile, routine, at(10, 18))
+    await markOne(a.session.id!, at(10, 18, 5))
+    expect(await dropEmptyRepeat(a.session, at(10, 18, 6))).toBe(false)
+    await finishSession(a.session.id!, at(10, 19))
+    const b = await createSession(profile, routine, routine.days[1].id, at(10, 19, 5))
+    expect(await dropEmptyRepeat(b, at(10, 19, 6))).toBe(true)
+    expect(await getToday(profile, routine, at(10, 19, 7))).toMatchObject({ kind: 'finished', session: { id: a.session.id } })
   })
 })

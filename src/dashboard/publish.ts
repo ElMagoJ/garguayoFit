@@ -7,7 +7,12 @@ export const CREDIT = 'Animación: free-exercise-db (dominio público)'
 
 let datasetCache: Promise<SourceExercise[]> | null = null
 export const dataset = () =>
-  (datasetCache ??= fetch(DATASET_URL).then((r) => (r.ok ? r.json() : Promise.reject(new Error('No se pudo leer la base libre de ejercicios.')))))
+  (datasetCache ??= fetch(DATASET_URL).then((r) => (r.ok ? r.json() : Promise.reject(new Error())))
+    // Un fallo no se guarda: al volver a buscar se intenta de nuevo.
+    .catch(() => {
+      datasetCache = null
+      throw new Error('No se pudo leer la base libre de ejercicios. Comprueba la conexión y vuelve a buscar.')
+    }))
 
 /** Descarga los fotogramas de la base libre y los junta en un GIF. */
 export async function sourceGif(ex: SourceExercise): Promise<Uint8Array> {

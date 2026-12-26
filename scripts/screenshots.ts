@@ -5,6 +5,7 @@
 import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { chromium, devices, type Page } from 'playwright'
+import { paceClicks } from './lib/paced'
 import { build, preview } from 'vite'
 
 // Se usa el build de producción (con service worker) para probar lo mismo que se publica.
@@ -42,6 +43,7 @@ try {
       locale: 'es-ES',
     })
     const page = await ctx.newPage()
+    paceClicks(page)
     const errors: string[] = []
     page.on('pageerror', (e) => errors.push(e.message))
     page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type Dispatch, type SetStateAction } from 'react'
 import { bundledExercises, getRoutine, mediaExists, profiles } from '../content'
 import { CARDIO_LIMITS, DEFAULT_CARDIO, isCardio, type CardioField } from '../logic/cardio'
 import { routineWarnings, validateContent, type Routine } from '../logic/contentSchema'
@@ -22,9 +22,25 @@ const CARDIO_COLS: { field: CardioField; label: string; unit: string }[] = [
 ]
 const num = (v: string) => (v.trim() === '' ? NaN : Number(v.replace(',', '.')))
 
-export function RoutinesTab({ api, plans, edits, onSaved }: { api: DashboardApi; plans: Record<string, RemotePlan>; edits: Record<string, ExerciseEdit>; onSaved: () => void }) {
+export type RoutineDrafts = Record<string, Routine>
+
+export function RoutinesTab({
+  api,
+  plans,
+  edits,
+  drafts,
+  setDrafts,
+  onSaved,
+}: {
+  api: DashboardApi
+  plans: Record<string, RemotePlan>
+  edits: Record<string, ExerciseEdit>
+  /** Cambios sin guardar: viven en el panel, para no perderse al cambiar de pestaña. */
+  drafts: RoutineDrafts
+  setDrafts: Dispatch<SetStateAction<RoutineDrafts>>
+  onSaved: (who: string, routine: Routine) => void
+}) {
   const [who, setWho] = useState(profiles[0].id)
-  const [drafts, setDrafts] = useState<Record<string, Routine>>({})
   const [status, setStatus] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
   const [saving, setSaving] = useState(false)
   const [dayBy, setDayBy] = useState<Record<string, number>>({})
@@ -51,6 +67,9 @@ export function RoutinesTab({ api, plans, edits, onSaved }: { api: DashboardApi;
     [catalog, routine, who],
   )
 
+  /** Los avisos de validación hablan de ids; aquí, con los nombres que se ven en pantalla. */
+  const plain = (e: string) => e.replace(/^Rutina "[^"]*"[,:] /, '').replace(/ \("\w+"\)/, '').replace(/"([^"]+)"/, (m, id: string) => (catalog.find((x) => x.id === id) ? `«${catalog.find((x) => x.id === id)!.name}»` : m))
+
   const warnings = useMemo(() => routineWarnings(routine, (id) => catalog.find((e) => e.id === id)?.name ?? id, isCardioId), [catalog, routine])
 
   const save = async () => {
@@ -58,9 +77,10 @@ export function RoutinesTab({ api, plans, edits, onSaved }: { api: DashboardApi;
     setSaving(true)
     try {
       await api.savePlan(who, routine)
-      setDrafts((d) => without(d, who))
+      onSaved(who, routine)
+      // Lo que se haya cambiado mientras se guardaba sigue pendiente.
+      setDrafts((d) => (d[who] === routine ? without(d, who) : d))
       setStatus({ kind: 'ok', text: `Guardado. ${profile.name} lo verá la próxima vez que abra la app con conexión.` })
-      onSaved()
     } catch (e) {
       setStatus({ kind: 'error', text: `No se pudo guardar: ${(e as Error).message}` })
     } finally {
@@ -72,7 +92,7 @@ export function RoutinesTab({ api, plans, edits, onSaved }: { api: DashboardApi;
     <div className="stack">
       <nav className="seg" aria-label="Persona">
         {profiles.map((p) => (
-          <button key={p.id} type="button" className={`seg__btn ${who === p.id ? 'seg__btn--on' : ''}`} aria-pressed={who === p.id} onClick={() => setWho(p.id)}>
+          <button key={p.id} type="button" className={`seg__btn ${who === p.id ? 'seg__btn--on' : ''}`} aria-pressed={who === p.id} onClick={() => (setWho(p.id), setStatus(null))}>
             {p.name}
             {drafts[p.id] && <span className="dot" title="Cambios sin guardar" />}
           </button>
@@ -95,7 +115,7 @@ export function RoutinesTab({ api, plans, edits, onSaved }: { api: DashboardApi;
           <div className="actions">
             <CopyTo current={who} onCopy={(to) => setDrafts((d) => ({ ...d, [to]: asPlanFor(routine, to, profiles.find((p) => p.id === to)!.name) }))} />
             {dirty && (
-              <button type="button" className="btn btn--ghost" onClick={() => setDrafts((d) => without(d, who))}>
+              <button type="button" className="btn btn--ghost" onClick={() => (setDrafts((d) => without(d, who)), setStatus(null))}>
                 Descartar cambios
               </button>
             )}
@@ -112,7 +132,7 @@ export function RoutinesTab({ api, plans, edits, onSaved }: { api: DashboardApi;
         {errors.length > 0 && (
           <ul className="banner banner--error">
             {errors.map((e) => (
-              <li key={e}>{e}</li>
+              <li key={e}>{plain(e)}</li>
             ))}
           </ul>
         )}
@@ -139,7 +159,7 @@ export function RoutinesTab({ api, plans, edits, onSaved }: { api: DashboardApi;
               type="button"
               className="daytab daytab--add"
               onClick={() => {
-                const name = prompt('Nombre del día nuevo (p. ej. "Pierna"):')?.trim()
+                const name = prompt('Nombre del día nuevo (p. ej. "Pierna"):')?.trim().slice(0, 60)
                 if (!name) return
                 const first = catalog.find((e) => !e.sample && !isCardio(e)) ?? catalog[0]
                 setRoutine(addDay(routine, name, first.id))
@@ -153,7 +173,7 @@ export function RoutinesTab({ api, plans, edits, onSaved }: { api: DashboardApi;
           {day && (
             <section className="day">
               <header className="day__head">
-                <input className="day__name" aria-label="Nombre del día" value={day.name} onChange={(e) => setRoutine(updateDay(routine, dayIdx, { name: e.target.value }))} />
+                <input className="day__name" aria-label="Nombre del día" maxLength={60} value={day.name} onChange={(e) => setRoutine(updateDay(routine, dayIdx, { name: e.target.value }))} />
                 <div className="icon-row">
                   <button type="button" className="icon" aria-label="Mover día antes" title="Mover antes" disabled={dayIdx === 0} onClick={() => (setRoutine({ ...routine, days: move(routine.days, dayIdx, dayIdx - 1) }), setDay(dayIdx - 1))}>
                     ←

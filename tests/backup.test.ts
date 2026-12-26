@@ -57,4 +57,18 @@ describe('copia de seguridad', () => {
   ])('rechaza %s con un mensaje claro', (_, text) => {
     expect(() => parseBackup(text)).toThrow(BackupError)
   })
+
+  it('el código del enlace de este móvil no se cambia por el de la copia', async () => {
+    const { db: d } = await import('../src/db/repo')
+    const copy = (token: string | null) =>
+      parseBackup(JSON.stringify({ app: 'garguayofit', kind: 'backup', dbVersion: 1, sessions: [], sets: [], settings: token ? [{ key: 'syncToken', value: token }, { key: 'syncProfile', value: 'yoli' }] : [] }))
+    await d.settings.clear()
+    await restoreBackup(copy('viejo'))
+    expect((await d.settings.get('syncToken'))?.value).toBe('viejo')
+    await d.settings.put({ key: 'syncToken', value: 'nuevo' })
+    await restoreBackup(copy('viejo'))
+    expect((await d.settings.get('syncToken'))?.value).toBe('nuevo')
+    await restoreBackup(copy(null))
+    expect((await d.settings.get('syncToken'))?.value).toBe('nuevo')
+  })
 })

@@ -4,8 +4,9 @@ import { kindOf, newPath } from '../logic/mediaChange'
 import { musclesFromSource } from '../logic/muscles'
 import type { Exercise, ExercisesFile } from '../logic/contentSchema'
 import { addExerciseToJson, draftProblems, exerciseIdFrom, type NewExerciseDraft } from '../logic/newExercise'
-import { commit, getToken, readText, REPO } from './github'
+import { commit, getToken, headSha, readText, REPO, setToken } from './github'
 import { SourceSearch, TokenBox } from './MediaEditor'
+import { Modal } from './Modal'
 import { MusclePicker } from './Muscles'
 import { CREDIT, sourceGif, useDeploy } from './publish'
 
@@ -22,6 +23,7 @@ export function NewExercise({ demo, onClose }: { demo: boolean; onClose: () => v
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [sha, setSha] = useState<string | null>(null)
+  const [broken, setBroken] = useState(false)
   const deploy = useDeploy(sha)
 
   useEffect(() => () => (media.kind === 'file' ? URL.revokeObjectURL(media.url) : undefined), [media])
@@ -32,10 +34,16 @@ export function NewExercise({ demo, onClose }: { demo: boolean; onClose: () => v
     if (media.kind === 'file') {
       const k = kindOf(media.file.name)
       if (!k) p.push('Formato no admitido: MP4 o WEBM para vídeo; GIF, JPG, PNG o WEBP para imagen.')
+      if (media.file.size === 0 || (k && broken)) p.push('Ese archivo está vacío o dañado: no se puede ver.')
       if (media.file.size / 1e6 > MAX_MB) p.push(`El archivo pesa más de ${MAX_MB} MB.`)
     }
     return p
-  }, [d, mode, media])
+  }, [d, mode, media, broken])
+
+  const close = () => {
+    if (!sha && (d.name.trim() || d.note || media.kind === 'file') && !confirm('¿Cerrar sin añadir el ejercicio? Se pierde lo que has escrito.')) return
+    onClose()
+  }
 
   const pickSource = (ex: SourceExercise) => {
     setMedia({ kind: 'source', ex })
@@ -51,7 +59,8 @@ export function NewExercise({ demo, onClose }: { demo: boolean; onClose: () => v
     setError(null)
     try {
       setBusy('Leyendo el catálogo…')
-      const current = await readText(token, 'content/exercises.json')
+      const base = await headSha(token)
+      const current = await readText(token, 'content/exercises.json', base)
       const id = exerciseIdFrom(d.name, (JSON.parse(current) as ExercisesFile).exercises.map((e) => e.id))
       const stamp = Date.now()
       const files: { path: string; bytes: Uint8Array }[] = []
@@ -71,7 +80,7 @@ export function NewExercise({ demo, onClose }: { demo: boolean; onClose: () => v
       const sha = await commit(token, `Panel: nuevo ejercicio ${out.id}`, [
         ...files.map((f) => ({ path: `content/${f.path}`, bytes: f.bytes })),
         { path: 'content/exercises.json', text: out.json },
-      ])
+      ], base)
       setSha(sha)
     } catch (e) {
       setError((e as Error).message)
@@ -81,14 +90,13 @@ export function NewExercise({ demo, onClose }: { demo: boolean; onClose: () => v
   }
 
   return (
-    <div className="modal" role="dialog" aria-modal="true" aria-labelledby="ne-title">
-      <div className="modal__box">
+    <Modal labelledBy="ne-title" locked={!!busy} onClose={close}>
         <header className="panel__head panel__head--row">
           <div>
             <h2 id="ne-title">Nuevo ejercicio</h2>
             <p className="muted">Se añade al catálogo y se publica en la app. Cuando acabe de publicarse, recarga el panel y ya podrás ponerlo en las rutinas.</p>
           </div>
-          <button type="button" className="btn btn--ghost" onClick={onClose} disabled={!!busy}>
+          <button type="button" className="btn btn--ghost" onClick={close} disabled={!!busy}>
             Cerrar
           </button>
         </header>
@@ -146,7 +154,7 @@ export function NewExercise({ demo, onClose }: { demo: boolean; onClose: () => v
                   </button>
                 ))}
               </div>
-              {mode === 'source' && <SourceSearch initial="" picked={media.kind === 'source' ? media.ex.id : null} onPick={pickSource} onError={setError} />}
+              {mode === 'source' && <SourceSearch initial="" picked={media.kind === 'source' ? media.ex.id : null} onPick={(ex) => (setError(null), pickSource(ex))} onError={setError} />}
               {mode === 'file' && (
                 <>
                   <input
@@ -154,11 +162,12 @@ export function NewExercise({ demo, onClose }: { demo: boolean; onClose: () => v
                     accept="video/mp4,video/webm,image/gif,image/jpeg,image/png,image/webp"
                     onChange={(e) => {
                       const f = e.target.files?.[0]
+                      setBroken(false)
                       if (f) setMedia({ kind: 'file', file: f, url: URL.createObjectURL(f) })
                     }}
                   />
                   {media.kind === 'file' && (
-                    <div className="preview">{kindOf(media.file.name) === 'video' ? <video src={media.url} controls muted loop playsInline /> : <img src={media.url} alt="" />}</div>
+                    <div className="preview">{kindOf(media.file.name) === 'video' ? <video src={media.url} controls muted loop playsInline onError={() => setBroken(true)} /> : <img src={media.url} alt="" onError={() => setBroken(true)} />}</div>
                   )}
                 </>
               )}
@@ -169,16 +178,16 @@ export function NewExercise({ demo, onClose }: { demo: boolean; onClose: () => v
               <h3>Datos</h3>
               <label className="field">
                 <span>Nombre (lo que leen; mejor descriptivo y en llano)</span>
-                <input value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} placeholder="P. ej. Polea alta con cuerda: empujar hacia abajo" autoFocus />
+                <input value={d.name} maxLength={120} onChange={(e) => setD({ ...d, name: e.target.value })} placeholder="P. ej. Polea alta con cuerda: empujar hacia abajo" autoFocus />
               </label>
               <div className="grid3">
                 <label className="field">
                   <span>Accesorio</span>
-                  <input value={d.accessory ?? ''} onChange={(e) => setD({ ...d, accessory: e.target.value || null })} placeholder="Cuerda, maneral…" />
+                  <input value={d.accessory ?? ''} maxLength={200} onChange={(e) => setD({ ...d, accessory: e.target.value || null })} placeholder="Cuerda, maneral…" />
                 </label>
                 <label className="field">
                   <span>Altura de la polea</span>
-                  <input value={d.pulleyHeight ?? ''} onChange={(e) => setD({ ...d, pulleyHeight: e.target.value || null })} placeholder="Arriba del todo…" />
+                  <input value={d.pulleyHeight ?? ''} maxLength={200} onChange={(e) => setD({ ...d, pulleyHeight: e.target.value || null })} placeholder="Arriba del todo…" />
                 </label>
                 <label className="field">
                   <span>Sube de (kg)</span>
@@ -196,7 +205,7 @@ export function NewExercise({ demo, onClose }: { demo: boolean; onClose: () => v
               <MusclePicker value={d.muscles} onChange={(muscles) => setD({ ...d, muscles })} />
               <label className="field">
                 <span>Nota (opcional, sale en la tarjeta)</span>
-                <input value={d.note ?? ''} onChange={(e) => setD({ ...d, note: e.target.value || null })} />
+                <input value={d.note ?? ''} maxLength={200} onChange={(e) => setD({ ...d, note: e.target.value || null })} />
               </label>
             </section>
 
@@ -215,13 +224,17 @@ export function NewExercise({ demo, onClose }: { demo: boolean; onClose: () => v
             )}
             {demo && <p className="banner">En el modo demo no se publica nada: entra con tu cuenta para añadirlo de verdad.</p>}
             <div className="actions">
+              {!demo && (
+                <button type="button" className="btn btn--ghost" disabled={!!busy} onClick={() => (setToken(null), setTok(null), setError(null))}>
+                  Olvidar la clave
+                </button>
+              )}
               <button type="button" className="btn btn--primary" disabled={demo || problems.length > 0 || !!busy} onClick={save}>
                 Añadir y publicar
               </button>
             </div>
           </div>
         )}
-      </div>
-    </div>
+    </Modal>
   )
 }

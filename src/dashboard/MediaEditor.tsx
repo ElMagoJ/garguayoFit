@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Exercise } from '../logic/contentSchema'
 import { IMAGE_BASE, search, type SourceExercise } from '../logic/exerciseSource'
+import { Modal } from './Modal'
 import { CREDIT, dataset, sourceGif } from './publish'
 import { applyMediaChange, kindOf, newPath, type MediaTarget } from '../logic/mediaChange'
-import { checkToken, commit, deployState, getToken, readText, REPO, setToken } from './github'
+import { checkToken, commit, deployState, getToken, headSha, readText, REPO, setToken } from './github'
 
 const MAX_MB = 90
 const WARN_MB = 25
@@ -91,11 +92,12 @@ export function TokenBox({ onReady }: { onReady: () => void }) {
 }
 
 /** Ventana para cambiar la animación/vídeo o la foto de un ejercicio y publicarlo. */
-export function MediaEditor({ exercise, onClose }: { exercise: Exercise; onClose: () => void }) {
+export function MediaEditor({ exercise, demo, onClose }: { exercise: Exercise; demo: boolean; onClose: () => void }) {
   const [token, setTok] = useState(getToken())
   const [target, setTarget] = useState<MediaTarget>('media')
   const [pick, setPick] = useState<Pick | null>(null)
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
+  const [broken, setBroken] = useState(false)
 
   useEffect(() => () => (pick?.kind === 'file' ? URL.revokeObjectURL(pick.url) : undefined), [pick])
 
@@ -115,15 +117,16 @@ export function MediaEditor({ exercise, onClose }: { exercise: Exercise; onClose
     const kind = kindOf(pick.file.name)
     if (!kind) return 'Formato no admitido. Usa MP4 o WEBM para vídeo, y GIF, JPG, PNG o WEBP para imagen.'
     if (target === 'photo' && kind !== 'image') return 'La foto de la máquina tiene que ser una imagen.'
+    if (pick.file.size === 0 || broken) return 'Ese archivo está vacío o dañado: no se puede ver.'
     const mb = pick.file.size / 1e6
     if (mb > MAX_MB) return `Pesa ${mb.toFixed(0)} MB: el máximo es ${MAX_MB} MB. Recórtalo o bájale la calidad.`
     return null
-  }, [pick, target])
+  }, [pick, target, broken])
 
   const busy = status.kind === 'busy' || status.kind === 'publishing'
 
   async function save() {
-    if (!token || !pick || fileProblem) return
+    if (demo || !token || !pick || fileProblem) return
     try {
       setStatus({ kind: 'busy', text: 'Preparando el archivo…' })
       let bytes: Uint8Array
@@ -139,14 +142,15 @@ export function MediaEditor({ exercise, onClose }: { exercise: Exercise; onClose
       }
       setStatus({ kind: 'busy', text: 'Subiendo a GitHub…' })
       const path = newPath(exercise.id, target, name, Date.now())
-      const current = await readText(token, 'content/exercises.json')
+      const base = await headSha(token)
+      const current = await readText(token, 'content/exercises.json', base)
       const next = applyMediaChange(current, exercise.id, target, path, credit)
       const what = target === 'photo' ? 'foto' : pick.kind === 'source' ? 'animación' : kindOf(name) === 'video' ? 'vídeo' : 'animación'
       const sha = await commit(token, `Panel: nueva ${what} para ${exercise.id}`, [
         { path: `content/${path}`, bytes },
         { path: 'content/exercises.json', text: next.json },
         ...next.unused.map((p) => ({ path: `content/${p}`, delete: true as const })),
-      ])
+      ], base)
       setStatus({ kind: 'publishing', sha })
     } catch (e) {
       setStatus({ kind: 'error', text: (e as Error).message })
@@ -154,8 +158,7 @@ export function MediaEditor({ exercise, onClose }: { exercise: Exercise; onClose
   }
 
   return (
-    <div className="modal" role="dialog" aria-modal="true" aria-labelledby="me-title">
-      <div className="modal__box">
+    <Modal labelledBy="me-title" locked={status.kind === 'busy'} onClose={onClose}>
         <header className="panel__head panel__head--row">
           <div>
             <h2 id="me-title">Cambiar foto o animación</h2>
@@ -166,7 +169,7 @@ export function MediaEditor({ exercise, onClose }: { exercise: Exercise; onClose
           </button>
         </header>
 
-        {!token ? (
+        {!demo && !token ? (
           <TokenBox onReady={() => setTok(getToken())} />
         ) : status.kind === 'publishing' || status.kind === 'done' ? (
           <div className="stack">
@@ -214,7 +217,10 @@ export function MediaEditor({ exercise, onClose }: { exercise: Exercise; onClose
                 <SourceSearch
                   initial={exercise.source?.name ?? ''}
                   picked={pick?.kind === 'source' ? pick.ex.id : null}
-                  onPick={(ex) => setPick({ kind: 'source', ex })}
+                  onPick={(ex) => {
+                    setPick({ kind: 'source', ex })
+                    setStatus({ kind: 'idle' })
+                  }}
                   onError={(text) => setStatus({ kind: 'error', text })}
                 />
               </section>
@@ -227,12 +233,13 @@ export function MediaEditor({ exercise, onClose }: { exercise: Exercise; onClose
                 accept={target === 'photo' ? 'image/jpeg,image/png,image/webp' : 'video/mp4,video/webm,image/gif,image/jpeg,image/png,image/webp'}
                 onChange={(e) => {
                   const f = e.target.files?.[0]
+                  setBroken(false)
                   if (f) setPick({ kind: 'file', file: f, url: URL.createObjectURL(f) })
                 }}
               />
               {pick?.kind === 'file' && !fileProblem && (
                 <div className="preview">
-                  {kindOf(pick.file.name) === 'video' ? <video src={pick.url} controls muted loop playsInline /> : <img src={pick.url} alt="" />}
+                  {kindOf(pick.file.name) === 'video' ? <video src={pick.url} controls muted loop playsInline onError={() => setBroken(true)} /> : <img src={pick.url} alt="" onError={() => setBroken(true)} />}
                   {pick.file.size / 1e6 > WARN_MB && (
                     <p className="muted">
                       Pesa {(pick.file.size / 1e6).toFixed(0)} MB y cada móvil lo descarga entero. Si puedes, bájale la resolución a 720p.
@@ -250,17 +257,19 @@ export function MediaEditor({ exercise, onClose }: { exercise: Exercise; onClose
               </p>
             )}
 
+            {demo && <p className="banner">En el modo demo no se publica nada: entra con tu cuenta para cambiarlo de verdad.</p>}
             <div className="actions">
-              <button type="button" className="btn btn--ghost" onClick={() => (setToken(null), setTok(null))} disabled={busy}>
-                Olvidar la clave
-              </button>
-              <button type="button" className="btn btn--primary" disabled={!pick || !!fileProblem || busy} onClick={save}>
+              {!demo && (
+                <button type="button" className="btn btn--ghost" onClick={() => (setToken(null), setTok(null))} disabled={busy}>
+                  Olvidar la clave
+                </button>
+              )}
+              <button type="button" className="btn btn--primary" disabled={demo || !pick || !!fileProblem || busy} onClick={save}>
                 Guardar y publicar
               </button>
             </div>
           </div>
         )}
-      </div>
-    </div>
+    </Modal>
   )
 }
