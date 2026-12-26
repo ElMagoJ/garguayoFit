@@ -1,6 +1,7 @@
 import type { ExerciseResult } from '../logic/wins'
 /** Operaciones de datos de la app. Todo se guarda primero en local (IndexedDB); el envío al dashboard va por la cola `outbox`. */
 import { getExercise, getRoutine } from '../content'
+import { cardioFields, isCardio, planCardio, type CardioValues } from '../logic/cardio'
 import type { Profile, Routine, RoutineDay, RoutineExercise } from '../logic/contentSchema'
 import { sameDay } from '../logic/dates'
 import { planSets, type Plan } from '../logic/progression'
@@ -54,7 +55,7 @@ export async function lastDoneSets(profileId: string, exerciseId: string, exclud
 export interface HistoryEntry {
   sessionId: number
   date: number
-  sets: { weight: number; reps: number }[]
+  sets: ({ weight: number; reps: number } & Partial<CardioValues>)[]
 }
 
 export async function getHistory(profileId: string, exerciseId: string): Promise<HistoryEntry[]> {
@@ -70,7 +71,7 @@ export async function getHistory(profileId: string, exerciseId: string): Promise
       sets: bySession
         .get(s.id!)!
         .sort((a, b) => a.setIndex - b.setIndex)
-        .map((r) => ({ weight: r.weight, reps: r.reps })),
+        .map((r) => ({ weight: r.weight, reps: r.reps, ...cardioFields(r) })),
     }))
     .sort((a, b) => b.date - a.date)
 }
@@ -148,7 +149,7 @@ export function dayOf(routine: Routine, dayId: string): RoutineDay {
 
 /** Ejercicios de este entreno: los del día, o la lista propia si se cambió en el gimnasio. */
 export function sessionExercises(session: SessionRow, routine: Routine): RoutineExercise[] {
-  return todayExercises(dayOf(routine, session.dayId), routine, session.exercises).filter((e) => getExercise(e.exercise))
+  return todayExercises(dayOf(routine, session.dayId), routine, session.exercises, (id) => isCardio(getExercise(id))).filter((e) => getExercise(e.exercise))
 }
 
 async function setTodayList(session: SessionRow, routine: Routine, ids: string[], drop: string[], now: number) {
@@ -206,8 +207,7 @@ export async function ensureSessionSets(session: SessionRow, routine: Routine) {
         profileId: session.profileId,
         exerciseId: re.exercise,
         setIndex: i,
-        weight: plan.sets[i].weight,
-        reps: plan.sets[i].reps,
+        ...plan.sets[i],
         done: false,
         doneAt: null,
       })
@@ -229,6 +229,10 @@ export async function planFor(session: SessionRow, exerciseId: string, given?: R
     progressAt: routineEx?.progressAt,
   }
   const last = await lastDoneSets(session.profileId, exerciseId, session.id)
+  if (isCardio(ex)) {
+    const c = planCardio(input.sets, routineEx?.cardio, last)
+    return { sets: c.sets.map((v) => ({ weight: 0, reps: 0, ...v })), firstTime: c.firstTime, increaseTo: null, previousWeight: null, referenceReps: null, afterBreak: false }
+  }
   const lastAt = last?.length ? Math.max(...last.map((r) => r.doneAt ?? 0)) : 0
   const daysSinceLast = lastAt ? (session.startedAt - lastAt) / 86_400_000 : undefined
   return planSets({ ...input, daysSinceLast }, last)
@@ -242,6 +246,7 @@ export async function sessionResults(session: SessionRow): Promise<ExerciseResul
   return Promise.all(
     sessionExercises(session, routine).map(async (re) => ({
       exerciseId: re.exercise,
+      cardio: isCardio(getExercise(re.exercise)),
       plan: {
         sets: re.sets,
         reps: re.reps,
@@ -255,7 +260,7 @@ export async function sessionResults(session: SessionRow): Promise<ExerciseResul
   )
 }
 
-export async function updateSet(id: number, patch: Partial<Pick<SetRow, 'weight' | 'reps' | 'done'>>, now = Date.now()) {
+export async function updateSet(id: number, patch: Partial<Pick<SetRow, 'weight' | 'reps' | 'done' | 'minutes' | 'speed' | 'incline'>>, now = Date.now()) {
   const extra = patch.done === undefined ? {} : { doneAt: patch.done ? now : null }
   await db.sets.update(id, { ...patch, ...extra })
   // Solo interesa al dashboard lo marcado (o desmarcado), no cada toque de +/−.

@@ -10,6 +10,7 @@ const exercises: Exercise[] = [
   { id: 'prensa', name: 'Prensa', photo: null, accessory: null, pulleyHeight: null, weightIncrement: 5, media: { type: 'video', src: null } },
   { id: 'polea', name: 'Polea', photo: null, accessory: 'Cuerda', pulleyHeight: 'Arriba', weightIncrement: 2.5, media: { type: 'video', src: null } },
   { id: 'remo', name: 'Remo', photo: null, accessory: null, pulleyHeight: null, weightIncrement: 2.5, media: { type: 'gif', src: null } },
+  { id: 'cinta', kind: 'cardio', name: 'Andar en cinta', photo: null, accessory: null, pulleyHeight: null, weightIncrement: 0, media: { type: 'gif', src: null } },
 ]
 
 const routines: Routine[] = [

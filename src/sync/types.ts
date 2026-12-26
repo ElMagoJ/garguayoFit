@@ -21,6 +21,10 @@ export interface SetDoc {
   reps: number
   done: boolean
   doneAt: number | null
+  /** Solo en cardio. Nunca `undefined`: Firestore rechazaría el entreno entero. */
+  minutes?: number
+  speed?: number
+  incline?: number
 }
 
 /** Lo que el móvil descarga: plans/{perfil} y catalog/edits. */

@@ -1,3 +1,4 @@
+import type { CardioValues } from './cardio'
 import { roundKg } from './format'
 
 /** Veces que hay que hacer en la serie de referencia para subir de peso, si la rutina no dice otra cosa. */
@@ -25,7 +26,7 @@ export interface LoggedSet {
 }
 
 export interface Plan {
-  sets: { weight: number; reps: number }[]
+  sets: ({ weight: number; reps: number } & Partial<CardioValues>)[]
   /** Primera vez con este ejercicio: no hay nada guardado. */
   firstTime: boolean
   /** Peso nuevo propuesto si toca subir. */

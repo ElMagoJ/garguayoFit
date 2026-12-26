@@ -53,8 +53,8 @@ describe('músculos', () => {
     expect(bad.errors).toHaveLength(1)
   })
 
-  it('todos los ejercicios del catálogo tienen músculos', () => {
-    expect(exercises.exercises.filter((e) => !(e as { muscles?: string[] }).muscles?.length).map((e) => e.id)).toEqual([])
+  it('todos los ejercicios de fuerza del catálogo tienen músculos', () => {
+    expect(exercises.exercises.filter((e) => (e as { kind?: string }).kind !== 'cardio' && !(e as { muscles?: string[] }).muscles?.length).map((e) => e.id)).toEqual([])
   })
 })
 

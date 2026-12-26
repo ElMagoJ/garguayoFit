@@ -1,5 +1,6 @@
 /** Copia de seguridad en JSON: exportar e importar todo lo guardado en este móvil. */
 import { db } from './repo'
+import { validCardio } from '../logic/cardio'
 import { DB_VERSION, type SessionRow, type SetRow, type SettingRow } from './schema'
 
 export interface Backup {
@@ -51,6 +52,8 @@ export function parseBackup(text: string): Backup {
   const sets = (raw.sets as SetRow[]).map((r) => {
     if (typeof r.sessionId !== 'number' || typeof r.weight !== 'number' || typeof r.reps !== 'number')
       throw new BackupError('La copia tiene series dañadas.')
+    if ((r.minutes !== undefined || r.speed !== undefined || r.incline !== undefined) && !validCardio(r))
+      throw new BackupError('La copia tiene series de cinta dañadas.')
     // Copias de la v1 no tienen doneAt (igual que la migración v1 → v2).
     return { ...r, doneAt: r.doneAt === undefined ? (r.done ? (startedAt.get(r.sessionId) ?? null) : null) : r.doneAt }
   })

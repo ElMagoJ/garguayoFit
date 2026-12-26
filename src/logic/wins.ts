@@ -1,3 +1,4 @@
+import { cardioMinutes } from './cardio'
 import { roundKg } from './format'
 import { planSets, type LoggedSet, type PlanInput } from './progression'
 
@@ -16,9 +17,13 @@ export type Win =
   | { kind: 'nextUp'; exerciseId: string; to: number }
   /** Primera vez que se apunta este ejercicio. */
   | { kind: 'first'; exerciseId: string }
+  /** Cardio: más minutos en total que la última vez. */
+  | { kind: 'cardioMinutes'; exerciseId: string; extra: number }
 
 export interface ExerciseResult {
   exerciseId: string
+  /** Cardio: no tiene peso ni repes, así que no entra en series, kilos ni comparaciones de fuerza. */
+  cardio?: boolean
   plan: PlanInput
   today: LoggedSet[]
   previous: LoggedSet[] | null
@@ -26,7 +31,7 @@ export interface ExerciseResult {
 
 export interface SessionReport {
   wins: Win[]
-  /** Series y veces marcadas hoy. */
+  /** Series y veces marcadas hoy (solo fuerza). */
   sets: number
   reps: number
   /** Kilos movidos hoy (peso × veces), y los de la última vez en los mismos ejercicios. */
@@ -34,10 +39,12 @@ export interface SessionReport {
   previousVolume: number | null
   /** Kilos de hoy solo en los ejercicios que se pueden comparar (para restar con previousVolume). */
   comparedVolume: number
-  /** Ejercicios en los que hoy se ha hecho algo. */
+  /** Ejercicios de fuerza en los que hoy se ha hecho algo. */
   exercises: number
   /** Ejercicios hechos hoy que ya tenían una vez anterior con la que comparar. */
   compared: number
+  /** Minutos de cardio marcados hoy. */
+  cardioMinutes: number
 }
 
 const doneOf = (sets: LoggedSet[] | null) => (sets ?? []).filter((s) => s.done)
@@ -67,10 +74,19 @@ export function sessionReport(results: ExerciseResult[]): SessionReport {
   let comparedVolume = 0
   let exercises = 0
   let compared = 0
+  let cardio = 0
 
   for (const r of results) {
     const today = doneOf(r.today)
     if (today.length === 0) continue
+    if (r.cardio) {
+      const now = cardioMinutes(today)
+      const before = cardioMinutes(r.previous)
+      cardio += now
+      if (before === 0) wins.push({ kind: 'first', exerciseId: r.exerciseId })
+      else if (now > before) wins.push({ kind: 'cardioMinutes', exerciseId: r.exerciseId, extra: roundKg(now - before) })
+      continue
+    }
     exercises++
     sets += today.length
     reps += repsOf(today)
@@ -109,10 +125,11 @@ export function sessionReport(results: ExerciseResult[]): SessionReport {
     comparedVolume: roundKg(comparedVolume),
     exercises,
     compared,
+    cardioMinutes: roundKg(cardio),
   }
 }
 
-/** Cuántas mejoras de verdad hay (la primera vez no cuenta como mejora). */
+/** Cuántas mejoras de fuerza hay (la primera vez no cuenta como mejora, y el cardio va aparte). */
 export const improvementCount = (r: SessionReport) => r.wins.filter((w) => w.kind === 'weight' || w.kind === 'reps' || w.kind === 'bodyReps').length
 
 /**
@@ -124,6 +141,12 @@ export function cheer(r: SessionReport, seed: number): { title: string; line: st
   const better = improvementCount(r)
   const ups = r.wins.filter((w) => w.kind === 'nextUp').length
 
+  if (r.exercises === 0 && r.cardioMinutes > 0) {
+    return {
+      title: 'Cardio hecho',
+      line: pick(['Moverse también cuenta. Hoy has sumado.', 'Hecho. Cada rato andando suma.', 'Un día más en marcha. Muy bien.']),
+    }
+  }
   if (r.compared === 0) {
     return {
       title: 'Primer entreno apuntado',

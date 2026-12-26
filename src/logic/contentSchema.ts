@@ -1,4 +1,5 @@
 /** Tipos y validación del contenido editable (content/*.json). Sin dependencias de Vite. */
+import { validCardio, type CardioValues } from './cardio'
 import { isMuscle } from './muscles'
 
 export type Media =
@@ -7,6 +8,8 @@ export type Media =
 
 export interface Exercise {
   id: string
+  /** 'cardio': se apuntan minutos, velocidad e inclinación en vez de peso y repes. Sin él, es de fuerza. */
+  kind?: 'cardio'
   sample?: boolean
   name: string
   photo: string | null
@@ -28,6 +31,8 @@ export interface RoutineExercise {
   startWeight?: number
   /** Veces en la 2.ª serie para subir de peso la próxima vez (por defecto 10). */
   progressAt?: number
+  /** Solo cardio: duración, velocidad e inclinación de partida si aún no hay registros. */
+  cardio?: CardioValues
 }
 
 export interface RoutineDay {
@@ -76,6 +81,8 @@ export function validateContent(
     if (!e.name?.trim()) errors.push(`${where}: falta el nombre.`)
     if (typeof e.weightIncrement !== 'number' || e.weightIncrement < 0)
       errors.push(`${where}: "weightIncrement" debe ser un número ≥ 0 (0 = sin peso).`)
+    if (e.kind !== undefined && e.kind !== 'cardio') errors.push(`${where}: "kind" solo puede ser "cardio" (o no estar).`)
+    if (e.kind === 'cardio' && e.weightIncrement !== 0) errors.push(`${where}: el cardio no lleva peso ("weightIncrement" debe ser 0).`)
     if (e.muscles !== undefined && (!Array.isArray(e.muscles) || !e.muscles.every(isMuscle)))
       errors.push(`${where}: "muscles" tiene un músculo que no está en la lista.`)
     if (e.photo && !mediaExists(e.photo)) errors.push(`${where}: no existe la foto ${e.photo}.`)
@@ -118,6 +125,8 @@ export function validateContent(
           errors.push(`${where}: "progressAt" debe ser un entero ≥ 1.`)
         if (re.startWeight !== undefined && (typeof re.startWeight !== 'number' || re.startWeight < 0 || re.startWeight > 500))
           errors.push(`${where}: "startWeight" debe ser un número de kg ≥ 0.`)
+        if (re.cardio !== undefined && !validCardio(re.cardio))
+          errors.push(`${where}: la duración, la velocidad o la inclinación de partida no son válidas.`)
       }
     }
   }
@@ -140,10 +149,11 @@ export function validateContent(
  *   para volver a subir la semana siguiente (sube cada semana sin esfuerzo).
  * - Máximo < "sube con": la app nunca propone llegar a la cifra que hace subir.
  */
-export function routineWarnings(routine: Routine, nameOf: (id: string) => string = (id) => id): string[] {
+export function routineWarnings(routine: Routine, nameOf: (id: string) => string = (id) => id, isCardio: (id: string) => boolean = () => false): string[] {
   const out: string[] = []
   for (const d of routine.days ?? [])
     for (const re of d.exercises ?? []) {
+      if (isCardio(re.exercise)) continue
       const at = re.progressAt ?? 10
       const [min, max] = re.reps ?? [0, 0]
       const where = `${d.name}, ${nameOf(re.exercise)}`

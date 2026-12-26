@@ -5,6 +5,7 @@
  *   y se guarda para usarla también sin conexión.
  */
 import { getExercise, getRemoteContent, getRoutine, setRemoteContent } from '../content'
+import { cardioFields } from '../logic/cardio'
 import { db, getSetting, setSetting } from '../db/repo'
 import { sessionKey, type RemoteRaw, type SessionDoc, type SyncTransport } from './types'
 
@@ -36,6 +37,7 @@ export async function buildSessionDoc(sessionId: number, appVersion: string, now
           reps: r.reps,
           done: r.done,
           doneAt: r.doneAt,
+          ...cardioFields(r),
         })),
     },
   }

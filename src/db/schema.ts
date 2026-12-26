@@ -38,6 +38,10 @@ export interface SetRow {
   doneAt: number | null
   /** Serie de más, añadida en el gimnasio (no viene de la rutina). Sin índice: no necesita migración. */
   extra?: boolean
+  /** Solo cardio (con weight y reps a 0): ver logic/cardio.ts. Sin índice: no necesitan migración. */
+  minutes?: number
+  speed?: number
+  incline?: number
 }
 
 /** Sesión pendiente de enviar al dashboard. Añadido en v3. */

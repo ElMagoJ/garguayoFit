@@ -1151,6 +1151,27 @@
         "license": "Unlicense (dominio público)",
         "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Reverse_Cable_Curl"
       }
+    },
+    {
+      "id": "cinta-andar",
+      "kind": "cardio",
+      "name": "Andar en cinta",
+      "photo": null,
+      "accessory": null,
+      "pulleyHeight": null,
+      "weightIncrement": 0,
+      "media": {
+        "type": "gif",
+        "src": "media/gifs/cinta-andar.gif",
+        "credit": "Animación: free-exercise-db (dominio público)"
+      },
+      "source": {
+        "db": "free-exercise-db",
+        "id": "Walking_Treadmill",
+        "name": "Walking, Treadmill",
+        "license": "Unlicense (dominio público)",
+        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Walking_Treadmill"
+      }
     }
   ]
 }

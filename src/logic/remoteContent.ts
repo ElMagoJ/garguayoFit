@@ -39,7 +39,8 @@ export function applyEdit(ex: Exercise, edit: ExerciseEdit | undefined): Exercis
   if (edit.name) out.name = edit.name
   if (edit.accessory !== undefined) out.accessory = edit.accessory || null
   if (edit.pulleyHeight !== undefined) out.pulleyHeight = edit.pulleyHeight || null
-  if (edit.weightIncrement !== undefined) out.weightIncrement = edit.weightIncrement
+  // El cardio no lleva peso: un incremento guardado por error no lo convierte en ejercicio de peso.
+  if (edit.weightIncrement !== undefined && ex.kind !== 'cardio') out.weightIncrement = edit.weightIncrement
   if (edit.note !== undefined) out.note = edit.note || undefined
   if (edit.muscles !== undefined) out.muscles = sortMuscles(edit.muscles)
   return out
