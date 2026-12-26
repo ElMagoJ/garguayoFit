@@ -33,3 +33,13 @@ Dudas que solo puedes resolver tú. Mientras tanto he tomado la opción indicada
 13. **¿Con qué empieza cada uno?** La primera vez sale 20 min, 4 km/h y 0 %, que me lo he inventado como punto de partida suave. Se cambia por persona en Rutinas si la cinta está en su rutina.
 14. **¿La pongo en la rutina de alguien?** De momento está solo en el catálogo: la pueden añadir en el gimnasio con «Añadir otro ejercicio» → «Cardio».
 15. **¿Más ejercicios de cardio** (bici, elíptica, correr)? La base ya sirve para cualquiera que use duración, velocidad e inclinación. «+ Nuevo ejercicio» del panel sigue creando solo ejercicios de fuerza.
+
+## Seguridad (26/12)
+
+Repaso completo: sin nada crítico ni alto y sin claves filtradas en el código ni en el historial de git. Lo que se podía arreglar sin decidir nada está arreglado en la rama. Esto te toca a ti:
+
+16. **Comprueba en la consola de Firebase que existe el documento `meta/lock`** (Firestore → Datos) y que las reglas publicadas son las de `firestore.rules`. Sin ese documento, la primera cuenta de Google que entre en el panel podría hacerse administradora.
+17. **La clave de GitHub del panel** se guarda en el navegador, y la podría leer cualquier otra web que publiques en `elmagoj.github.io`. ¿Te vale con que solo dé acceso a este repositorio y caduque pronto, o prefieres que se borre al cerrar la pestaña (tendrías que pegarla cada vez)?
+18. **La copia de seguridad del móvil lleva dentro el código de su enlace personal.** Quien reciba el archivo podría mandar entrenos a su nombre (no puede leer nada). ¿La quito de la copia? A cambio, al cambiar de móvil tendrían que abrir otra vez su enlace.
+19. **Si un móvil abre un enlace con un código equivocado**, pierde el bueno y sus entrenos dejan de llegar al panel sin avisar (se quedan en el móvil). ¿Quieres que la app pregunte antes de cambiarlo?
+20. **El repositorio es público** y en los documentos salen los nombres de tu familia y el parentesco. Si no te convence, lo quito (seguiría en el historial de git).

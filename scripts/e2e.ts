@@ -19,8 +19,10 @@ const UP = 40 + INC
 const UP_TXT = String(UP).replace('.', ',')
 
 process.env.APP_VERSION = '0.0.0-e2e'
-await build({ logLevel: 'error' })
-const server = await preview({ preview: { port: 5198, strictPort: true }, logLevel: 'error' })
+// Carpeta propia: así se puede lanzar a la vez que las capturas, que usan dist/.
+const outDir = 'node_modules/.cache/dist-e2e'
+await build({ logLevel: 'error', build: { outDir, emptyOutDir: true } })
+const server = await preview({ build: { outDir }, preview: { port: 5198, strictPort: true }, logLevel: 'error' })
 const url = 'http://localhost:5198/'
 
 const failures: string[] = []
@@ -248,7 +250,7 @@ try {
   await open(page).getByRole('button', { name: 'Hecho' }).click()
   await page.waitForTimeout(150)
   await page.getByRole('button', { name: 'Ver lo que hice otros días' }).click()
-  check(await page.getByRole('row', { name: /30.*5,5.*2,5/ }).first().isVisible(), 'el historial enseña los tres datos')
+  check(await page.getByRole('row', { name: /30.*5,5.*2,5/ }).first().waitFor({ timeout: 5000 }).then(() => true, () => false), 'el historial enseña los tres datos')
   await page.getByRole('button', { name: 'Volver' }).click()
   await openOn(page, 50, 0.2)
   await start(page)
