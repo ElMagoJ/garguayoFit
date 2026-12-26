@@ -518,6 +518,10 @@
   color: var(--ink-2);
 }
 
+.stepper__label--bad {
+  color: var(--danger);
+}
+
 .stepper__row {
   display: grid;
   grid-template-columns: 68px minmax(0, 1fr) 68px;
@@ -1192,23 +1196,25 @@
   font-weight: 400;
 }
 
-/* Cuatro columnas en 360 px: la del tramo, solo el número, y la letra un punto más pequeña. */
-.history__table--cardio {
+/* Cardio: una línea por tramo, que puede partirse con letra grande. */
+.history__tramos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history__tramos li {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
   font-size: var(--fs-body);
+  font-weight: 700;
 }
 
-.history__table--cardio td:first-child,
-.history__table--cardio th:first-child {
-  width: 1.75rem;
-}
-
-.history__table--cardio td {
-  white-space: nowrap;
-}
-
-.history__unit {
+.history__tramo-n {
+  display: block;
   font-size: var(--fs-small);
   font-weight: 400;
+  color: var(--ink-2);
 }
 
 .backbar__btn {

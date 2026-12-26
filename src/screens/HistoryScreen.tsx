@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { NotebookPen } from 'lucide-react'
 import { BackBar } from '../components/BackBar'
 import { getHistory } from '../db/repo'
-import { cardioOf, fmtNum, isCardio } from '../logic/cardio'
+import { cardioOf, fmtCardio, isCardio } from '../logic/cardio'
 import type { Exercise } from '../logic/contentSchema'
 import { longDate, relativeDay } from '../logic/dates'
 import { fmtKg } from '../logic/format'
@@ -42,52 +42,38 @@ export function HistoryScreen({ profileId, exercise, onClose }: Props) {
                 {relativeDay(e.date)}
                 {relativeDay(e.date) !== longDate(e.date) && <span className="history__date-sub">{longDate(e.date)}</span>}
               </h2>
-              <table className={`history__table${cardio ? ' history__table--cardio' : ''}`}>
-                <thead>
-                  {cardio ? (
-                    <tr>
-                      {/* Sin rótulo a la vista: las cuatro palabras no caben en un móvil de 360 px. */}
-                      <th scope="col">
-                        <span className="visually-hidden">Tramo</span>
-                      </th>
-                      <th scope="col">Minutos</th>
-                      <th scope="col">Velocidad</th>
-                      <th scope="col">Inclinación</th>
-                    </tr>
-                  ) : (
+              {cardio ? (
+                <ul className="history__tramos">
+                  {e.sets.map((s, k) => {
+                    const v = cardioOf(s)
+                    return (
+                      <li key={k}>
+                        {e.sets.length > 1 && <span className="history__tramo-n">Tramo {k + 1}</span>}
+                        {v ? fmtCardio(v) : '—'}
+                      </li>
+                    )
+                  })}
+                </ul>
+              ) : (
+                <table className="history__table">
+                  <thead>
                     <tr>
                       <th scope="col">Serie</th>
                       {hasWeight && <th scope="col">Peso</th>}
                       <th scope="col">Repes</th>
                     </tr>
-                  )}
-                </thead>
-                <tbody>
-                  {e.sets.map((s, k) => {
-                    if (cardio) {
-                      const v = cardioOf(s)
-                      return (
-                        <tr key={k}>
-                          <td>{k + 1}</td>
-                          <td>{v ? fmtNum(v.minutes) : '—'}</td>
-                          <td>
-                            {v ? fmtNum(v.speed) : '—'}
-                            {v && <span className="history__unit"> km/h</span>}
-                          </td>
-                          <td>{v ? `${fmtNum(v.incline)} %` : '—'}</td>
-                        </tr>
-                      )
-                    }
-                    return (
+                  </thead>
+                  <tbody>
+                    {e.sets.map((s, k) => (
                       <tr key={k}>
                         <td>{k + 1}</td>
                         {hasWeight && <td>{fmtKg(s.weight)} kg</td>}
                         <td>{s.reps}</td>
                       </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
+                    ))}
+                  </tbody>
+                </table>
+              )}
             </li>
           ))}
         </ol>

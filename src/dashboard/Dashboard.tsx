@@ -260,7 +260,7 @@ export function Dashboard({ api }: { api: DashboardApi }) {
             onApplyChange={async (who, dayId, add, replace) => {
               const p = profiles.find((x) => x.id === who)!
               const base = data.plans[who]?.routine ?? asPlanFor(getRoutine(p.routine)!, who, p.name)
-              const did = isCardioId(add) ? historyFor(data.sessions, who, add, true).at(-1)?.sets : undefined
+              const did = isCardioId(add) ? historyFor(data.sessions.filter((s) => s.dayId === dayId), who, add, true).at(-1)?.sets : undefined
               await api.savePlan(who, applyGymChange(base, dayId, add, replace, isCardioId, did))
               await reload()
             }}

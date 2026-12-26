@@ -285,12 +285,17 @@ export async function discardSession(session: SessionRow, routine: Routine, now 
   await enqueue(session.id!, now)
 }
 
-/** Añade una serie de más al ejercicio, con el peso y las repes de la última. */
+/** Añade una serie de más, como la última. Un tramo de cardio, como ese mismo tramo la vez anterior si lo hubo. */
 export async function addExtraSet(sessionId: number, exerciseId: string) {
-  const rows = (await db.sets.where('sessionId').equals(sessionId).toArray()).filter((r) => r.exerciseId === exerciseId)
-  if (rows.length === 0) return
-  const last = rows.reduce((a, b) => (b.setIndex > a.setIndex ? b : a))
-  await db.sets.add({ ...last, id: undefined, setIndex: last.setIndex + 1, done: false, doneAt: null, extra: true })
+  // En una transacción, para que dos toques seguidos no creen dos series con el mismo número.
+  await db.transaction('rw', db.sets, async () => {
+    const rows = (await db.sets.where('sessionId').equals(sessionId).toArray()).filter((r) => r.exerciseId === exerciseId)
+    if (rows.length === 0) return
+    const last = rows.reduce((a, b) => (b.setIndex > a.setIndex ? b : a))
+    const setIndex = last.setIndex + 1
+    const before = isCardio(getExercise(exerciseId)) ? (await lastDoneSets(last.profileId, exerciseId, sessionId))?.find((r) => r.setIndex === setIndex) : undefined
+    await db.sets.add({ ...last, ...cardioFields(before), id: undefined, setIndex, done: false, doneAt: null, extra: true })
+  })
 }
 
 /** Quita una serie de más que aún no se ha hecho (las de la rutina no se pueden quitar). */

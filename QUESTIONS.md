@@ -32,6 +32,7 @@ Dudas que solo puedes resolver tú. Mientras tanto he tomado la opción indicada
 12. **¿Quieres que la cinta también suba sola?** Ahora propone lo mismo que la última vez. Si quieres progresión, dime qué sube (minutos, velocidad o inclinación), cuánto y cuándo.
 13. **¿Con qué empieza cada uno?** La primera vez sale 20 min, 4 km/h y 0 %, que me lo he inventado como punto de partida suave. Se cambia por persona en Rutinas si la cinta está en su rutina.
 14. **¿La pongo en la rutina de alguien?** De momento está solo en el catálogo: la pueden añadir en el gimnasio con «Añadir otro ejercicio» → «Cardio».
+    - **Ojo al publicar:** espera a que sus móviles se actualicen antes de poner la cinta en una rutina (la versión sale en Ajustes). Un móvil con la versión antigua ignora la rutina entera si lleva un ejercicio que no conoce, y se queda con la anterior hasta que se actualice.
 15. **¿Más ejercicios de cardio** (bici, elíptica, correr)? La base ya sirve para cualquiera que use duración, velocidad e inclinación. «+ Nuevo ejercicio» del panel sigue creando solo ejercicios de fuerza.
 
 ## Seguridad (26/12)

@@ -1,4 +1,5 @@
 import { Check, ChevronDown, RotateCcw, X } from 'lucide-react'
+import { useRef } from 'react'
 import type { SetRow } from '../db/schema'
 import { CARDIO_LIMITS, cardioOf, DEFAULT_CARDIO, fmtCardio, fmtNum, type CardioValues } from '../logic/cardio'
 import { fmtKg } from '../logic/format'
@@ -6,6 +7,8 @@ import { Stepper } from './Stepper'
 
 interface Props {
   set: SetRow
+  /** Número que se enseña (1.ª, 2.ª…): su sitio en la lista, sin huecos si se quitó alguna. */
+  n: number
   total: number
   expanded: boolean
   /** Andar en cinta: minutos, velocidad e inclinación en vez de peso y repes («tramo» en vez de «serie»). */
@@ -42,8 +45,21 @@ function goalLabel(prev: SetRow, target: { weight: number; reps: number }, hasWe
   return 'Hoy, igual o más'
 }
 
-export function SetBlock({ set, total, expanded, cardio = false, weightStep, repRange, progressAt, previous, previousWhen, target, afterBreak = false, onRemove, onExpand, onChange, onDone, onUndo }: Props) {
-  const n = set.setIndex + 1
+export function SetBlock({ set, n, total, expanded, cardio = false, weightStep, repRange, progressAt, previous, previousWhen, target, afterBreak = false, onRemove, onExpand, onChange, onDone: markDone, onUndo }: Props) {
+  // Si al tocar «Hecho» lo que se estaba escribiendo no vale (55 por 5,5), ese toque no marca:
+  // así se ve el aviso en vez de guardarse el número de antes.
+  const justRejected = useRef(false)
+  const onReject = () => {
+    justRejected.current = true
+  }
+  // El orden al tocar es: apoyar el dedo, cerrarse el campo (y rechazarse) y el clic.
+  const onDonePress = () => {
+    justRejected.current = false
+  }
+  const onDone = () => {
+    if (!justRejected.current) markDone()
+    justRejected.current = false
+  }
   const hasWeight = weightStep > 0
   // Si a la fila le faltan los datos de cardio, se parte de los de siempre.
   const v = cardioOf(set) ?? DEFAULT_CARDIO
@@ -108,10 +124,10 @@ export function SetBlock({ set, total, expanded, cardio = false, weightStep, rep
             </div>
           </div>
         )}
-        <Stepper label="Duración" unit="minutos" value={v.minutes} display={fmtNum(v.minutes)} {...CARDIO_LIMITS.minutes} onChange={(minutes) => onChange({ minutes })} />
-        <Stepper label="Velocidad" unit="km/h" value={v.speed} display={fmtNum(v.speed)} {...CARDIO_LIMITS.speed} decimals onChange={(speed) => onChange({ speed })} />
-        <Stepper label="Inclinación" unit="%" value={v.incline} display={fmtNum(v.incline)} {...CARDIO_LIMITS.incline} decimals onChange={(incline) => onChange({ incline })} />
-        <button type="button" className="btn btn--done btn--block btn--xl set__done" onClick={onDone}>
+        <Stepper label="Duración" unit="minutos" value={v.minutes} display={fmtNum(v.minutes)} {...CARDIO_LIMITS.minutes} decimals onReject={onReject} onChange={(minutes) => onChange({ minutes })} />
+        <Stepper label="Velocidad" unit="km/h" value={v.speed} display={fmtNum(v.speed)} {...CARDIO_LIMITS.speed} decimals onReject={onReject} onChange={(speed) => onChange({ speed })} />
+        <Stepper label="Inclinación" unit="%" value={v.incline} display={fmtNum(v.incline)} {...CARDIO_LIMITS.incline} decimals onReject={onReject} onChange={(incline) => onChange({ incline })} />
+        <button type="button" className="btn btn--done btn--block btn--xl set__done" onPointerDown={onDonePress} onClick={onDone}>
           <Check size={40} strokeWidth={3.5} aria-hidden />
           Hecho
         </button>
@@ -148,9 +164,9 @@ export function SetBlock({ set, total, expanded, cardio = false, weightStep, rep
         </div>
       )}
       {hasWeight && (
-        <Stepper label="Peso" unit="kg" value={set.weight} display={fmtKg(set.weight)} step={weightStep} max={500} decimals onChange={(weight) => onChange({ weight })} />
+        <Stepper label="Peso" unit="kg" value={set.weight} display={fmtKg(set.weight)} step={weightStep} max={500} decimals onReject={onReject} onChange={(weight) => onChange({ weight })} />
       )}
-      <Stepper label="Repes" value={set.reps} display={String(set.reps)} step={1} min={1} max={100} onChange={(reps) => onChange({ reps })} />
+      <Stepper label="Repes" value={set.reps} display={String(set.reps)} step={1} min={1} max={100} onReject={onReject} onChange={(reps) => onChange({ reps })} />
       {hasWeight ? (
         set.reps >= progressAt ? (
           <p className="set__hint set__hint--up">{progressAt} o más repes: la próxima vez sube el peso</p>
@@ -162,7 +178,7 @@ export function SetBlock({ set, total, expanded, cardio = false, weightStep, rep
           Objetivo: entre {repRange[0]} y {repRange[1]} repes
         </p>
       )}
-      <button type="button" className="btn btn--done btn--block btn--xl set__done" onClick={onDone}>
+      <button type="button" className="btn btn--done btn--block btn--xl set__done" onPointerDown={onDonePress} onClick={onDone}>
         <Check size={40} strokeWidth={3.5} aria-hidden />
         Hecha
       </button>

@@ -45,6 +45,8 @@ export interface SessionReport {
   compared: number
   /** Minutos de cardio marcados hoy. */
   cardioMinutes: number
+  /** ¿Algún cardio de hoy ya se había hecho antes? Entonces no es su primer entreno. */
+  cardioCompared: boolean
 }
 
 const doneOf = (sets: LoggedSet[] | null) => (sets ?? []).filter((s) => s.done)
@@ -75,6 +77,7 @@ export function sessionReport(results: ExerciseResult[]): SessionReport {
   let exercises = 0
   let compared = 0
   let cardio = 0
+  let cardioCompared = false
 
   for (const r of results) {
     const today = doneOf(r.today)
@@ -83,6 +86,7 @@ export function sessionReport(results: ExerciseResult[]): SessionReport {
       const now = cardioMinutes(today)
       const before = cardioMinutes(r.previous)
       cardio += now
+      if (before > 0) cardioCompared = true
       if (before === 0) wins.push({ kind: 'first', exerciseId: r.exerciseId })
       else if (now > before) wins.push({ kind: 'cardioMinutes', exerciseId: r.exerciseId, extra: roundKg(now - before) })
       continue
@@ -126,6 +130,7 @@ export function sessionReport(results: ExerciseResult[]): SessionReport {
     exercises,
     compared,
     cardioMinutes: roundKg(cardio),
+    cardioCompared,
   }
 }
 
@@ -148,7 +153,7 @@ export function cheer(r: SessionReport, seed: number): { title: string; line: st
       line: pick(['Moverse también cuenta. Hoy has sumado.', 'Hecho. Cada rato andando suma.', 'Un día más en marcha. Muy bien.']),
     }
   }
-  if (r.compared === 0 && !moreCardio) {
+  if (r.compared === 0 && !r.cardioCompared) {
     return {
       title: 'Primer entreno apuntado',
       line: pick([

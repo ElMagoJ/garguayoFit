@@ -78,6 +78,18 @@ describe('cinta: en el entreno', () => {
     expect((await rowsOf(a))[1]).toMatchObject({ ...V, setIndex: 1, done: false })
     expect((await getHistory('madre', 'cinta'))[0].sets).toEqual([{ weight: 0, reps: 0, ...V }])
   })
+  it('otro tramo sale como ese mismo tramo la vez anterior', async () => {
+    const a = await treadmill(t0, V)
+    await addExtraSet(a.id!, 'cinta')
+    const fast = { minutes: 5, speed: 6.5, incline: 0 }
+    const extra = (await rowsOf(a))[1]
+    await updateSet(extra.id!, { ...fast, done: true }, t0 + 1500)
+    const b = await treadmill(t0 + DAY)
+    await Promise.all([addExtraSet(b.id!, 'cinta'), addExtraSet(b.id!, 'cinta')])
+    const rows = await rowsOf(b)
+    expect(rows.map((r) => r.setIndex)).toEqual([0, 1, 2])
+    expect(rows[1]).toMatchObject({ ...fast, done: false })
+  })
   it('se envía al panel, y las series de fuerza no llevan claves undefined (Firestore rechazaría el entreno)', async () => {
     const a = await treadmill(t0, V)
     const { doc } = (await buildSessionDoc(a.id!, 't'))!
@@ -120,5 +132,11 @@ describe('cinta: pantalla final', () => {
       ])
       expect(cheer(q, 0).title).toBe('Vas a más')
     }
+    // Todo lo de fuerza es nuevo y la cinta, igual que siempre: no es su primer entreno.
+    const same = sessionReport([
+      { exerciseId: 'prensa', plan, today: s(30), previous: null },
+      { exerciseId: 'cinta', cardio: true, plan, today: c(25), previous: c(25) },
+    ])
+    expect(cheer(same, 0).title).not.toBe('Primer entreno apuntado')
   })
 })

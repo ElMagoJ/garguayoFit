@@ -107,6 +107,7 @@ export function ExerciseCard({ session, exercise, routineEx, sets, onShowMedia, 
             <SetBlock
               key={s.id}
               set={s}
+              n={i + 1}
               total={sets.length}
               expanded={i === open}
               cardio={cardio}

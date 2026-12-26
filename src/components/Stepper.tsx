@@ -1,5 +1,5 @@
 import { Minus, Plus } from 'lucide-react'
-import { parseTyped } from '../logic/format'
+import { fmtKg, parseTyped } from '../logic/format'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 
 interface Props {
@@ -13,6 +13,8 @@ interface Props {
   /** Admite decimales al escribirlo (peso) o solo enteros (veces). */
   decimals?: boolean
   onChange: (next: number) => void
+  /** Se ha escrito un número fuera de los límites (no se guarda). */
+  onReject?: () => void
 }
 
 /** Botón que actúa al apoyar el dedo y repite si se mantiene pulsado. */
@@ -60,19 +62,47 @@ function RepeatButton({ label, disabled, onStep, children }: { label: string; di
  * Tocar el número abre el teclado numérico para escribirlo (100 kg, o un peso que no
  * es múltiplo del incremento); los +/− quedan para retocar.
  */
-export function Stepper({ label, value, display, unit, step, min = 0, max = 999, decimals = false, onChange }: Props) {
+export function Stepper({ label, value, display, unit, step, min = 0, max = 999, decimals = false, onChange, onReject }: Props) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
+  const [rejected, setRejected] = useState(false)
+  // Lo que se está escribiendo, o null si no se escribe. Va en un ref porque la repetición de los
+  // botones guarda la función del primer toque y volvería a aplicarlo en cada paso.
+  const typing = useRef<string | null>(null)
+  const type = (text: string) => {
+    typing.current = text
+    setDraft(text)
+  }
   // El valor más reciente, para que la repetición no trabaje con uno viejo.
   const latest = useRef(value)
   useLayoutEffect(() => {
     latest.current = value
   }, [value])
 
-  const apply = (dir: 1 | -1) => () => {
+  /** Guarda lo escrito (una sola vez) y cierra el campo. Devuelve false si está fuera de los límites. */
+  const commit = () => {
+    if (typing.current === null) return true
+    const n = parseTyped(typing.current, decimals)
+    typing.current = null
+    setEditing(false)
+    if (n === null || n === latest.current) return true
+    if (n < min || n > max) {
+      setRejected(true)
+      onReject?.()
+      return false
+    }
+    latest.current = n
+    onChange(n)
+    return true
+  }
+
+  const apply = (dir: 1 | -1) => {
+    // Tocar + con el teclado abierto: primero vale lo escrito y luego se suma.
+    if (!commit()) return
     const next = Math.round((latest.current + dir * step) * 100) / 100
     if (next < min || next > max) return
     latest.current = next
+    setRejected(false)
     onChange(next)
     navigator.vibrate?.(8)
   }
@@ -80,9 +110,11 @@ export function Stepper({ label, value, display, unit, step, min = 0, max = 999,
   return (
     <div className="stepper" role="group" aria-label={label}>
       {/* La unidad va en la etiqueta: junto al número no cabe "102,5 kg" en un móvil de 360 px. */}
-      <span className="stepper__label">{unit ? `${label} en ${unit}` : label}</span>
+      <span className={`stepper__label${rejected ? ' stepper__label--bad' : ''}`} role={rejected ? 'alert' : undefined}>
+        {rejected ? `${label}: entre ${fmtKg(min)} y ${fmtKg(max)}${unit ? ` ${unit}` : ''}` : unit ? `${label} en ${unit}` : label}
+      </span>
       <div className="stepper__row">
-        <RepeatButton label={`Bajar ${label.toLowerCase()}`} disabled={value - step < min} onStep={apply(-1)}>
+        <RepeatButton label={`Bajar ${label.toLowerCase()}`} disabled={value - step < min} onStep={() => apply(-1)}>
           <Minus size={34} strokeWidth={3} />
         </RepeatButton>
         {editing ? (
@@ -95,19 +127,15 @@ export function Stepper({ label, value, display, unit, step, min = 0, max = 999,
             aria-label={unit ? `${label} en ${unit}` : label}
             value={draft}
             onFocus={(e) => e.currentTarget.select()}
-            onChange={(e) => setDraft(e.currentTarget.value)}
+            onChange={(e) => type(e.currentTarget.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter') e.currentTarget.blur()
               if (e.key === 'Escape') {
-                setDraft(display)
+                typing.current = null
                 setEditing(false)
               }
             }}
-            onBlur={() => {
-              const n = parseTyped(draft, decimals)
-              if (n != null && n >= min && n <= max && n !== value) onChange(n)
-              setEditing(false)
-            }}
+            onBlur={commit}
           />
         ) : (
           <button
@@ -115,14 +143,15 @@ export function Stepper({ label, value, display, unit, step, min = 0, max = 999,
             className="stepper__value"
             aria-label={`${unit ? `${display} ${unit}` : display}. Tocar para escribir`}
             onClick={() => {
-              setDraft(display)
+              setRejected(false)
+              type(display)
               setEditing(true)
             }}
           >
             <span className="stepper__num">{display}</span>
           </button>
         )}
-        <RepeatButton label={`Subir ${label.toLowerCase()}`} disabled={value + step > max} onStep={apply(1)}>
+        <RepeatButton label={`Subir ${label.toLowerCase()}`} disabled={value + step > max} onStep={() => apply(1)}>
           <Plus size={34} strokeWidth={3} />
         </RepeatButton>
       </div>
