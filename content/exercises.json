@@ -1135,6 +1135,30 @@
         "license": "Unlicense (dominio público)",
         "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Hyperextensions_Back_Extensions"
       }
+    },
+    {
+      "id": "curl-inverso-polea",
+      "name": "Curl inverso en polea con barra Z: palmas hacia abajo, doblar el codo",
+      "photo": null,
+      "accessory": "Barra Z",
+      "pulleyHeight": "Abajo del todo",
+      "weightIncrement": 2.5,
+      "muscles": [
+        "biceps",
+        "antebrazo"
+      ],
+      "media": {
+        "type": "gif",
+        "src": "media/gifs/curl-inverso-polea.gif",
+        "credit": "Animación: free-exercise-db (dominio público)"
+      },
+      "source": {
+        "db": "free-exercise-db",
+        "id": "Reverse_Cable_Curl",
+        "name": "Reverse Cable Curl",
+        "license": "Unlicense (dominio público)",
+        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Reverse_Cable_Curl"
+      }
     }
   ]
 }
