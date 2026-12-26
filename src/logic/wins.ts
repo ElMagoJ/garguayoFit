@@ -140,6 +140,7 @@ export function cheer(r: SessionReport, seed: number): { title: string; line: st
   const pick = (list: string[]) => list[Math.abs(Math.floor(seed)) % list.length]
   const better = improvementCount(r)
   const ups = r.wins.filter((w) => w.kind === 'nextUp').length
+  const moreCardio = r.wins.some((w) => w.kind === 'cardioMinutes')
 
   if (r.exercises === 0 && r.cardioMinutes > 0) {
     return {
@@ -147,7 +148,7 @@ export function cheer(r: SessionReport, seed: number): { title: string; line: st
       line: pick(['Moverse también cuenta. Hoy has sumado.', 'Hecho. Cada rato andando suma.', 'Un día más en marcha. Muy bien.']),
     }
   }
-  if (r.compared === 0) {
+  if (r.compared === 0 && !moreCardio) {
     return {
       title: 'Primer entreno apuntado',
       line: pick([
@@ -167,7 +168,7 @@ export function cheer(r: SessionReport, seed: number): { title: string; line: st
       ]),
     }
   }
-  if (better >= 1) {
+  if (better >= 1 || moreCardio) {
     return {
       title: 'Vas a más',
       line: pick([

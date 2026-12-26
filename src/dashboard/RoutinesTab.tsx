@@ -1,18 +1,25 @@
 import { useMemo, useState } from 'react'
 import { bundledExercises, getRoutine, mediaExists, profiles } from '../content'
+import { CARDIO_LIMITS, DEFAULT_CARDIO, isCardio, type CardioField } from '../logic/cardio'
 import { routineWarnings, validateContent, type Routine } from '../logic/contentSchema'
 import { DEFAULT_PROGRESS_AT } from '../logic/progression'
 import { applyEdit, type ExerciseEdit, type RemotePlan } from '../logic/remoteContent'
-import { DEFAULT_EXTRA } from '../logic/todayPlan'
 import type { DashboardApi } from './api'
 import { MUSCLES } from '../logic/muscles'
 import { thumbOf } from './catalogUtils'
 import { ExercisePicker } from './ExercisePicker'
-import { addDay, asPlanFor, move, muscleSets, routineMuscleSets, updateDay, updateExercise } from './logic'
+import { isCardioId } from './family'
+import { addDay, asPlanFor, move, muscleSets, newRow, routineMuscleSets, swapExercise, updateDay, updateExercise } from './logic'
 import { MuscleTags } from './Muscles'
 import { NewExercise } from './NewExercise'
 
 const without = (d: Record<string, Routine>, k: string) => Object.fromEntries(Object.entries(d).filter(([id]) => id !== k))
+/** Lo que se edita en una fila de cardio, en el sitio de Repes, Sube con y Peso inicial. */
+const CARDIO_COLS: { field: CardioField; label: string; unit: string }[] = [
+  { field: 'minutes', label: 'Minutos la primera vez', unit: 'minutos' },
+  { field: 'speed', label: 'Velocidad la primera vez (km/h)', unit: 'km/h' },
+  { field: 'incline', label: 'Inclinación la primera vez (%)', unit: '% inclinación' },
+]
 const num = (v: string) => (v.trim() === '' ? NaN : Number(v.replace(',', '.')))
 
 export function RoutinesTab({ api, plans, edits, onSaved }: { api: DashboardApi; plans: Record<string, RemotePlan>; edits: Record<string, ExerciseEdit>; onSaved: () => void }) {
@@ -44,7 +51,7 @@ export function RoutinesTab({ api, plans, edits, onSaved }: { api: DashboardApi;
     [catalog, routine, who],
   )
 
-  const warnings = useMemo(() => routineWarnings(routine, (id) => catalog.find((e) => e.id === id)?.name ?? id), [catalog, routine])
+  const warnings = useMemo(() => routineWarnings(routine, (id) => catalog.find((e) => e.id === id)?.name ?? id, isCardioId), [catalog, routine])
 
   const save = async () => {
     if (errors.length) return setStatus({ kind: 'error', text: 'Corrige lo marcado antes de guardar.' })
@@ -134,7 +141,7 @@ export function RoutinesTab({ api, plans, edits, onSaved }: { api: DashboardApi;
               onClick={() => {
                 const name = prompt('Nombre del día nuevo (p. ej. "Pierna"):')?.trim()
                 if (!name) return
-                const first = catalog.find((e) => !e.sample) ?? catalog[0]
+                const first = catalog.find((e) => !e.sample && !isCardio(e)) ?? catalog[0]
                 setRoutine(addDay(routine, name, first.id))
                 setDay(routine.days.length)
               }}
@@ -191,6 +198,7 @@ export function RoutinesTab({ api, plans, edits, onSaved }: { api: DashboardApi;
               <ol className="rexlist">
                 {day.exercises.map((re, ei) => {
                   const ex = catalog.find((c) => c.id === re.exercise)
+                  const cardio = isCardioId(re.exercise)
                   const img = ex ? thumbOf(ex) : null
                   return (
                     <li key={`${re.exercise}-${ei}`} className="exrow">
@@ -212,17 +220,39 @@ export function RoutinesTab({ api, plans, edits, onSaved }: { api: DashboardApi;
                         {img ? <img src={img} alt="" className="exrow__img" /> : <span className="exrow__img exrow__img--none" />}
                         <span className="exrow__txt">
                           <span className="exrow__name">{ex?.name ?? `Falta en el catálogo: ${re.exercise}`}</span>
-                          <MuscleTags ids={ex?.muscles} max={3} />
+                          <MuscleTags ids={ex?.muscles} max={3} cardio={cardio} />
                         </span>
                       </button>
-                      <NumIn label="Series" value={re.sets} min={1} max={10} onChange={(v) => setRoutine(updateExercise(routine, dayIdx, ei, { sets: v }))} />
-                      <span className="exrow__reps">
-                        <NumIn label="Repes mínimas" value={re.reps[0]} min={1} onChange={(v) => setRoutine(updateExercise(routine, dayIdx, ei, { reps: [v, re.reps[1]] }))} />
-                        <span className="muted">–</span>
-                        <NumIn label="Repes máximas" value={re.reps[1]} min={1} onChange={(v) => setRoutine(updateExercise(routine, dayIdx, ei, { reps: [re.reps[0], v] }))} />
-                      </span>
-                      <NumIn label="Sube con (repes en la 2.ª serie)" value={re.progressAt} placeholder={String(DEFAULT_PROGRESS_AT)} min={1} onChange={(v) => setRoutine(updateExercise(routine, dayIdx, ei, { progressAt: v }))} />
-                      <NumIn label="Peso inicial (kg)" value={re.startWeight} placeholder="—" min={0} step={0.5} onChange={(v) => setRoutine(updateExercise(routine, dayIdx, ei, { startWeight: v }))} />
+                      {cardio ? (
+                        <>
+                          <label className="exrow__c">
+                            <NumIn label="Tramos" value={re.sets} min={1} max={10} onChange={(v) => setRoutine(updateExercise(routine, dayIdx, ei, { sets: v }))} />
+                            <span>{re.sets === 1 ? 'tramo' : 'tramos'}</span>
+                          </label>
+                          {CARDIO_COLS.map(({ field, label, unit }) => (
+                            <label key={field} className="exrow__c">
+                              <NumIn
+                                label={label}
+                                value={{ ...DEFAULT_CARDIO, ...re.cardio }[field]}
+                                {...CARDIO_LIMITS[field]}
+                                onChange={(v) => setRoutine(updateExercise(routine, dayIdx, ei, { cardio: { ...DEFAULT_CARDIO, ...re.cardio, [field]: v } }))}
+                              />
+                              <span>{unit}</span>
+                            </label>
+                          ))}
+                        </>
+                      ) : (
+                        <>
+                          <NumIn label="Series" value={re.sets} min={1} max={10} onChange={(v) => setRoutine(updateExercise(routine, dayIdx, ei, { sets: v }))} />
+                          <span className="exrow__reps">
+                            <NumIn label="Repes mínimas" value={re.reps[0]} min={1} onChange={(v) => setRoutine(updateExercise(routine, dayIdx, ei, { reps: [v, re.reps[1]] }))} />
+                            <span className="muted">–</span>
+                            <NumIn label="Repes máximas" value={re.reps[1]} min={1} onChange={(v) => setRoutine(updateExercise(routine, dayIdx, ei, { reps: [re.reps[0], v] }))} />
+                          </span>
+                          <NumIn label="Sube con (repes en la 2.ª serie)" value={re.progressAt} placeholder={String(DEFAULT_PROGRESS_AT)} min={1} onChange={(v) => setRoutine(updateExercise(routine, dayIdx, ei, { progressAt: v }))} />
+                          <NumIn label="Peso inicial (kg)" value={re.startWeight} placeholder="—" min={0} step={0.5} onChange={(v) => setRoutine(updateExercise(routine, dayIdx, ei, { startWeight: v }))} />
+                        </>
+                      )}
                       <button
                         type="button"
                         className="icon icon--danger"
@@ -266,8 +296,8 @@ export function RoutinesTab({ api, plans, edits, onSaved }: { api: DashboardApi;
             setCreating(true)
           }}
           onPick={(id) => {
-            if (picker.ei === null) setRoutine(updateDay(routine, dayIdx, { exercises: [...day.exercises, { exercise: id, ...DEFAULT_EXTRA }] }))
-            else setRoutine(updateExercise(routine, dayIdx, picker.ei, { exercise: id }))
+            if (picker.ei === null) setRoutine(updateDay(routine, dayIdx, { exercises: [...day.exercises, newRow(id, isCardioId(id))] }))
+            else setRoutine(swapExercise(routine, dayIdx, picker.ei, id, isCardioId))
             setPicker(null)
           }}
         />

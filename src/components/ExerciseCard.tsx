@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { mediaUrl } from '../content'
 import { addExtraSet, lastDoneSets, planFor, removeExtraSet, updateSet } from '../db/repo'
+import { cardioOf, DEFAULT_CARDIO, isCardio } from '../logic/cardio'
 import { shortAgo } from '../logic/dates'
 import { DEFAULT_PROGRESS_AT } from '../logic/progression'
 import type { SessionRow, SetRow } from '../db/schema'
@@ -21,6 +22,7 @@ interface Props {
 }
 
 export function ExerciseCard({ session, exercise, routineEx, sets, onShowMedia, onShowHistory }: Props) {
+  const cardio = isCardio(exercise)
   const firstPending = sets.findIndex((s) => !s.done)
   const doneCount = sets.length - sets.filter((s) => !s.done).length
   // Serie abierta a mano; en cuanto cambia lo marcado, vuelve a abrirse la primera pendiente.
@@ -38,11 +40,15 @@ export function ExerciseCard({ session, exercise, routineEx, sets, onShowMedia, 
   // Serie que se quiere marcar con 0 kg en una máquina con peso: se pregunta antes.
   const [zeroCheck, setZeroCheck] = useState<SetRow | null>(null)
 
+  // Si a una fila de cardio le falta algún dato, se guarda entera: con uno solo no valdría.
+  const missing = (s: SetRow) => (cardio && !cardioOf(s) ? DEFAULT_CARDIO : {})
+
   const markDone = (s: SetRow) => {
     navigator.vibrate?.(30)
-    // Lo que se cambia en una serie se copia a las siguientes que aún no se han tocado.
-    for (const later of sets.filter((x) => x.setIndex > s.setIndex)) if (!later.done) updateSet(later.id!, { weight: s.weight })
-    updateSet(s.id!, { done: true })
+    // El peso que se cambia en una serie se copia a las siguientes que aún no se han tocado.
+    // En cardio no: cada tramo suele ser distinto (p. ej. suave y luego más rápido).
+    if (!cardio) for (const later of sets.filter((x) => x.setIndex > s.setIndex)) if (!later.done) updateSet(later.id!, { weight: s.weight })
+    updateSet(s.id!, { ...missing(s), done: true })
   }
 
   const facts = [
@@ -103,6 +109,7 @@ export function ExerciseCard({ session, exercise, routineEx, sets, onShowMedia, 
               set={s}
               total={sets.length}
               expanded={i === open}
+              cardio={cardio}
               weightStep={exercise.weightIncrement}
               repRange={routineEx.reps}
               progressAt={routineEx.progressAt ?? DEFAULT_PROGRESS_AT}
@@ -112,8 +119,8 @@ export function ExerciseCard({ session, exercise, routineEx, sets, onShowMedia, 
               afterBreak={plan?.afterBreak}
               onRemove={s.extra && !s.done ? () => removeExtraSet(s.id!) : undefined}
               onExpand={() => setOpen(i)}
-              onChange={(patch) => updateSet(s.id!, patch)}
-              onDone={() => (exercise.weightIncrement > 0 && s.weight === 0 ? setZeroCheck(s) : markDone(s))}
+              onChange={(patch) => updateSet(s.id!, { ...missing(s), ...patch })}
+              onDone={() => (!cardio && exercise.weightIncrement > 0 && s.weight === 0 ? setZeroCheck(s) : markDone(s))}
               onUndo={() => {
                 updateSet(s.id!, { done: false })
                 setOpen(i, doneCount - 1)
@@ -126,7 +133,7 @@ export function ExerciseCard({ session, exercise, routineEx, sets, onShowMedia, 
         {sets.length > 0 && sets.every((s) => s.done) && sets.length < 10 && (
           <button type="button" className="btn btn--quiet btn--block" onClick={() => addExtraSet(session.id!, exercise.id)}>
             <Plus size={28} strokeWidth={2.5} aria-hidden />
-            Hacer otra serie
+            {cardio ? 'Añadir otro tramo' : 'Hacer otra serie'}
           </button>
         )}
 

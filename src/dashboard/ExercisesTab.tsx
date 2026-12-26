@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
 import { bundledExercises } from '../content'
+import { isCardio } from '../logic/cardio'
 import { applyEdit, type ExerciseEdit } from '../logic/remoteContent'
 import type { DashboardApi } from './api'
-import { filterExercises, thumbOf } from './catalogUtils'
+import { filterExercises, muscleCounts, thumbOf } from './catalogUtils'
 import { MediaEditor } from './MediaEditor'
 import { MuscleFilter, MusclePicker, MuscleTags } from './Muscles'
 import { NewExercise } from './NewExercise'
@@ -26,11 +27,7 @@ export function ExercisesTab({ api, edits, onSaved }: { api: DashboardApi; edits
     q,
     muscle,
   )
-  const counts = useMemo(() => {
-    const m = new Map<string, number>()
-    for (const e of catalog.filter((x) => samples || !x.sample)) for (const x of e.muscles ?? []) m.set(x, (m.get(x) ?? 0) + 1)
-    return m
-  }, [catalog, samples])
+  const counts = useMemo(() => muscleCounts(catalog.filter((x) => samples || !x.sample)), [catalog, samples])
 
   const value = (id: string, f: Field) => {
     const base = bundledExercises.exercises.find((e) => e.id === id)!
@@ -111,10 +108,10 @@ export function ExercisesTab({ api, edits, onSaved }: { api: DashboardApi; edits
                 <span className="cat__main">
                   <span className="cat__name">{e.name}</span>
                   <span className="cat__meta muted small">
-                    {[e.accessory, e.pulleyHeight, e.weightIncrement ? `sube de ${String(e.weightIncrement).replace('.', ',')} kg` : 'sin peso'].filter(Boolean).join(' · ')}
+                    {[e.accessory, e.pulleyHeight, isCardio(e) ? 'cardio' : e.weightIncrement ? `sube de ${String(e.weightIncrement).replace('.', ',')} kg` : 'sin peso'].filter(Boolean).join(' · ')}
                   </span>
                 </span>
-                <MuscleTags ids={e.muscles} />
+                <MuscleTags ids={e.muscles} cardio={isCardio(e)} />
                 <span className="cat__chev" aria-hidden="true">
                   {isOpen ? '▴' : '▾'}
                 </span>
@@ -142,18 +139,20 @@ export function ExercisesTab({ api, edits, onSaved }: { api: DashboardApi; edits
                         <span>Altura de la polea</span>
                         <input value={String(value(e.id, 'pulleyHeight') ?? '')} onChange={(ev) => set(e.id, 'pulleyHeight', ev.target.value || null)} />
                       </label>
-                      <label className="field">
-                        <span>Sube de (kg)</span>
-                        <input
-                          type="number"
-                          min={0}
-                          step="any"
-                          value={Number.isNaN(Number(value(e.id, 'weightIncrement'))) ? '' : Number(value(e.id, 'weightIncrement'))}
-                          onChange={(ev) => set(e.id, 'weightIncrement', ev.target.value.trim() === '' ? NaN : Number(ev.target.value))}
-                        />
-                      </label>
+                      {!isCardio(e) && (
+                        <label className="field">
+                          <span>Sube de (kg)</span>
+                          <input
+                            type="number"
+                            min={0}
+                            step="any"
+                            value={Number.isNaN(Number(value(e.id, 'weightIncrement'))) ? '' : Number(value(e.id, 'weightIncrement'))}
+                            onChange={(ev) => set(e.id, 'weightIncrement', ev.target.value.trim() === '' ? NaN : Number(ev.target.value))}
+                          />
+                        </label>
+                      )}
                     </div>
-                    <MusclePicker value={(value(e.id, 'muscles') as string[] | undefined) ?? []} onChange={(m) => set(e.id, 'muscles', m)} />
+                    {!isCardio(e) && <MusclePicker value={(value(e.id, 'muscles') as string[] | undefined) ?? []} onChange={(m) => set(e.id, 'muscles', m)} />}
                     <label className="field">
                       <span>Nota</span>
                       <input value={String(value(e.id, 'note') ?? '')} onChange={(ev) => set(e.id, 'note', ev.target.value || null)} />

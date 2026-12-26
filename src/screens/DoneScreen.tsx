@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { getExercise } from '../content'
 import { dayOf, sessionResults } from '../db/repo'
 import type { SessionRow } from '../db/schema'
+import { fmtNum } from '../logic/cardio'
 import type { Profile, Routine } from '../logic/contentSchema'
 import { fmtKg } from '../logic/format'
 import { nextDayId } from '../logic/schedule'
@@ -69,6 +70,9 @@ function linesFor(wins: Win[]): { lines: Line[]; quietFirsts: number } {
     } else if (main?.kind === 'bodyReps') {
       text = `${times(main.extra)} más que la última vez`
       icon = <Plus size={26} />
+    } else if (main?.kind === 'cardioMinutes') {
+      text = `${fmtNum(main.extra)}\u00a0min más que la última vez`
+      icon = <Plus size={26} />
     } else if (main?.kind === 'first') {
       text = 'Primera vez'
     }
@@ -83,6 +87,7 @@ export function DoneScreen({ profile, routine, session, onSettings, onAnother, o
   const mood = report ? cheer(report, session.startedAt) : null
 
   const { lines, quietFirsts: firsts } = report ? linesFor(report.wins) : { lines: [], quietFirsts: 0 }
+  const improved = !!report && (improvementCount(report) > 0 || report.wins.some((w) => w.kind === 'cardioMinutes'))
   const delta = report && report.previousVolume != null ? Math.round(report.comparedVolume - report.previousVolume) : null
 
   return (
@@ -112,20 +117,30 @@ export function DoneScreen({ profile, routine, session, onSettings, onAnother, o
         )}
       </section>
 
-      {report && report.sets > 0 && (
-        <dl className="done__stats">
-          <div>
-            <dt>Series</dt>
-            <dd>{report.sets}</dd>
-          </div>
-          <div>
-            <dt>Repes</dt>
-            <dd>{report.reps}</dd>
-          </div>
-          <div>
-            <dt>Kilos movidos</dt>
-            <dd>{kgNum.format(report.volume)}</dd>
-          </div>
+      {report && (report.sets > 0 || report.cardioMinutes > 0) && (
+        <dl className={`done__stats${report.sets > 0 && report.cardioMinutes > 0 ? ' done__stats--four' : ''}`}>
+          {report.sets > 0 && (
+            <>
+              <div>
+                <dt>Series</dt>
+                <dd>{report.sets}</dd>
+              </div>
+              <div>
+                <dt>Repes</dt>
+                <dd>{report.reps}</dd>
+              </div>
+              <div>
+                <dt>Kilos movidos</dt>
+                <dd>{kgNum.format(report.volume)}</dd>
+              </div>
+            </>
+          )}
+          {report.cardioMinutes > 0 && (
+            <div>
+              <dt>Minutos de cardio</dt>
+              <dd>{fmtNum(report.cardioMinutes)}</dd>
+            </div>
+          )}
         </dl>
       )}
       {delta != null && delta > 0 && (
@@ -137,7 +152,7 @@ export function DoneScreen({ profile, routine, session, onSettings, onAnother, o
       {(lines.length > 0 || firsts > 0) && (
         <section className="done__wins card" aria-labelledby="wins-h">
           <h2 id="wins-h" className="done__wins-h">
-            {report && improvementCount(report) > 0 ? 'Lo que has mejorado hoy' : 'Para la próxima vez'}
+            {improved ? 'Lo que has mejorado hoy' : 'Para la próxima vez'}
           </h2>
           <ul>
             {lines.map((l, i) => (

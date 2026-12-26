@@ -8,9 +8,10 @@ import { planSets } from '../logic/progression'
 import type { ExerciseEdit, RemotePlan } from '../logic/remoteContent'
 import type { SessionDoc } from '../sync/types'
 import type { DashboardApi, TokenRow } from './api'
-import { asPlanFor, newToken } from './logic'
+import { asPlanFor, newRow, newToken } from './logic'
 
-const KEY = 'garguayofit:demo:v3'
+const KEY = 'garguayofit:demo:v4'
+const CINTA = 'cinta-andar'
 interface DemoState {
   plans: Record<string, RemotePlan>
   edits: Record<string, ExerciseEdit>
@@ -83,6 +84,29 @@ function demoSessions(now: number): SessionDoc[] {
   const swapped = yoli?.sets.find((x) => x.exerciseId !== 'curl-bayesian')?.exerciseId
   if (yoli && swapped && !yoli.sets.some((x) => x.exerciseId === 'curl-bayesian') && exOf('curl-bayesian'))
     yoli.sets = yoli.sets.map((x) => (x.exerciseId === swapped ? { ...x, exerciseId: 'curl-bayesian', exerciseName: exOf('curl-bayesian')!.name } : x))
+  // Cinta al acabar, sin tocar la secuencia aleatoria de arriba: Yoli el primer día de su rutina (la
+  // tiene puesta) y Jaco en sus dos últimos entrenos (la añadió en el gimnasio).
+  const walk = (s: SessionDoc, tramos: { minutes: number; speed: number; incline: number }[]) => {
+    let clock = Math.max(s.startedAt, ...s.sets.map((x) => x.doneAt ?? 0)) + 2 * 60_000
+    tramos.forEach((v, setIndex) => {
+      clock += v.minutes * 60_000
+      s.sets.push({ exerciseId: CINTA, exerciseName: exOf(CINTA)!.name, setIndex, weight: 0, reps: 0, done: true, doneAt: clock, ...v })
+    })
+    s.finishedAt = clock + 60_000
+    s.updatedAt = clock
+  }
+  if (exOf(CINTA)) {
+    out
+      .filter((x) => x.profileId === 'yoli' && x.dayId === routine.days[0].id)
+      .forEach((s, i) => {
+        const main = { minutes: 15 + 2 * i - (i % 4 === 3 ? 5 : 0), speed: 4.5 + Math.floor(i / 3) * 0.5, incline: Math.floor(i / 2) * 0.5 }
+        walk(s, i % 3 === 2 ? [main, { minutes: 5, speed: 4, incline: 0 }] : [main])
+      })
+    out
+      .filter((x) => x.profileId === 'jaco')
+      .slice(-2)
+      .forEach((s, i) => walk(s, [{ minutes: 20 + 5 * i, speed: 5.5, incline: 1 }]))
+  }
   return out
 }
 
@@ -97,6 +121,7 @@ function load(): DemoState {
   const ppl = bundledRoutines.routines.find((r) => r.id === 'ppl')
   const plans: Record<string, RemotePlan> = {}
   if (ppl) for (const p of bundledRoutines.profiles.filter((x) => !x.hidden)) plans[p.id] = { routine: asPlanFor(ppl, p.id, p.name), updatedAt: Date.now() - 80 * 86_400_000 }
+  if (plans.yoli && bundledExercises.exercises.some((e) => e.id === CINTA)) plans.yoli.routine.days[0].exercises.push(newRow(CINTA, true))
   return { plans, edits: {}, tokens: [], sessions: demoSessions(Date.now()) }
 }
 

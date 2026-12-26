@@ -311,6 +311,12 @@
   text-align: left;
 }
 
+/* El resumen de un tramo es más largo: algo más de sitio para que quede en dos líneas a 360 px. */
+.set--cardio {
+  gap: 0.5rem;
+  padding-left: 0.6rem;
+}
+
 .set__text {
   display: flex;
   flex-direction: column;
@@ -434,6 +440,17 @@
 
 .set__prev-row + .set__prev-row {
   border-top: 1px solid var(--line);
+}
+
+/* "20 min · 5,5 km/h · 2 %" no cabe al lado de la etiqueta en un móvil de 360 px. */
+.set__prev-row--cardio {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+}
+
+.set__prev-row--cardio .set__prev-value {
+  white-space: normal;
 }
 
 .set__prev-label {
@@ -924,6 +941,20 @@
   border-left: 1px solid var(--line);
 }
 
+/* Con minutos de cardio son cuatro datos: dos y dos. */
+.done__stats--four {
+  grid-template-columns: auto 1fr;
+}
+
+.done__stats--four > div:nth-child(3) {
+  padding-left: 0.25rem;
+  border-left: 0;
+}
+
+.done__stats--four > div:nth-child(n + 3) {
+  border-top: 1px solid var(--line);
+}
+
 .done__stats dt {
   font-size: var(--fs-small);
   color: var(--ink-2);
@@ -1158,6 +1189,25 @@
 .history__table th:first-child {
   width: 4.5rem;
   color: var(--ink-2);
+  font-weight: 400;
+}
+
+/* Cuatro columnas en 360 px: la del tramo, solo el número, y la letra un punto más pequeña. */
+.history__table--cardio {
+  font-size: var(--fs-body);
+}
+
+.history__table--cardio td:first-child,
+.history__table--cardio th:first-child {
+  width: 1.75rem;
+}
+
+.history__table--cardio td {
+  white-space: nowrap;
+}
+
+.history__unit {
+  font-size: var(--fs-small);
   font-weight: 400;
 }
 

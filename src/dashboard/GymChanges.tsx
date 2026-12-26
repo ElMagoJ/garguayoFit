@@ -1,7 +1,7 @@
 /** Resumen: ejercicios que hicieron en el gimnasio fuera de su rutina, para pasarlos a ella con un clic. */
 import { useMemo, useState } from 'react'
 import type { SessionDoc } from '../sync/types'
-import type { Family } from './family'
+import { isCardioId, type Family } from './family'
 import { gymChanges } from './logic'
 
 const DAY = 86_400_000
@@ -37,7 +37,8 @@ export function GymChanges({
     () =>
       gymChanges(sessions, family.routineOf, (id) => Math.max(now - 30 * DAY, family.planUpdatedAt(id)))
         .filter((c) => people.some((p) => p.id === c.profileId))
-        .flatMap((c) => c.added.map((add) => ({ ...c, add, key: `${c.key}-${add}` })))
+        // Un ejercicio que no está en el catálogo dejaría la rutina inservible: el móvil la rechazaría entera.
+        .flatMap((c) => c.added.filter((id) => family.exercise(id)).map((add) => ({ ...c, add, key: `${c.key}-${add}` })))
         .filter((c) => !ignored.includes(c.key))
         // Si lo mismo se repite en varios entrenos, se enseña solo el último.
         .filter((c, i, all) => all.findIndex((x) => x.profileId === c.profileId && x.dayId === c.dayId && x.add === c.add) === i),
@@ -65,7 +66,8 @@ export function GymChanges({
       )}
       <ul className="gymch__list">
         {list.map((c) => {
-          const replace = choice[c.key] ?? c.skipped[0] ?? ''
+          // La cinta suele ir además de lo otro: por defecto no quita un ejercicio de fuerza.
+          const replace = choice[c.key] ?? (isCardioId(c.add) ? '' : (c.skipped[0] ?? ''))
           return (
             <li key={c.key} className="gymch__item">
               <div className="gymch__txt">

@@ -1,8 +1,13 @@
 /** Lógica pura del dashboard (probada en tests/dashboard.test.ts). */
+import { CARDIO_EXTRA, cardioFields, cardioMinutes, cardioOf, DEFAULT_CARDIO, type CardioValues } from '../logic/cardio'
 import type { Routine, RoutineDay, RoutineExercise } from '../logic/contentSchema'
 import { referenceSetIndex } from '../logic/progression'
-import { exerciseParams, planChanges } from '../logic/todayPlan'
+import { DEFAULT_EXTRA, exerciseParams, planChanges } from '../logic/todayPlan'
 import type { SessionDoc } from '../sync/types'
+
+/** ¿Es de cardio? Lo dice el catálogo; se pasa como parámetro para no depender de él aquí. */
+export type IsCardio = (exerciseId: string) => boolean
+const noCardio: IsCardio = () => false
 
 /** Entrenos con al menos una serie hecha, del más reciente al más antiguo. */
 export function realSessions(sessions: SessionDoc[]): SessionDoc[] {
@@ -19,18 +24,33 @@ export function realSessions(sessions: SessionDoc[]): SessionDoc[] {
 export interface ExerciseGroup {
   exerciseId: string
   exerciseName: string
-  sets: { setIndex: number; weight: number; reps: number; done: boolean }[]
+  sets: ({ setIndex: number; weight: number; reps: number; done: boolean } & Partial<CardioValues>)[]
 }
 
 export function groupByExercise(s: SessionDoc): ExerciseGroup[] {
   const map = new Map<string, ExerciseGroup>()
   for (const x of s.sets) {
     const g = map.get(x.exerciseId) ?? { exerciseId: x.exerciseId, exerciseName: x.exerciseName, sets: [] }
-    g.sets.push({ setIndex: x.setIndex, weight: x.weight, reps: x.reps, done: x.done })
+    g.sets.push({ setIndex: x.setIndex, weight: x.weight, reps: x.reps, done: x.done, ...cardioFields(x) })
     map.set(x.exerciseId, g)
   }
   for (const g of map.values()) g.sets.sort((a, b) => a.setIndex - b.setIndex)
   return [...map.values()].filter((g) => g.sets.some((x) => x.done))
+}
+
+/** Series de fuerza y tramos de cardio marcados en un entreno. */
+export function countDone(s: SessionDoc, isCardio: IsCardio = noCardio): { sets: number; tramos: number } {
+  const done = s.sets.filter((x) => x.done)
+  const tramos = done.filter((x) => isCardio(x.exerciseId)).length
+  return { sets: done.length - tramos, tramos }
+}
+
+/** "9 series", "9 series · 1 tramo de cardio" o "1 tramo de cardio". */
+export function countText({ sets, tramos }: { sets: number; tramos: number }): string {
+  const s = `${sets} ${sets === 1 ? 'serie' : 'series'}`
+  if (!tramos) return s
+  const t = `${tramos} ${tramos === 1 ? 'tramo' : 'tramos'} de cardio`
+  return sets ? `${s} · ${t}` : t
 }
 
 export interface ProgressPoint {
@@ -39,22 +59,29 @@ export interface ProgressPoint {
   weight: number
   reps: number
   /** Todas las series hechas ese día, para el tooltip. */
-  sets: { weight: number; reps: number }[]
+  sets: ({ weight: number; reps: number } & Partial<CardioValues>)[]
+  /** Solo cardio: minutos en total ese día (peso y repes van a 0). */
+  minutes?: number
 }
 
-/** Evolución por ejercicio de una persona: el peso de la 2.ª serie en cada entreno, en orden. */
-export function progressByExercise(sessions: SessionDoc[], profileId: string): Map<string, { name: string; points: ProgressPoint[] }> {
+/** Evolución por ejercicio de una persona, en orden: el peso de la 2.ª serie en cada entreno o, en cardio, los minutos del día. */
+export function progressByExercise(sessions: SessionDoc[], profileId: string, isCardio: IsCardio = noCardio): Map<string, { name: string; points: ProgressPoint[] }> {
   const out = new Map<string, { name: string; points: ProgressPoint[] }>()
   for (const s of [...realSessions(sessions)].reverse()) {
     if (s.profileId !== profileId) continue
     for (const g of groupByExercise(s)) {
       const done = g.sets.filter((x) => x.done)
-      if (done.length === 0) continue
-      const ref = done[referenceSetIndex(g.sets.length)] ?? done[0]
+      const tramos = isCardio(g.exerciseId) ? done.flatMap((x) => cardioOf(x) ?? []) : null
+      if ((tramos ?? done).length === 0) continue
       const e = out.get(g.exerciseId) ?? { name: g.exerciseName, points: [] }
       e.name = g.exerciseName
-      e.points.push({ date: s.startedAt, weight: ref.weight, reps: ref.reps, sets: done.map(({ weight, reps }) => ({ weight, reps })) })
       out.set(g.exerciseId, e)
+      if (tramos) {
+        e.points.push({ date: s.startedAt, weight: 0, reps: 0, minutes: cardioMinutes(done), sets: tramos.map((v) => ({ weight: 0, reps: 0, ...v })) })
+        continue
+      }
+      const ref = done[referenceSetIndex(g.sets.length)] ?? done[0]
+      e.points.push({ date: s.startedAt, weight: ref.weight, reps: ref.reps, sets: done.map(({ weight, reps }) => ({ weight, reps })) })
     }
   }
   return out
@@ -127,9 +154,22 @@ export function updateExercise(routine: Routine, dayIndex: number, exIndex: numb
     // Campos opcionales vacíos fuera, para no guardar "undefined".
     if (next.startWeight === undefined || Number.isNaN(next.startWeight)) delete next.startWeight
     if (next.progressAt === undefined || Number.isNaN(next.progressAt)) delete next.progressAt
+    if (next.cardio === undefined) delete next.cardio
     return next
   })
   return updateDay(routine, dayIndex, { exercises })
+}
+
+/** Fila nueva para un ejercicio: 3 × 6-10 o, si es cardio, un tramo con el punto de partida normal. */
+export function newRow(exercise: string, cardio: boolean): RoutineExercise {
+  return structuredClone(cardio ? { exercise, ...CARDIO_EXTRA, cardio: DEFAULT_CARDIO } : { exercise, ...DEFAULT_EXTRA })
+}
+
+/** Cambia el ejercicio de una fila. Entre fuerza y cardio se empieza de cero: sus series, repes, pesos o minutos no valen para el otro. */
+export function swapExercise(routine: Routine, dayIndex: number, exIndex: number, to: string, isCardio: IsCardio = noCardio): Routine {
+  const day = routine.days[dayIndex]
+  if (isCardio(day.exercises[exIndex].exercise) === isCardio(to)) return updateExercise(routine, dayIndex, exIndex, { exercise: to })
+  return updateDay(routine, dayIndex, { exercises: day.exercises.map((e, i) => (i === exIndex ? newRow(to, isCardio(to)) : e)) })
 }
 
 /** Rutina lista para guardar en el dashboard de una persona: su id pasa a ser el de la persona. */
@@ -171,14 +211,20 @@ export function routineMuscleSets(routine: Routine, musclesOf: (id: string) => r
 
 /**
  * Pasa a la rutina un cambio hecho en el gimnasio: `add` entra en el día `dayId`, en lugar de
- * `replace` o, si no, al final. Series y repes: las que hizo (las de otro día de la rutina o 3 × 6-10).
+ * `replace` o, si no, al final. Series y repes: las de otro día de la rutina o 3 × 6-10. En cardio,
+ * si no está en otro día, los tramos que hizo (`did`) quedan como punto de partida.
  */
-export function applyGymChange(routine: Routine, dayId: string, add: string, replace: string | null): Routine {
+export function applyGymChange(routine: Routine, dayId: string, add: string, replace: string | null, isCardio: IsCardio = noCardio, did: object[] = []): Routine {
   const copy = structuredClone(routine)
   const day = copy.days.find((d) => d.id === dayId)
   if (!day || day.exercises.some((e) => e.exercise === add)) return copy
   const at = replace ? day.exercises.findIndex((e) => e.exercise === replace) : -1
-  const next = exerciseParams(add, { ...day, exercises: [] }, copy)
+  let next = exerciseParams(add, { ...day, exercises: [] }, copy, isCardio)
+  if (isCardio(add) && !copy.days.some((d) => d.exercises.some((e) => e.exercise === add))) {
+    const tramos = did.flatMap((r) => cardioOf(r) ?? [])
+    next = newRow(add, true)
+    if (tramos.length) next = { ...next, sets: Math.min(tramos.length, 10), cardio: tramos[0] }
+  }
   if (at >= 0) day.exercises[at] = next
   else day.exercises.push(next)
   return copy

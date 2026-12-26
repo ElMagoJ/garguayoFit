@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { isCardio } from '../logic/cardio'
 import type { Exercise } from '../logic/contentSchema'
-import { filterExercises, thumbOf } from './catalogUtils'
+import { filterExercises, muscleCounts, thumbOf } from './catalogUtils'
 import { MuscleFilter, MuscleTags } from './Muscles'
 
 /** Ventana para elegir un ejercicio del catálogo: buscador, filtro por músculo y miniaturas. */
@@ -29,11 +30,7 @@ export function ExercisePicker({
   const [showSamples, setShowSamples] = useState(false)
   const base = showSamples ? catalog : real
   const list = useMemo(() => filterExercises(base, q, muscle), [base, q, muscle])
-  const counts = useMemo(() => {
-    const m = new Map<string, number>()
-    for (const e of filterExercises(base, q, null)) for (const x of e.muscles ?? []) m.set(x, (m.get(x) ?? 0) + 1)
-    return m
-  }, [base, q])
+  const counts = useMemo(() => muscleCounts(filterExercises(base, q, null)), [base, q])
 
   useEffect(() => {
     input.current?.focus()
@@ -78,7 +75,7 @@ export function ExercisePicker({
                     {img ? <img src={img} alt="" loading="lazy" className="xp__img" /> : <span className="xp__img xp__img--none">Sin imagen</span>}
                     <span className="xp__body">
                       <span className="xp__name">{e.name}</span>
-                      <MuscleTags ids={e.muscles} max={3} />
+                      <MuscleTags ids={e.muscles} max={3} cardio={isCardio(e)} />
                       {isTaken && <span className="muted small">Ya está en este día</span>}
                       {e.id === current && <span className="small xp__now">El de ahora</span>}
                     </span>

@@ -6,7 +6,8 @@ import { applyGymChange, asPlanFor } from './logic'
 import type { AdminStatus, DashboardApi, DashboardUser, TokenRow } from './api'
 import { ExerciseBoard } from './ExerciseBoard'
 import { ExercisesTab } from './ExercisesTab'
-import { loadWithHidden, makeFamily, saveWithHidden } from './family'
+import { isCardioId, loadWithHidden, makeFamily, saveWithHidden } from './family'
+import { historyFor } from './insights'
 import { InstallButton } from './InstallButton'
 import { OverviewTab } from './OverviewTab'
 import { LinksTab } from './LinksTab'
@@ -32,7 +33,11 @@ const STALE_MS = 10 * 60_000
 const parseHash = () => {
   const [t, arg] = location.hash.slice(1).split('/')
   const tab = TABS.find((x) => x.id === t)?.id ?? (t === 'ejercicios' ? 'catalogo' : 'resumen')
-  return { tab, arg: arg ? decodeURIComponent(arg) : null }
+  try {
+    return { tab, arg: arg ? decodeURIComponent(arg) : null }
+  } catch {
+    return { tab, arg: null }
+  }
 }
 
 interface Data {
@@ -255,7 +260,8 @@ export function Dashboard({ api }: { api: DashboardApi }) {
             onApplyChange={async (who, dayId, add, replace) => {
               const p = profiles.find((x) => x.id === who)!
               const base = data.plans[who]?.routine ?? asPlanFor(getRoutine(p.routine)!, who, p.name)
-              await api.savePlan(who, applyGymChange(base, dayId, add, replace))
+              const did = isCardioId(add) ? historyFor(data.sessions, who, add, true).at(-1)?.sets : undefined
+              await api.savePlan(who, applyGymChange(base, dayId, add, replace, isCardioId, did))
               await reload()
             }}
           />

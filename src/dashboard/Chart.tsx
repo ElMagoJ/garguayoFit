@@ -1,8 +1,9 @@
 /**
- * Evolución de un ejercicio: peso de la 2.ª serie por entreno. Una sola serie → sin leyenda;
+ * Evolución de un ejercicio: peso de la 2.ª serie por entreno (en cardio, minutos del día). Una sola serie → sin leyenda;
  * línea de 2px, marcadores de 8px, rejilla tenue, tooltip al pasar el ratón (o con el teclado).
  */
 import { useId, useState } from 'react'
+import { cardioOf, fmtCardio } from '../logic/cardio'
 import { fmtKg } from '../logic/format'
 import type { ProgressPoint } from './logic'
 
@@ -20,11 +21,13 @@ function ticks(min: number, max: number): number[] {
   return out
 }
 
-export function ProgressChart({ title, points }: { title: string; points: ProgressPoint[] }) {
+export function ProgressChart({ title, points, cardio = false }: { title: string; points: ProgressPoint[]; cardio?: boolean }) {
   const [hover, setHover] = useState<number | null>(null)
   const id = useId()
   if (points.length === 0) return null
-  const ws = points.map((p) => p.weight)
+  const unit = cardio ? 'min' : 'kg'
+  const val = (p: ProgressPoint) => (cardio ? (p.minutes ?? 0) : p.weight)
+  const ws = points.map(val)
   const lo = Math.min(...ws)
   const hi = Math.max(...ws)
   const yMin = Math.max(0, lo - Math.max(2.5, (hi - lo) * 0.15))
@@ -33,10 +36,10 @@ export function ProgressChart({ title, points }: { title: string; points: Progre
   const t1 = points.at(-1)!.date
   const x = (t: number) => (t1 === t0 ? (PAD.l + W - PAD.r) / 2 : PAD.l + ((t - t0) / (t1 - t0)) * (W - PAD.l - PAD.r))
   const y = (w: number) => PAD.t + (1 - (w - yMin) / (yMax - yMin)) * (H - PAD.t - PAD.b)
-  const path = points.map((p, i) => `${i ? 'L' : 'M'}${x(p.date).toFixed(1)},${y(p.weight).toFixed(1)}`).join('')
+  const path = points.map((p, i) => `${i ? 'L' : 'M'}${x(p.date).toFixed(1)},${y(val(p)).toFixed(1)}`).join('')
   const first = points[0]
   const last = points.at(-1)!
-  const diff = last.weight - first.weight
+  const diff = val(last) - val(first)
   const h = hover === null ? null : points[hover]
 
   return (
@@ -44,8 +47,8 @@ export function ProgressChart({ title, points }: { title: string; points: Progre
       <figcaption>
         <span className="chart__title">{title}</span>
         <span className="chart__delta">
-          {fmtKg(last.weight)} kg{' '}
-          <span className={diff > 0 ? 'up' : 'flat'}>{diff > 0 ? `+${fmtKg(diff)} kg` : 'sin cambios'}</span>
+          {fmtKg(val(last))} {unit}{' '}
+          <span className={diff > 0 ? 'up' : 'flat'}>{diff > 0 ? `+${fmtKg(diff)} ${unit}` : cardio && diff < 0 ? `${fmtKg(diff)} ${unit}` : 'sin cambios'}</span>
         </span>
       </figcaption>
       <div className="chart__plot">
@@ -72,7 +75,7 @@ export function ProgressChart({ title, points }: { title: string; points: Progre
           }}
         >
           <desc id={`${id}-d`}>
-            {title}: de {fmtKg(first.weight)} kg el {shortDate(first.date)} a {fmtKg(last.weight)} kg el {shortDate(last.date)}, {points.length} entrenos.
+            {title}: de {fmtKg(val(first))} {unit} el {shortDate(first.date)} a {fmtKg(val(last))} {unit} el {shortDate(last.date)}, {points.length} entrenos.
           </desc>
           {ticks(yMin, yMax).map((v) => (
             <g key={v}>
@@ -93,17 +96,20 @@ export function ProgressChart({ title, points }: { title: string; points: Progre
           {h && <line className="chart__cross" x1={x(h.date)} x2={x(h.date)} y1={PAD.t} y2={H - PAD.b} />}
           <path className="chart__line" d={path} />
           {points.map((p, i) => (
-            <circle key={p.date} className="chart__dot" cx={x(p.date)} cy={y(p.weight)} r={hover === i ? 5.5 : 4} />
+            <circle key={p.date} className="chart__dot" cx={x(p.date)} cy={y(val(p))} r={hover === i ? 5.5 : 4} />
           ))}
         </svg>
         {h && (
           <div className="chart__tip" style={{ left: `${(x(h.date) / W) * 100}%` }} role="status">
             <strong>{new Date(h.date).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })}</strong>
-            {h.sets.map((s, i) => (
-              <span key={i} className={i === 1 ? 'ref' : undefined}>
-                Serie {i + 1}: {fmtKg(s.weight)} kg × {s.reps}
-              </span>
-            ))}
+            {h.sets.map((s, i) => {
+              const c = cardio ? cardioOf(s) : null
+              return (
+                <span key={i} className={i === 1 && !cardio ? 'ref' : undefined}>
+                  {c ? `Tramo ${i + 1}: ${fmtCardio(c)}` : `Serie ${i + 1}: ${fmtKg(s.weight)} kg × ${s.reps}`}
+                </span>
+              )
+            })}
           </div>
         )}
       </div>

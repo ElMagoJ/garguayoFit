@@ -1,5 +1,6 @@
 import { Check, ChevronDown, RotateCcw, X } from 'lucide-react'
 import type { SetRow } from '../db/schema'
+import { CARDIO_LIMITS, cardioOf, DEFAULT_CARDIO, fmtCardio, fmtNum, type CardioValues } from '../logic/cardio'
 import { fmtKg } from '../logic/format'
 import { Stepper } from './Stepper'
 
@@ -7,6 +8,8 @@ interface Props {
   set: SetRow
   total: number
   expanded: boolean
+  /** Andar en cinta: minutos, velocidad e inclinación en vez de peso y repes («tramo» en vez de «serie»). */
+  cardio?: boolean
   weightStep: number
   repRange: [number, number]
   /** Veces a partir de las que toca subir el peso (10 por defecto). */
@@ -21,7 +24,7 @@ interface Props {
   /** Solo en las series de más sin hacer: quitarla. */
   onRemove?: () => void
   onExpand: () => void
-  onChange: (patch: { weight?: number; reps?: number }) => void
+  onChange: (patch: { weight?: number; reps?: number } & Partial<CardioValues>) => void
   onDone: () => void
   onUndo: () => void
 }
@@ -39,23 +42,29 @@ function goalLabel(prev: SetRow, target: { weight: number; reps: number }, hasWe
   return 'Hoy, igual o más'
 }
 
-export function SetBlock({ set, total, expanded, weightStep, repRange, progressAt, previous, previousWhen, target, afterBreak = false, onRemove, onExpand, onChange, onDone, onUndo }: Props) {
+export function SetBlock({ set, total, expanded, cardio = false, weightStep, repRange, progressAt, previous, previousWhen, target, afterBreak = false, onRemove, onExpand, onChange, onDone, onUndo }: Props) {
   const n = set.setIndex + 1
   const hasWeight = weightStep > 0
+  // Si a la fila le faltan los datos de cardio, se parte de los de siempre.
+  const v = cardioOf(set) ?? DEFAULT_CARDIO
+  const text = cardio ? fmtCardio(v) : summary(set, hasWeight)
+  const previousCardio = cardio ? cardioOf(previous) : null
+  // Con un solo tramo no se numera: «Tramo 1 de 1» no dice nada.
+  const single = cardio && total === 1
 
   if (set.done) {
     return (
-      <div className="set set--done">
+      <div className={`set set--done${cardio ? ' set--cardio' : ''}`}>
         <span className="set__tick" aria-hidden>
           <svg viewBox="0 0 24 24" width="30" height="30">
             <path className="set__tick-path" d="M5 12.5 L10 17.5 L19 7" />
           </svg>
         </span>
         <div className="set__text">
-          <span className="set__title">Serie {n} hecha</span>
-          <span className="set__summary">{summary(set, hasWeight)}</span>
+          <span className="set__title">{single ? 'Hecho' : cardio ? `Tramo ${n} hecho` : `Serie ${n} hecha`}</span>
+          <span className="set__summary">{text}</span>
         </div>
-        <button type="button" className="set__undo" onClick={onUndo} aria-label={`Desmarcar la serie ${n}`}>
+        <button type="button" className="set__undo" onClick={onUndo} aria-label={single ? 'Desmarcar el tramo' : `Desmarcar ${cardio ? 'el tramo' : 'la serie'} ${n}`}>
           <RotateCcw size={26} strokeWidth={2.5} />
         </button>
       </div>
@@ -69,11 +78,50 @@ export function SetBlock({ set, total, expanded, weightStep, repRange, progressA
           {n}
         </span>
         <span className="set__text">
-          <span className="set__title">Serie {n}</span>
-          <span className="set__summary">{summary(set, hasWeight)}</span>
+          <span className="set__title">
+            {cardio ? 'Tramo' : 'Serie'} {n}
+          </span>
+          <span className="set__summary">{text}</span>
         </span>
         <ChevronDown size={28} aria-hidden />
       </button>
+    )
+  }
+
+  if (cardio) {
+    return (
+      <section className="set set--open" aria-label={single ? 'Lo de hoy' : `Tramo ${n} de ${total}`}>
+        <h3 className="set__heading">
+          {single ? (
+            'Lo de hoy'
+          ) : (
+            <>
+              Tramo {n} <span className="set__of">de {total}</span>
+            </>
+          )}
+        </h3>
+        {previousCardio && (
+          <div className="set__prev">
+            <div className="set__prev-row set__prev-row--cardio">
+              <span className="set__prev-label">La última vez{previousWhen && `, ${previousWhen}`}</span>
+              <span className="set__prev-value">{fmtCardio(previousCardio)}</span>
+            </div>
+          </div>
+        )}
+        <Stepper label="Duración" unit="minutos" value={v.minutes} display={fmtNum(v.minutes)} {...CARDIO_LIMITS.minutes} onChange={(minutes) => onChange({ minutes })} />
+        <Stepper label="Velocidad" unit="km/h" value={v.speed} display={fmtNum(v.speed)} {...CARDIO_LIMITS.speed} decimals onChange={(speed) => onChange({ speed })} />
+        <Stepper label="Inclinación" unit="%" value={v.incline} display={fmtNum(v.incline)} {...CARDIO_LIMITS.incline} decimals onChange={(incline) => onChange({ incline })} />
+        <button type="button" className="btn btn--done btn--block btn--xl set__done" onClick={onDone}>
+          <Check size={40} strokeWidth={3.5} aria-hidden />
+          Hecho
+        </button>
+        {onRemove && (
+          <button type="button" className="link-btn set__remove" onClick={onRemove}>
+            <X size={24} aria-hidden />
+            Quitar este tramo
+          </button>
+        )}
+      </section>
     )
   }
 

@@ -3,6 +3,7 @@ import { ChevronRight, Settings, TrendingUp } from 'lucide-react'
 import { getExercise } from '../content'
 import { db, dayOf, planFor, sessionExercises } from '../db/repo'
 import type { SessionRow } from '../db/schema'
+import { cardioOf, fmtCardio, isCardio } from '../logic/cardio'
 import type { Profile, Routine } from '../logic/contentSchema'
 import { shortAgo } from '../logic/dates'
 import { fmtKg } from '../logic/format'
@@ -35,13 +36,14 @@ export function HomeScreen({ profile, routine, session: initial, onStart, onSett
     return s ? { when: shortAgo(s.finishedAt!), day: routine.days.find((d) => d.id === s.dayId)?.name ?? null } : null
   }, [profile.id, session.id, routine])
 
-  // Lo que sube de peso hoy, para verlo antes de empezar.
-  const ups = useLiveQuery(
-    async () => Object.fromEntries(await Promise.all(day.exercises.map(async (e) => [e.exercise, (await planFor(session, e.exercise)).increaseTo] as const))),
+  // Lo que propone la app hoy (si sube de peso, o los minutos de cinta), para verlo antes de empezar.
+  const plans = useLiveQuery(
+    async () => Object.fromEntries(await Promise.all(day.exercises.map(async (e) => [e.exercise, await planFor(session, e.exercise)] as const))),
     [session.id, session.exercises?.join('|'), routine],
   )
 
-  const sets = day.exercises.reduce((t, e) => t + e.sets, 0)
+  // El cardio no va por series.
+  const sets = day.exercises.reduce((t, e) => t + (isCardio(getExercise(e.exercise)) ? 0 : e.sets), 0)
 
   return (
     <main className="screen home">
@@ -60,7 +62,8 @@ export function HomeScreen({ profile, routine, session: initial, onStart, onSett
         <p className="home__label">Hoy toca</p>
         <h1 className="home__day">{day.name}</h1>
         <p className="home__meta">
-          {day.exercises.length} {day.exercises.length === 1 ? 'ejercicio' : 'ejercicios'} y {sets} series
+          {day.exercises.length} {day.exercises.length === 1 ? 'ejercicio' : 'ejercicios'}
+          {sets > 0 && ` y ${sets} series`}
         </p>
         {last !== undefined && (
           <p className="home__last">{last ? `Último entreno: ${last.when}${last.day ? `, ${last.day}` : ''}` : 'Es tu primer entreno con la app'}</p>
@@ -71,13 +74,26 @@ export function HomeScreen({ profile, routine, session: initial, onStart, onSett
 
       <ol className="home__list card">
         {day.exercises.map((e) => {
-          const up = ups?.[e.exercise]
+          const plan = plans?.[e.exercise]
+          const up = plan?.increaseTo
           return (
             <li key={e.exercise} className="home__ex">
               <span className="home__ex-name">{shortName(e.exercise)}</span>
-              <span className="home__ex-meta">
-                {e.sets} series de {e.reps[0]} a {e.reps[1]} repes
-              </span>
+              {isCardio(getExercise(e.exercise)) ? (
+                // Una línea por tramo; mientras se lee el plan, el hueco ya está reservado.
+                Array.from({ length: e.sets }, (_, k) => {
+                  const v = cardioOf(plan?.sets[k])
+                  return (
+                    <span key={k} className="home__ex-meta">
+                      {v ? fmtCardio(v) : '\u00a0'}
+                    </span>
+                  )
+                })
+              ) : (
+                <span className="home__ex-meta">
+                  {e.sets} series de {e.reps[0]} a {e.reps[1]} repes
+                </span>
+              )}
               {up != null && (
                 <span className="home__ex-up">
                   <TrendingUp size={20} strokeWidth={2.5} aria-hidden />

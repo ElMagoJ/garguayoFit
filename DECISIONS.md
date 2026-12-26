@@ -222,3 +222,12 @@ Fuentes revisadas el 11/12/2026, leyendo sus páginas y ficheros de licencia:
 - **Actualización obligatoria (23/12, lo pidió el autor):** cuando hay versión nueva descargada, `UpdateGate` sustituye a la app por una pantalla con un solo botón. Sin conexión no aparece salvo que ya estuviera descargada, no pierde el entreno (cada cambio va directo a IndexedDB) y, si el cambio de versión no recarga solo en 5 s, se recarga a mano.
 - **Catálogo ampliado (23/12):** 26 ejercicios más de free-exercise-db, para que en el entreno haya con qué cambiar o añadir. No están en ninguna rutina. Nombres, músculos y accesorios puestos a mano y animaciones revisadas una a una. En los de dos mancuernas se apunta el peso de una. La extensión lumbar va sin peso.
 - **Dos animaciones corregidas (26/12, lo pidió el autor):** el curl en máquina pasa a ser el de predicador (brazos apoyados delante). El jalón divergente es en máquina de discos, de cara a ella; no hay ninguna libre así (free-exercise-db, Commons y wger la tienen a la espalda o con cables), así que está dibujada con `npx tsx scripts/draw-jalon.ts`. La foto del fabricante no se usa por derechos.
+
+## Andar en cinta (26/12)
+- **Un tipo de ejercicio nuevo, `"kind": "cardio"`**, en vez de forzar los minutos en el peso o las repes: así no ensucia kilos movidos, récords ni gráficas. Cada tramo guarda `minutes`, `speed` (km/h) e `incline` (%) en la misma tabla de series, con peso y repes a 0.
+- **Sin migración y sin tocar las reglas de Firestore:** son campos opcionales sin índice dentro de cada serie, y las reglas publicadas solo limitan los campos de la sesión. Firestore rechaza el entreno entero si una clave va `undefined`, así que esas claves solo existen en el cardio (hay un test).
+- **Sin progresión automática:** la próxima vez propone lo mismo que la última. Subir velocidad, inclinación o minutos es una decisión distinta para cada persona (QUESTIONS 12).
+- **Un tramo por defecto**, y «Añadir otro tramo» por si cambian de velocidad o inclinación a mitad.
+- **Límites:** 1-240 min, 0,5-25 km/h y 0-30 %. Los + y − suman 1 min, 0,1 km/h y 0,5 %; para cambios grandes se toca el número y se escribe.
+- **Sin músculos:** si contara en «Series por músculo», falsearía las series de pierna. Se encuentra con el filtro «Cardio».
+- Animación de free-exercise-db (`Walking_Treadmill`, dominio público).

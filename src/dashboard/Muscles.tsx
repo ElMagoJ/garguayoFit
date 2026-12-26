@@ -1,9 +1,16 @@
+import { CARDIO_FILTER } from './catalogUtils'
 import { MUSCLES, muscleLabel, sortMuscles } from '../logic/muscles'
 
 const ZONES = [...new Set(MUSCLES.map((m) => m.zone))]
 
-/** Etiquetas de solo lectura. */
-export function MuscleTags({ ids, max }: { ids: readonly string[] | undefined; max?: number }) {
+/** Etiquetas de solo lectura. El cardio no lleva músculos a propósito: no es que falten. */
+export function MuscleTags({ ids, max, cardio }: { ids: readonly string[] | undefined; max?: number; cardio?: boolean }) {
+  if (cardio)
+    return (
+      <span className="mtags">
+        <span className="mtag">Cardio</span>
+      </span>
+    )
   if (!ids?.length) return <span className="mtag mtag--none">Sin músculos</span>
   const shown = max ? ids.slice(0, max) : ids
   return (
@@ -40,14 +47,14 @@ export function MusclePicker({ value, onChange, label = 'Músculos que trabaja' 
   )
 }
 
-/** Filtro de una sola fila: "Todos" + un músculo. */
+/** Filtro de una sola fila: "Todos", un músculo o "Cardio" (si hay). */
 export function MuscleFilter({ value, onChange, counts }: { value: string | null; onChange: (id: string | null) => void; counts?: Map<string, number> }) {
   return (
     <div className="mfilter" role="radiogroup" aria-label="Filtrar por músculo">
       <button type="button" role="radio" aria-checked={value === null} className={`mbtn${value === null ? ' mbtn--on' : ''}`} onClick={() => onChange(null)}>
         Todos
       </button>
-      {MUSCLES.filter((m) => !counts || counts.get(m.id)).map((m) => (
+      {[...MUSCLES, ...(counts?.get(CARDIO_FILTER) ? [{ id: CARDIO_FILTER, label: 'Cardio' }] : [])].filter((m) => !counts || counts.get(m.id)).map((m) => (
         <button key={m.id} type="button" role="radio" aria-checked={value === m.id} className={`mbtn${value === m.id ? ' mbtn--on' : ''}`} onClick={() => onChange(value === m.id ? null : m.id)}>
           {m.label}
           {counts && <span className="mbtn__n">{counts.get(m.id)}</span>}

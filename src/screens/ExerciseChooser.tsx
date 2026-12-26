@@ -1,10 +1,14 @@
 import { useMemo, useState } from 'react'
 import { BackBar } from '../components/BackBar'
 import { allExercises, mediaUrl } from '../content'
+import { isCardio } from '../logic/cardio'
 import type { Exercise } from '../logic/contentSchema'
 import { MUSCLES } from '../logic/muscles'
 
 const thumb = (e: Exercise) => mediaUrl(e.photo) ?? (e.media.type === 'gif' ? mediaUrl(e.media.src) : mediaUrl(e.media.poster))
+
+/** Filtro aparte de los músculos: el cardio no tiene ninguno asignado. */
+const CARDIO = 'cardio'
 
 /**
  * Elegir un ejercicio del catálogo para hoy: botones grandes por músculo y fichas con foto.
@@ -14,10 +18,13 @@ export function ExerciseChooser({ title, exclude, showSamples, onPick, onBack }:
   const [muscle, setMuscle] = useState<string | null>(null)
   const [q, setQ] = useState('')
   const pool = useMemo(() => allExercises().filter((e) => !exclude.includes(e.id) && (showSamples || !e.sample)), [exclude, showSamples])
-  const muscles = MUSCLES.filter((m) => pool.some((e) => e.muscles?.includes(m.id)))
+  const chips = [
+    ...MUSCLES.filter((m) => pool.some((e) => e.muscles?.includes(m.id))),
+    ...(pool.some(isCardio) ? [{ id: CARDIO, label: 'Cardio' }] : []),
+  ]
   const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
   const words = norm(q).split(/\s+/).filter(Boolean)
-  const list = pool.filter((e) => (!muscle || e.muscles?.includes(muscle)) && words.every((w) => norm(`${e.name} ${e.accessory ?? ''}`).includes(w)))
+  const list = pool.filter((e) => (!muscle || (muscle === CARDIO ? isCardio(e) : e.muscles?.includes(muscle))) && words.every((w) => norm(`${e.name} ${e.accessory ?? ''}`).includes(w)))
 
   return (
     <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="chooser-title">
@@ -31,7 +38,7 @@ export function ExerciseChooser({ title, exclude, showSamples, onPick, onBack }:
           <button type="button" role="radio" aria-checked={muscle === null} className={`mchip${muscle === null ? ' mchip--on' : ''}`} onClick={() => setMuscle(null)}>
             Todos
           </button>
-          {muscles.map((m) => (
+          {chips.map((m) => (
             <button key={m.id} type="button" role="radio" aria-checked={muscle === m.id} className={`mchip${muscle === m.id ? ' mchip--on' : ''}`} onClick={() => setMuscle(muscle === m.id ? null : m.id)}>
               {m.label}
             </button>

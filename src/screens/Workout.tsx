@@ -9,6 +9,7 @@ import { addTodayExercise, db, dayOf, discardSession, finishSession, removeToday
 import { useOverlay } from '../components/useOverlay'
 import { ExerciseChooser } from './ExerciseChooser'
 import type { SessionRow } from '../db/schema'
+import { isCardio } from '../logic/cardio'
 import type { Routine } from '../logic/contentSchema'
 
 interface Props {
@@ -20,6 +21,10 @@ interface Props {
   onFinished: () => void
   onDiscarded: () => void
 }
+
+/** "3 series", "1 tramo" o "3 series y 1 tramo" (el cardio va por tramos). */
+const countText = (series: number, tramos: number) =>
+  [series > 0 && `${series} ${series === 1 ? 'serie' : 'series'}`, tramos > 0 && `${tramos} ${tramos === 1 ? 'tramo' : 'tramos'}`].filter(Boolean).join(' y ')
 
 export function Workout({ routine, session: initial, onShowMedia, onShowHistory, onSettings, onFinished, onDiscarded }: Props) {
   // La sesión se lee en vivo: si se cambia un ejercicio, su lista de hoy cambia.
@@ -75,6 +80,15 @@ export function Workout({ routine, session: initial, onShowMedia, onShowHistory,
   const curDone = cur.sets.every((s) => s.done)
   const done = sets.filter((s) => s.done).length
   const pending = items.reduce((n, it) => n + it.sets.filter((s) => !s.done).length, 0)
+
+  const tramosDone = sets.filter((s) => s.done && isCardio(getExercise(s.exerciseId))).length
+  const tramosPending = items.reduce((n, it) => n + (isCardio(it.ex) ? it.sets.filter((s) => !s.done).length : 0), 0)
+  const nothing =
+    tramosPending === 0
+      ? { title: 'No has marcado ninguna serie', what: 'cada serie que hagas' }
+      : tramosPending === pending
+        ? { title: 'No has marcado ningún tramo', what: 'cada tramo que hagas' }
+        : { title: 'No has marcado nada', what: 'lo que hagas' }
 
   const go = (to: number) => {
     setDir(to > i ? 'fwd' : 'back')
@@ -179,8 +193,8 @@ export function Workout({ routine, session: initial, onShowMedia, onShowHistory,
         // Terminar sin nada marcado no cuenta como entreno: si no, al día siguiente se saltaría este día.
         <ConfirmSheet
           open={confirm}
-          title="No has marcado ninguna serie"
-          body="Marca con el tic cada serie que hagas. Si sales ahora, no se guarda nada y la próxima vez te toca este mismo día."
+          title={nothing.title}
+          body={`Marca con el tic ${nothing.what}. Si sales ahora, no se guarda nada y la próxima vez te toca este mismo día.`}
           confirmLabel="Salir sin guardar"
           cancelLabel="Seguir entrenando"
           safeFirst
@@ -194,7 +208,7 @@ export function Workout({ routine, session: initial, onShowMedia, onShowHistory,
       ) : (
         <ConfirmSheet
           open={confirm}
-          title={`Te ${pending === 1 ? 'queda 1 serie' : `quedan ${pending} series`} sin marcar`}
+          title={`Te ${pending === 1 ? 'queda' : 'quedan'} ${countText(pending - tramosPending, tramosPending)} sin marcar`}
           body="Si terminas ahora, se guarda lo que has marcado. Lo que no hayas hecho no cuenta para la próxima vez."
           confirmLabel="Terminar igualmente"
           cancelLabel="Seguir entrenando"
@@ -229,7 +243,7 @@ export function Workout({ routine, session: initial, onShowMedia, onShowHistory,
       <ConfirmSheet
         open={discard}
         title="¿Descartar el entreno de hoy?"
-        body={done > 0 ? `Se borra lo que has apuntado hoy (${done === 1 ? '1 serie' : `${done} series`}) y vuelves al inicio. No se puede deshacer.` : 'Vuelves al inicio sin guardar nada.'}
+        body={done > 0 ? `Se borra lo que has apuntado hoy (${countText(done - tramosDone, tramosDone)}) y vuelves al inicio. No se puede deshacer.` : 'Vuelves al inicio sin guardar nada.'}
         confirmLabel="Descartar entreno"
         cancelLabel="Seguir entrenando"
         danger

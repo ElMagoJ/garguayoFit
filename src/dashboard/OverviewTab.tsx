@@ -3,8 +3,9 @@ import { useMemo } from 'react'
 import { relativeDay } from '../logic/dates'
 import { fmtKg } from '../logic/format'
 import type { SessionDoc } from '../sync/types'
-import type { Family } from './family'
+import { isCardioId, type Family } from './family'
 import { GymChanges } from './GymChanges'
+import { countText } from './logic'
 import { activity, colorOf, overview, prEvents, toCsv, weekStart, type PersonOverview } from './insights'
 
 const DAY = 86_400_000
@@ -25,8 +26,8 @@ interface Props {
 
 export function OverviewTab({ sessions, family, onOpenExercise, onOpenPerson, now, onApplyChange }: Props) {
   const people = family.people
-  const cards = useMemo(() => people.map((p) => overview(sessions, p.id, family.routineOf(p.id), now)), [sessions, people, family, now])
-  const prs = useMemo(() => prEvents(sessions).filter((e) => people.some((p) => p.id === e.profileId)).slice(0, 8), [sessions, people])
+  const cards = useMemo(() => people.map((p) => overview(sessions, p.id, family.routineOf(p.id), now, isCardioId)), [sessions, people, family, now])
+  const prs = useMemo(() => prEvents(sessions, isCardioId).filter((e) => people.some((p) => p.id === e.profileId)).slice(0, 8), [sessions, people])
   const nameOf = (id: string) => people.find((p) => p.id === id)?.name ?? id
 
   const alerts = cards.flatMap((c) => {
@@ -129,13 +130,13 @@ export function OverviewTab({ sessions, family, onOpenExercise, onOpenPerson, no
         <button type="button" className="btn btn--ghost btn--small" onClick={() => download(sessions)}>
           Descargar todos los entrenos (CSV)
         </button>
-        <span className="muted small">Una fila por serie. Se abre con Excel.</span>
+        <span className="muted small">Una fila por serie (o tramo de cardio). Se abre con Excel.</span>
       </p>
     </div>
   )
 
   function download(list: SessionDoc[]) {
-    const csv = toCsv(list, nameOf, family.exName)
+    const csv = toCsv(list, nameOf, family.exName, isCardioId)
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
     a.download = `garguayofit-entrenos-${new Date(now).toISOString().slice(0, 10)}.csv`
@@ -158,7 +159,7 @@ function PersonCard({ c, name, now, onOpen }: { c: PersonOverview; name: string;
         <>
           <p className="pcard__big">{relativeDay(c.last.date, now)}</p>
           <p className="pcard__sub">
-            {c.last.dayName} · {c.last.sets} series{c.last.minutes ? ` · ${c.last.minutes} min` : ''}
+            {c.last.dayName} · {countText(c.last)}{c.last.minutes ? ` · ${c.last.minutes} min` : ''}
           </p>
         </>
       ) : (

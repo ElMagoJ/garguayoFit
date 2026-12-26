@@ -1,14 +1,19 @@
 /** Por ejercicio: eliges uno (p. ej. el press inclinado) y ves a todos a la vez: mejor serie, último entreno, evolución y lo que toca. */
 import { useMemo, useState } from 'react'
+import { cardioOf, fmtCardio, fmtNum, isCardio } from '../logic/cardio'
 import { shortAgo } from '../logic/dates'
 import { fmtKg } from '../logic/format'
 import type { SessionDoc } from '../sync/types'
-import type { Family } from './family'
-import { colorOf, exercisesSeen, historyFor, onExercise, type PersonOnExercise } from './insights'
+import { isCardioId, type Family } from './family'
+import { colorOf, exercisesSeen, historyFor, onExercise, type PersonOnExercise, type SetLite } from './insights'
 import { MultiChart } from './MultiChart'
 
 const dayMonth = (t: number) => new Date(t).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
 const longDate = (t: number) => new Date(t).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', year: '2-digit' })
+const tramo = (s: SetLite) => {
+  const c = cardioOf(s)
+  return c ? fmtCardio(c) : 'Sin datos'
+}
 const set = (w: number, r: number, hasWeight = true) => (hasWeight ? `${fmtKg(w)} kg × ${r}` : `${r} repes`)
 /** "30 kg × 10 · 9 · 9" si todas van con el mismo peso; si no, serie a serie. */
 function planText(sets: { weight: number; reps: number }[], hasWeight: boolean) {
@@ -37,7 +42,7 @@ export function ExerciseBoard({ sessions, family, selected, onSelect, now }: Pro
   // Lista: los días de las rutinas (en orden) y, aparte, lo que se hizo y ya no está en ninguna rutina.
   const groups = useMemo<Group[]>(() => {
     const seen = exercisesSeen(sessions)
-    const whoDid = (id: string) => people.filter((p) => historyFor(sessions, p.id, id).length > 0).map((p) => p.id)
+    const whoDid = (id: string) => people.filter((p) => historyFor(sessions, p.id, id, isCardioId(id)).length > 0).map((p) => p.id)
     const byDay = new Map<string, string[]>()
     const placed = new Set<string>()
     for (const p of people)
@@ -94,10 +99,11 @@ export function ExerciseBoard({ sessions, family, selected, onSelect, now }: Pro
 
 function Detail({ id, sessions, family, now }: { id: string; sessions: SessionDoc[]; family: Family; now: number }) {
   const ex = family.exercise(id)
-  const hasWeight = (ex?.weightIncrement ?? 1) > 0
+  const cardio = isCardio(ex)
+  const hasWeight = !cardio && (ex?.weightIncrement ?? 1) > 0
   const name = family.exName(id, exercisesSeen(sessions).get(id))
-  const rows = family.people.map((p) => ({ p, d: onExercise(sessions, p.id, id, family.routineOf(p.id), ex?.weightIncrement ?? 0, now) }))
-  const facts = [ex?.accessory, ex?.pulleyHeight && `Polea: ${ex.pulleyHeight.toLowerCase()}`, ex && (ex.weightIncrement > 0 ? `Sube de ${fmtKg(ex.weightIncrement)} en ${fmtKg(ex.weightIncrement)} kg` : 'Sin peso')].filter(Boolean)
+  const rows = family.people.map((p) => ({ p, d: onExercise(sessions, p.id, id, family.routineOf(p.id), ex?.weightIncrement ?? 0, now, cardio) }))
+  const facts = [ex?.accessory, ex?.pulleyHeight && `Polea: ${ex.pulleyHeight.toLowerCase()}`, ex && (cardio ? 'Cardio' : ex.weightIncrement > 0 ? `Sube de ${fmtKg(ex.weightIncrement)} en ${fmtKg(ex.weightIncrement)} kg` : 'Sin peso')].filter(Boolean)
   const log = rows
     .flatMap(({ p, d }) => d.history.map((h) => ({ who: p, h })))
     .sort((a, b) => b.h.date - a.h.date)
@@ -115,7 +121,7 @@ function Detail({ id, sessions, family, now }: { id: string; sessions: SessionDo
           <thead>
             <tr>
               <th scope="col">Quién</th>
-              <th scope="col">Mejor serie</th>
+              <th scope="col">{cardio ? 'Día con más minutos' : 'Mejor serie'}</th>
               <th scope="col">Último entreno</th>
               {hasWeight && <th scope="col">30 días</th>}
               <th scope="col">Entrenos</th>
@@ -124,7 +130,7 @@ function Detail({ id, sessions, family, now }: { id: string; sessions: SessionDo
           </thead>
           <tbody>
             {rows.map(({ p, d }) => (
-              <PersonRow key={p.id} name={p.name} color={colorOf(p.id)} d={d} hasWeight={hasWeight} now={now} />
+              <PersonRow key={p.id} name={p.name} color={colorOf(p.id)} d={d} cardio={cardio} hasWeight={hasWeight} now={now} />
             ))}
           </tbody>
         </table>
@@ -134,15 +140,16 @@ function Detail({ id, sessions, family, now }: { id: string; sessions: SessionDo
         {rows.some(({ d }) => d.history.length > 0) ? (
           <>
             <MultiChart
-              title={hasWeight ? 'Peso de la serie que decide (la 2.ª hecha)' : 'Repes de la serie que decide'}
+              title={cardio ? 'Minutos en total cada día' : hasWeight ? 'Peso de la serie que decide (la 2.ª hecha)' : 'Repes de la serie que decide'}
               series={rows.map(({ p, d }) => ({
                 id: p.id,
                 name: p.name,
                 color: colorOf(p.id),
-                points: hasWeight ? d.history : d.history.map((h) => ({ ...h, ref: { weight: h.ref.reps, reps: h.ref.reps } })),
+                points: cardio ? d.history.map((h) => ({ ...h, ref: { weight: h.ref.minutes ?? 0, reps: 0 } })) : hasWeight ? d.history : d.history.map((h) => ({ ...h, ref: { weight: h.ref.reps, reps: h.ref.reps } })),
               }))}
+              {...(cardio ? { unit: 'min', setText: (s: SetLite, i: number) => `Tramo ${i + 1}: ${tramo(s)}` } : hasWeight ? {} : { unit: 'repes', setText: (s: SetLite, i: number) => `Serie ${i + 1}: ${s.reps} repes` })}
             />
-            <p className="muted small chart-note">Pasa el ratón por un punto para ver todas las series de ese día.</p>
+            <p className="muted small chart-note">Pasa el ratón por un punto para ver {cardio ? 'todos los tramos' : 'todas las series'} de ese día.</p>
           </>
         ) : (
           <p className="empty">Nadie lo ha hecho todavía. Cuando lo hagan, aquí verás cómo evoluciona cada uno.</p>
@@ -159,7 +166,7 @@ function Detail({ id, sessions, family, now }: { id: string; sessions: SessionDo
               <tr>
                 <th scope="col">Día</th>
                 <th scope="col">Quién</th>
-                <th scope="col">Series</th>
+                <th scope="col">{cardio ? 'Tramos' : 'Series'}</th>
               </tr>
             </thead>
             <tbody>
@@ -172,7 +179,7 @@ function Detail({ id, sessions, family, now }: { id: string; sessions: SessionDo
                   <td>
                     {h.sets.map((s, i) => (
                       <span key={i} className={`chip ${s === h.ref ? 'chip--ref' : ''}`} title={s === h.ref ? 'La serie que decide' : undefined}>
-                        {set(s.weight, s.reps, hasWeight)}
+                        {cardio ? tramo(s) : set(s.weight, s.reps, hasWeight)}
                       </span>
                     ))}
                   </td>
@@ -191,8 +198,16 @@ function Detail({ id, sessions, family, now }: { id: string; sessions: SessionDo
   )
 }
 
-function PersonRow({ name, color, d, hasWeight, now }: { name: string; color: string; d: PersonOnExercise; hasWeight: boolean; now: number }) {
-  const next = d.next && (
+function PersonRow({ name, color, d, cardio, hasWeight, now }: { name: string; color: string; d: PersonOnExercise; cardio: boolean; hasWeight: boolean; now: number }) {
+  const next = d.next && cardio ? (
+    <span className="chips">
+      {d.next.sets.map((s, i) => (
+        <span key={i} className="chip">
+          {tramo(s)}
+        </span>
+      ))}
+    </span>
+  ) : d.next && (
     <span className={`nextval ${d.next.increaseTo != null ? 'nextval--up' : ''}`}>
       {d.next.increaseTo != null && <span className="nextval__tag">Sube</span>}
       {d.next.afterBreak && <span className="nextval__tag nextval__tag--quiet">Tras el descanso</span>}
@@ -214,14 +229,14 @@ function PersonRow({ name, color, d, hasWeight, now }: { name: string; color: st
       ) : (
         <>
           <td>
-            <span className="cmpt__big">{set(d.best!.weight, d.best!.reps, hasWeight)}</span>
+            <span className="cmpt__big">{cardio ? `${fmtNum(d.best!.minutes ?? 0)} min` : set(d.best!.weight, d.best!.reps, hasWeight)}</span>
             <span className="cmpt__when">{dayMonth(d.best!.date)}</span>
           </td>
           <td>
             <span className="chips">
               {d.last.sets.map((st, i) => (
                 <span key={i} className={`chip ${st === d.last!.ref ? 'chip--ref' : ''}`} title={st === d.last!.ref ? 'La serie que decide' : undefined}>
-                  {set(st.weight, st.reps, hasWeight)}
+                  {cardio ? tramo(st) : set(st.weight, st.reps, hasWeight)}
                 </span>
               ))}
             </span>

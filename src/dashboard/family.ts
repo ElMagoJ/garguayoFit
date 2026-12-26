@@ -1,5 +1,6 @@
 /** Lo que necesitan las vistas de progreso: quién sale, su rutina vigente y el catálogo con las ediciones del panel. */
 import { bundledExercises, bundledRoutines, profiles } from '../content'
+import { isCardio } from '../logic/cardio'
 import type { Exercise, Profile, Routine } from '../logic/contentSchema'
 import { applyEdit, type ExerciseEdit, type RemotePlan } from '../logic/remoteContent'
 
@@ -26,6 +27,10 @@ export function makeFamily(plans: Record<string, RemotePlan>, edits: Record<stri
     exName: (id, fallback) => catalog.get(id)?.name ?? fallback ?? id,
   }
 }
+
+const CARDIO_IDS = new Set(bundledExercises.exercises.filter(isCardio).map((e) => e.id))
+/** ¿Es de cardio? Lo dice el catálogo (no se edita en el panel), nunca lo que traiga la serie. */
+export const isCardioId = (id: string) => CARDIO_IDS.has(id)
 
 const PREF = 'garguayofit:panel:withHidden'
 export const loadWithHidden = () => localStorage.getItem(PREF) !== '0'

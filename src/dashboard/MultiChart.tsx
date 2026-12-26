@@ -1,11 +1,12 @@
 /**
- * Evolución de un ejercicio para varias personas: peso de la serie que decide en cada entreno.
+ * Evolución de un ejercicio para varias personas: peso de la serie que decide en cada entreno
+ * (o minutos del día en cardio: quien llama pone el valor en `ref.weight` y la unidad en `unit`).
  * Una línea por persona (color fijo por persona, nunca por orden), leyenda arriba y nombre al final
  * de cada línea, rejilla tenue, tooltip con cruz al pasar el ratón o con las flechas del teclado.
  */
 import { useId, useState } from 'react'
 import { fmtKg } from '../logic/format'
-import type { ExerciseSession } from './insights'
+import type { ExerciseSession, SetLite } from './insights'
 
 export interface Series {
   id: string
@@ -39,7 +40,17 @@ function ticks(min: number, max: number): number[] {
   return out
 }
 
-export function MultiChart({ title, series }: { title: string; series: Series[] }) {
+interface Props {
+  title: string
+  series: Series[]
+  unit?: string
+  /** Texto de cada serie en el tooltip. */
+  setText?: (s: SetLite, i: number) => string
+}
+
+const kgText = (s: SetLite, i: number) => `Serie ${i + 1}: ${fmtKg(s.weight)} kg × ${s.reps}`
+
+export function MultiChart({ title, series, unit = 'kg', setText = kgText }: Props) {
   const id = useId()
   const [hover, setHover] = useState<{ s: number; p: number } | null>(null)
   const live = series.filter((s) => s.points.length > 0)
@@ -107,7 +118,7 @@ export function MultiChart({ title, series }: { title: string; series: Series[] 
           <desc id={`${id}-d`}>
             {title}.{' '}
             {live
-              .map((s) => `${s.name}: de ${fmtKg(s.points[0].ref.weight)} kg a ${fmtKg(s.points.at(-1)!.ref.weight)} kg en ${s.points.length} entrenos`)
+              .map((s) => `${s.name}: de ${fmtKg(s.points[0].ref.weight)} ${unit} a ${fmtKg(s.points.at(-1)!.ref.weight)} ${unit} en ${s.points.length} entrenos`)
               .join('; ')}
             .
           </desc>
@@ -138,7 +149,7 @@ export function MultiChart({ title, series }: { title: string; series: Series[] 
               </g>
             ))}
           <text className="chart__axis" x={PAD.l - 8} y={PAD.t - 16} textAnchor="end">
-            kg
+            {unit}
           </text>
           {h && <line className="chart__cross" x1={x(h.p.date)} x2={x(h.p.date)} y1={PAD.t} y2={H - PAD.b} />}
           {live.map((s, si) => (
@@ -171,7 +182,7 @@ export function MultiChart({ title, series }: { title: string; series: Series[] 
             </strong>
             {h.p.sets.map((st, i) => (
               <span key={i} className={st === h.p.ref ? 'ref' : undefined}>
-                Serie {i + 1}: {fmtKg(st.weight)} kg × {st.reps}
+                {setText(st, i)}
               </span>
             ))}
           </div>

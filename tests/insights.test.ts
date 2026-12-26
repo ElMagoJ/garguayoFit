@@ -132,8 +132,8 @@ describe('CSV', () => {
     })
     const csv = toCsv([mk(new Date(2026, 0, 6, 18, 5).getTime(), [['press', 22.5, 10, true], ['press', 22.5, 9, false]]), mk(new Date(2026, 0, 2, 9, 0).getTime(), [['press', 20, 8, true]])], () => 'Yoli', (_id, f) => f)
     const lines = csv.replace('\ufeff', '').trim().split('\r\n')
-    expect(lines[0]).toBe('Fecha;Hora;Persona;Día;Ejercicio;Serie;Peso (kg);Repes')
-    expect(lines.slice(1)).toEqual(['2026-01-02;09:00;Yoli;"Empuje; pecho";press;1;20;8', '2026-01-06;18:05;Yoli;"Empuje; pecho";press;1;22,5;10'])
+    expect(lines[0]).toBe('Fecha;Hora;Persona;Día;Ejercicio;Serie;Peso (kg);Repes;Minutos;Velocidad (km/h);Inclinación (%)')
+    expect(lines.slice(1)).toEqual(['2026-01-02;09:00;Yoli;"Empuje; pecho";press;1;20;8;;;', '2026-01-06;18:05;Yoli;"Empuje; pecho";press;1;22,5;10;;;'])
   })
 })
 

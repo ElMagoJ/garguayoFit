@@ -112,5 +112,13 @@ describe('cinta: pantalla final', () => {
     ])
     expect(r.wins).toContainEqual({ kind: 'cardioMinutes', exerciseId: 'cinta', extra: 5 })
     expect(cheer(r, 0).title).toBe('Día de récords')
+    // Fuerza igual o nueva, pero más minutos de cinta: también es ir a más.
+    for (const previous of [s(30), null]) {
+      const q = sessionReport([
+        { exerciseId: 'prensa', plan, today: s(30), previous },
+        { exerciseId: 'cinta', cardio: true, plan, today: c(30), previous: c(25) },
+      ])
+      expect(cheer(q, 0).title).toBe('Vas a más')
+    }
   })
 })
