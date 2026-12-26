@@ -6,7 +6,7 @@ import { ExerciseCard } from '../components/ExerciseCard'
 import { ConfirmSheet } from '../components/ConfirmSheet'
 import { getExercise } from '../content'
 import { InstallCard } from '../pwa/InstallCard'
-import { addTodayExercise, db, dayOf, discardSession, finishSession, removeTodayExercise, sessionExercises, swapTodayExercise, withDoneExercises } from '../db/repo'
+import { addTodayExercise, db, dayOf, discardSession, dropEmptyRepeat, finishSession, removeTodayExercise, sessionExercises, swapTodayExercise, withDoneExercises } from '../db/repo'
 import { useOverlay } from '../components/useOverlay'
 import { ExerciseChooser } from './ExerciseChooser'
 import type { SessionRow } from '../db/schema'
@@ -96,6 +96,11 @@ export function Workout({ routine, session: initial, onShowMedia, onShowHistory,
     setIndex(to)
     top.current?.scrollIntoView({ block: 'start' })
     window.scrollTo({ top: 0 })
+  }
+
+  /** Un segundo entreno del día sin nada hecho se quita del todo (vuelve «Hecho»); si no, se vacía. */
+  const dropToday = async () => {
+    if (!(await dropEmptyRepeat(session))) await discardSession(session, routine)
   }
 
   const finish = async () => {
@@ -201,7 +206,7 @@ export function Workout({ routine, session: initial, onShowMedia, onShowHistory,
           safeFirst
           onConfirm={async () => {
             setConfirm(false)
-            await discardSession(session, routine)
+            await dropToday()
             onDiscarded()
           }}
           onCancel={() => setConfirm(false)}
@@ -253,7 +258,7 @@ export function Workout({ routine, session: initial, onShowMedia, onShowHistory,
         safeFirst
         onConfirm={async () => {
           setDiscard(false)
-          await discardSession(session, routine)
+          await dropToday()
           onDiscarded()
         }}
         onCancel={() => setDiscard(false)}

@@ -9,13 +9,17 @@ import { paceClicks } from './lib/paced'
 import { build, preview } from 'vite'
 
 // Se usa el build de producción (con service worker) para probar lo mismo que se publica.
+/** `sizes` (capturas de los dos tamaños) o `update` (actualización y sin conexión): se pueden lanzar a la vez. Sin nada, todo. */
+const only = process.argv[2]
+const outDir = `node_modules/.cache/dist-shots-${only ?? 'all'}`
+const port = only === 'update' ? 5195 : 5199
 const buildAs = (version: string) => {
   process.env.APP_VERSION = version
-  return build({ logLevel: 'error' })
+  return build({ logLevel: 'error', build: { outDir, emptyOutDir: true } })
 }
 await buildAs('0.1.0-capturas')
-const server = await preview({ preview: { port: 5199, strictPort: true }, logLevel: 'error' })
-const url = 'http://localhost:5199/'
+const server = await preview({ build: { outDir }, preview: { port, strictPort: true }, logLevel: 'error' })
+const url = `http://localhost:${port}/`
 
 const viewports = [
   { name: '360', width: 360, height: 800 }, // Xiaomi pequeño
@@ -34,7 +38,7 @@ async function enter(p: Page) {
 const browser = await chromium.launch({ channel: 'chrome' })
 try {
   // Los dos tamaños a la vez: cada uno en su ventana.
-  await Promise.all(viewports.map(async (vp) => {
+  await Promise.all((only === 'update' ? [] : viewports).map(async (vp) => {
     const dir = resolve('docs/screenshots', vp.name)
     mkdirSync(dir, { recursive: true })
     const ctx = await browser.newContext({
@@ -243,6 +247,13 @@ try {
     await linkCtx.close()
   }))
 
+  if (only !== 'sizes') await update()
+} finally {
+  await browser.close()
+  await new Promise<void>((r) => server.httpServer.close(() => r()))
+}
+
+async function update() {
   // Actualización: abrir la app, publicar otra versión y comprobar el aviso.
   const dir = resolve('docs/screenshots', '412')
   const ctx = await browser.newContext({ ...devices['Pixel 7'], viewport: { width: 412, height: 915 }, deviceScaleFactor: 2 })
@@ -256,7 +267,17 @@ try {
   await subirPeso(page, 4)
   await page.getByRole('button', { name: 'Hecha' }).click()
   await buildAs('0.1.1-capturas')
-  await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.update())
+  // Escribiendo un peso cuando llega la versión nueva: se espera, y el número se guarda.
+  await page.locator('.set--open .stepper__value').first().click()
+  await page.keyboard.type('57')
+  await page.evaluate(async () => {
+    const r = (await navigator.serviceWorker.getRegistration())!
+    await r.update()
+    while (!r.waiting) await new Promise((f) => setTimeout(f, 100))
+  })
+  await page.waitForTimeout(800)
+  if (await page.getByText('Hay una versión nueva').isVisible()) throw new Error('La actualización tapa el número que se escribe')
+  await page.keyboard.press('Enter')
   await page.getByText('Hay una versión nueva').waitFor({ timeout: 20_000 })
   await page.waitForTimeout(400)
   await page.screenshot({ path: resolve(dir, '13-version-nueva.png') })
@@ -268,7 +289,8 @@ try {
   await page.getByRole('button', { name: 'Actualizar' }).click()
   await page.getByText('Ejercicio 1 de').waitFor({ timeout: 20_000 })
   await page.locator('.set--done').first().waitFor()
-  console.log('  ✓ actualización obligatoria, sin perder la serie marcada')
+  await page.locator('.set--open .stepper__num', { hasText: '57' }).waitFor()
+  console.log('  ✓ actualización obligatoria, sin perder la serie marcada ni el número a medio escribir')
   await page.getByRole('button', { name: 'Ajustes' }).click()
   const version = await page.getByText(/^Versión /).textContent()
   console.log(`  Tras actualizar: ${version}`)
@@ -285,9 +307,6 @@ try {
   console.log(`  Sin conexión: app y foto cargan = ${gifOk}`)
   await page.screenshot({ path: resolve(dir, '14-sin-conexion.png') })
   await ctx.close()
-} finally {
-  await browser.close()
-  await new Promise<void>((r) => server.httpServer.close(() => r()))
 }
 
 async function subirPeso(page: Page, n: number) {

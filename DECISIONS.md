@@ -247,5 +247,5 @@ Fuentes revisadas el 11/12/2026, leyendo sus páginas y ficheros de licencia:
 - **La actualización obligatoria espera** a que se termine de escribir un número.
 - **Si el móvil no puede guardar**, sale un aviso con «Volver a intentarlo» en vez de botones que no hacen nada.
 - **Panel:** lo guardado se ve al momento y los cambios sin guardar no se pierden al cambiar de pestaña. Al publicar se lee y se escribe sobre el mismo commit, así que no puede borrar lo que publicó otra ventana. La demo ya no puede publicar.
-- **Se dejan como estaban:** al quitar una serie ya enviada sin conexión y cambiar de día justo después, el panel puede seguir viéndola hecha; y si quitas desde el panel un ejercicio mientras entrenan, la pantalla puede saltar al de al lado.
+- **Se dejan como estaban:** al quitar una serie ya enviada sin conexión y cambiar de día justo después, el panel puede seguir viéndola hecha; y si quitas desde el panel un ejercicio mientras entrenan, la pantalla puede saltar al de al lado; «Cambiar de persona» → «Volver» a mitad de entreno vuelve al primer ejercicio con algo pendiente; en el editor de rutinas, con el panel a ancho de móvil, los números no llevan título; y el teclado con el móvil tumbado o con la letra al 160 %.
 - **Pruebas:** `npm run e2e` incluye estos casos y `npm run panel` recorre el panel en modo demo.

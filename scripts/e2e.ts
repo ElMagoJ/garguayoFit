@@ -156,6 +156,72 @@ async function oddCases() {
   await q.waitForTimeout(500)
   const w1 = await current(q)
   check(w0.startsWith('40x') && w1.startsWith('45x'), `cada serie conserva su propuesta al marcar la anterior (${w0} → ${w1})`)
+  // Doble toque en los bordes de «Hecha»: el segundo no cambia el número de la serie siguiente.
+  const values = () =>
+    q.evaluate(async () => {
+      const name = (await indexedDB.databases()).find((x) => /garguayofit/i.test(x.name ?? ''))!.name!
+      const d = await new Promise<IDBDatabase>((ok) => {
+        const o = indexedDB.open(name)
+        o.onsuccess = () => ok(o.result)
+      })
+      const all = await new Promise<{ id: number; weight: number; reps: number }[]>((ok) => {
+        const g = d.transaction('sets').objectStore('sets').getAll()
+        g.onsuccess = () => ok(g.result)
+      })
+      d.close()
+      return all.map((x) => `${x.id}:${x.weight}x${x.reps}`).join()
+    })
+  for (const side of [0.08, 0.92]) {
+    const before = await q.locator('.set--done').count()
+    const btn = open(q).getByRole('button', { name: 'Hecha' })
+    await btn.scrollIntoViewIfNeeded()
+    const r = (await btn.boundingBox())!
+    const v0 = await values()
+    await q.touchscreen.tap(r.x + r.width * side, r.y + r.height / 2)
+    await q.waitForTimeout(150)
+    await q.touchscreen.tap(r.x + r.width * side, r.y + r.height / 2)
+    await q.waitForTimeout(600)
+    check((await values()) === v0 && (await q.locator('.set--done').count()) === before + 1, `doble toque en «Hecha» (borde ${side < 0.5 ? 'izquierdo' : 'derecho'}) marca una serie y no cambia ningún número`)
+  }
+  // «Quiero entrenar otra vez hoy» sin querer: descartarlo vuelve a «Hecho».
+  await terminar(q)
+  await q.getByText(/Hecho por hoy/).waitFor()
+  await q.getByRole('button', { name: /otra vez hoy/ }).click()
+  await q.getByRole('button', { name: 'Descartar el entreno de hoy' }).click()
+  await q.getByRole('button', { name: 'Descartar entreno' }).click()
+  check(await q.getByText(/Hecho por hoy/).waitFor({ timeout: 4000 }).then(() => true, () => false), 'descartar un «otra vez hoy» sin querer vuelve a «Hecho»')
+  // Enlace personal con la app ya abierta en esa ventana.
+  await q.evaluate(() => void (location.hash = '#celia.otro-codigo-inventado'))
+  check(await q.getByText(/, Celia/).first().waitFor({ timeout: 6000 }).then(() => true, () => false), 'abrir un enlace con la app ya abierta cambia a esa persona')
+  // El móvil no puede guardar: se dice.
+  await start(q)
+  await q.evaluate(() => {
+    IDBObjectStore.prototype.put = () => {
+      throw new DOMException('sin espacio', 'QuotaExceededError')
+    }
+  })
+  const seen = errors.length
+  await open(q).getByRole('button', { name: 'Subir repes' }).click()
+  check(await q.getByText('No se ha podido guardar').waitFor({ timeout: 4000 }).then(() => true, () => false), 'si no se puede guardar, sale un aviso')
+  errors.splice(seen) // ese fallo es el que se ha provocado
+  // Doble toque en «Instalar app»: se pide una vez y no sale ningún aviso falso.
+  const inst = await ctx2.newPage()
+  await inst.goto(url)
+  await inst.getByRole('button', { name: 'Empezar' }).waitFor()
+  // En texto: el compilador de las pruebas añade a las funciones algo que el navegador no conoce.
+  await inst.evaluate(`{
+    let n = 0
+    const e = new Event('beforeinstallprompt')
+    e.prompt = async () => {
+      if (n++) throw new DOMException('ya pedido', 'InvalidStateError')
+      await new Promise((r) => setTimeout(r, 300))
+    }
+    e.userChoice = new Promise((r) => setTimeout(() => r({ outcome: 'dismissed' }), 500))
+    window.dispatchEvent(e)
+  }`)
+  await inst.getByRole('button', { name: 'Instalar app' }).dblclick()
+  await inst.waitForTimeout(800)
+  check((await inst.getByText('No se ha podido guardar').count()) === 0, 'doble toque en «Instalar app» no da un aviso falso')
   // Otro navegador (el de Xiaomi): «Copiar» y «Abrir en Chrome» llevan la persona y su código.
   const ctx3 = await browser.newContext({ ...devices['Pixel 7'], locale: 'es-ES', serviceWorkers: 'block', permissions: ['clipboard-read', 'clipboard-write'] })
   await ctx3.route((u) => u.hostname !== 'localhost', (r) => r.abort())

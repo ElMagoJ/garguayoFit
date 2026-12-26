@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { getExercise, getProfile, profiles, routineFor } from './content'
 import { parseProfileLink } from './logic/link'
 import { prepareContent } from './sync/startSync'
-import { dropEmptyRepeat, requeueProfile, createSession, db, getSetting, getToday, reopenSession, setSetting, switchDay, type TodayState } from './db/repo'
+import { requeueProfile, createSession, db, getSetting, getToday, reopenSession, setSetting, switchDay, type TodayState } from './db/repo'
 import { useOverlay } from './components/useOverlay'
 import { nextDayId } from './logic/schedule'
 import { DoneScreen } from './screens/DoneScreen'
@@ -208,9 +208,9 @@ function AppContent() {
             onShowHistory={(exerciseId) => open({ kind: 'history', exerciseId })}
             onSettings={openSettings}
             onFinished={load}
-            onDiscarded={async () => {
-              if (await dropEmptyRepeat(today.session)) load()
+            onDiscarded={() => {
               setStarted(null)
+              load()
             }}
           />
         ) : (

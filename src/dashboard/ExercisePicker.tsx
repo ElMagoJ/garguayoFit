@@ -38,7 +38,7 @@ export function ExercisePicker({
   }, [])
 
   return (
-    <Modal labelledBy="xp-title" wide onClose={onClose}>
+    <Modal labelledBy="xp-title" wide clickOutside onClose={onClose}>
         <header className="panel__head panel__head--row">
           <h2 id="xp-title">{title}</h2>
           <button type="button" className="btn btn--ghost" onClick={onClose}>

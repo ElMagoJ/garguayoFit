@@ -78,10 +78,12 @@ export function useInstallState(): InstallState {
 }
 
 export async function promptInstall(): Promise<boolean> {
-  if (!deferred) return false
-  await deferred.prompt()
-  const { outcome } = await deferred.userChoice
+  // Se suelta antes de usarlo: un doble toque lo pediría dos veces y Chrome falla la segunda.
+  const e = deferred
+  if (!e) return false
   deferred = null
+  await e.prompt()
+  const { outcome } = await e.userChoice
   emit()
   return outcome === 'accepted'
 }

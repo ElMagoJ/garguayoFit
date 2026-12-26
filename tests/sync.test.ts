@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { openDb } from '../src/db/schema'
-import { db, getToday, finishSession, updateSet, useDb, setSetting, getSetting } from '../src/db/repo'
+import { db, getToday, finishSession, updateSet, useDb, setSetting, getSetting, requeueProfile } from '../src/db/repo'
 import { getExercise, getProfile, getRemoteContent, routineFor, setRemoteContent } from '../src/content'
 import { flushOutbox, loadCachedRemote, refreshRemote } from '../src/sync/sync'
 import type { RemoteRaw, SessionDoc, SyncTransport } from '../src/sync/types'
@@ -160,6 +160,18 @@ describe('envío de entrenos al dashboard', () => {
     expect(r).toMatchObject({ failed: false, dropped: 1, sent: 1 })
     expect(tr.pushed.has(`madre-${t0 + 86_400_000}`)).toBe(true)
     expect(await db.outbox.count()).toBe(0)
+  })
+
+  it('con un código nuevo se envía lo que se rechazó con el viejo', async () => {
+    const a = await getToday(profile, routineFor(profile)!, t0)
+    await markFirst(a.session.id!)
+    const t = fakeTransport()
+    const denied: SyncTransport = { ...t, pushSession: () => Promise.reject(Object.assign(new Error('no'), { code: 'permission-denied' })) }
+    expect(await flushOutbox(denied, 'viejo', profile.id, 'v')).toMatchObject({ dropped: 1 })
+    expect(await flushOutbox(t, 'nuevo', profile.id, 'v')).toMatchObject({ sent: 0 })
+    await requeueProfile(profile.id)
+    expect(await flushOutbox(t, 'nuevo', profile.id, 'v')).toMatchObject({ sent: 1 })
+    expect(t.pushed.size).toBe(1)
   })
 
   it('un error pasajero (sin servicio) no descarta nada', async () => {

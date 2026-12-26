@@ -57,6 +57,10 @@ try {
   await p.keyboard.press('Escape')
   await p.waitForTimeout(150)
   check((await p.getByRole('dialog').count()) === 0 && (await add.evaluate((el) => el === document.activeElement)), 'Escape cierra la ventana y el foco vuelve al botón')
+  await add.click()
+  await p.mouse.click(8, 450)
+  await p.waitForTimeout(150)
+  check((await p.getByRole('dialog').count()) === 0, 'pulsar fuera cierra el buscador de ejercicios')
   await p.screenshot({ path: '.tmp/panel/rutinas.png' })
 
   console.log('Catálogo')
