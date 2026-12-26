@@ -277,15 +277,7 @@
       "media": {
         "type": "gif",
         "src": "media/gifs/jalon-divergente-maquina.gif",
-        "credit": "Animación: free-exercise-db (dominio público)"
-      },
-      "note": "Importado. Revisa nombre, accesorio, altura de la polea e incremento, y añade la foto de la máquina.",
-      "source": {
-        "db": "free-exercise-db",
-        "id": "Leverage_High_Row",
-        "name": "Leverage High Row",
-        "license": "Unlicense (dominio público)",
-        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Leverage_High_Row"
+        "credit": "Animación propia"
       }
     },
     {
@@ -331,10 +323,10 @@
       "note": "Importado. Revisa nombre, accesorio, altura de la polea e incremento, y añade la foto de la máquina.",
       "source": {
         "db": "free-exercise-db",
-        "id": "Machine_Bicep_Curl",
-        "name": "Machine Bicep Curl",
+        "id": "Machine_Preacher_Curls",
+        "name": "Machine Preacher Curls",
         "license": "Unlicense (dominio público)",
-        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Machine_Bicep_Curl"
+        "url": "https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Machine_Preacher_Curls"
       }
     },
     {
