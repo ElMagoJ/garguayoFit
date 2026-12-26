@@ -158,6 +158,8 @@ npm run add-exercise -- "Triceps_Pushdown_-_Rope_Attachment" --name "Polea alta 
 
 - `npm test`: tests de la lógica, incluida una simulación de 12 semanas de uso con despistes (series saltadas, de más, descartes, un mes sin ir…) que comprueba que cada día se propone lo que toca.
 - `npm run e2e`: prueba de punta a punta en Chrome con el build de producción y un reloj falso que va pasando días. Firebase está bloqueado: nunca toca los datos de verdad.
+- `npm run keyboard`: al escribir un número, ¿se ve? Imita el teclado del móvil.
+- `npm run panel`: recorre el panel en modo demo (guardar, borradores, ventanas y anchos de pantalla).
 - `npm run shots`: capturas de cada pantalla en tamaño móvil (`docs/screenshots/`).
 
 ## Publicar (GitHub Pages)

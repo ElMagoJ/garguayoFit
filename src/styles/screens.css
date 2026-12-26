@@ -297,7 +297,7 @@
   font-size: var(--fs-lead);
   font-weight: 700;
   line-height: 1.2;
-  text-align: right;
+  text-align: left;
 }
 
 .notice__big {

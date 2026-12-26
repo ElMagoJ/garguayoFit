@@ -235,3 +235,17 @@ Fuentes revisadas el 11/12/2026, leyendo sus páginas y ficheros de licencia:
 - **Tocar + con el teclado abierto** suma sobre lo que se está escribiendo (antes se perdía el toque). Vale también para peso y repes.
 - **Tramos de cinta:** marcar uno no copia sus valores a los siguientes, porque suelen ser distintos; un tramo de más sale como ese mismo tramo la vez anterior.
 - **El teclado no tapa el número** (26/12, `src/keyboard.ts`): al escribir, el campo sube al tercio de arriba y se esconde la barra de abajo. No depende de que el móvil encoja la página al abrir el teclado. Se comprueba con `npm run keyboard`, que imita el teclado de dos formas.
+
+## Revisión con 8 agentes (26/12)
+- **Doble toque** (`src/taps.ts`): se ignora un segundo toque a menos de 450 ms, en el mismo sitio y sobre otro botón. Antes, tocar dos veces «Cambiar de persona» cambiaba de persona sin avisar. + y − no pasan por ahí.
+- **El peso solo se copia a las series siguientes si se ha cambiado.** Si no, cada una conserva su propuesta: quien usa pesos distintos por serie los perdía al marcar la primera. Las puestas a mano tampoco se tocan.
+- **Un mes de descanso** se cuenta en días de calendario, igual que el «hace N días» que se ve en pantalla.
+- **Pasada la medianoche**, las 5 h cuentan desde la última serie hecha, no desde que se abrió la app. Terminar a las 00:06 ya no gasta el entreno de esa tarde.
+- **Cambiar de día en Ajustes** con series hechas pregunta antes; tocar el día en el que ya estás no hace nada.
+- **«Abrir en Chrome» y «Copiar el enlace»** llevan la persona y su código (antes se perdían y sus entrenos no llegaban al panel). La tarjeta sale también en el inicio.
+- **Código de enlace nuevo:** se vuelven a enviar los entrenos de esa persona, por si el anterior estaba borrado. Recuperar una copia no cambia el código que ya tenga el móvil.
+- **La actualización obligatoria espera** a que se termine de escribir un número.
+- **Si el móvil no puede guardar**, sale un aviso con «Volver a intentarlo» en vez de botones que no hacen nada.
+- **Panel:** lo guardado se ve al momento y los cambios sin guardar no se pierden al cambiar de pestaña. Al publicar se lee y se escribe sobre el mismo commit, así que no puede borrar lo que publicó otra ventana. La demo ya no puede publicar.
+- **Se dejan como estaban:** al quitar una serie ya enviada sin conexión y cambiar de día justo después, el panel puede seguir viéndola hecha; y si quitas desde el panel un ejercicio mientras entrenan, la pantalla puede saltar al de al lado.
+- **Pruebas:** `npm run e2e` incluye estos casos y `npm run panel` recorre el panel en modo demo.

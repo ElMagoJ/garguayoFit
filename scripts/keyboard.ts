@@ -77,6 +77,7 @@ async function run(name: string, width: number, height: number, font: string, ca
   await p.setViewportSize({ width, height })
   await p.waitForTimeout(600)
   check((await last0.locator('.stepper__num').innerText()) === '7' && (await p.locator('.bottombar').isVisible()), 'cerrar el teclado con el gesto de atrás guarda y devuelve la barra')
+  check((await p.evaluate(() => document.documentElement.scrollWidth)) <= width, 'nada se sale por los lados')
   // Doble toque en el número: el segundo no puede caer en lo que haya quedado debajo.
   const num = last0.locator('.stepper__value')
   await num.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().bottom - innerHeight + 130))

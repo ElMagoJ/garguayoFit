@@ -33,7 +33,8 @@ async function enter(p: Page) {
 
 const browser = await chromium.launch({ channel: 'chrome' })
 try {
-  for (const vp of viewports) {
+  // Los dos tamaños a la vez: cada uno en su ventana.
+  await Promise.all(viewports.map(async (vp) => {
     const dir = resolve('docs/screenshots', vp.name)
     mkdirSync(dir, { recursive: true })
     const ctx = await browser.newContext({
@@ -240,7 +241,7 @@ try {
     await p3.getByText('Ahora entrena: Celia').waitFor()
     console.log('  ✓ enlace personal #celia entra directo')
     await linkCtx.close()
-  }
+  }))
 
   // Actualización: abrir la app, publicar otra versión y comprobar el aviso.
   const dir = resolve('docs/screenshots', '412')

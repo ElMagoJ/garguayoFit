@@ -47,3 +47,10 @@ Repaso completo: sin nada crítico ni alto y sin claves filtradas en el código 
 21. **No hay tope de uso en Firebase.** Quien tenga un enlace personal podría mandar entrenos sin límite y gastar la cuota gratis del día. ¿Activo App Check (Google comprueba que las peticiones vienen de la app)? Necesita que lo des de alta tú en la consola.
 
 Comprobado el 26/12 en el Firebase real, solo leyendo y sin iniciar sesión: entrenos, enlaces, administradores y `meta/lock` responden «prohibido» (403). No se ha probado a escribir.
+
+## Revisión con 8 agentes (26/12)
+
+22. **El texto «10 o más repes: la próxima vez sube el peso»** sale en todas las series, como pediste, pero solo decide la 2.ª hecha. Si alguien hace 10 en la 1.ª y 9 en la 2.ª, la app promete una subida que no llega. ¿Lo dejo solo en la 2.ª?
+23. **«Aperturas inversas… un brazo cada vez»:** la animación mueve los dos brazos a la vez. ¿Cambio el nombre o la grabas tú?
+24. **Cambios en el gimnasio:** al pasar uno a la rutina de alguien, desaparecen de la lista sus otros cambios pendientes, porque solo cuentan los entrenos posteriores a la última vez que guardaste su rutina. ¿Prefieres que se queden hasta que decidas cada uno?
+25. **He puesto «Arriba del todo»** como altura de la polea en «Jalón al pecho en polea con barra larga», que estaba vacía. Corrígelo si allí va distinto.
