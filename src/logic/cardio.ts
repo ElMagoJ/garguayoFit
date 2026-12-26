@@ -68,7 +68,7 @@ export function planCardio(sets: number, start: CardioValues | undefined, last: 
       const v = cardioOf(s)
       return v ? [{ setIndex: s.setIndex, v }] : []
     })
-  if (!done.length) return { sets: Array.from({ length: sets }, () => ({ ...(start ?? DEFAULT_CARDIO) })), firstTime: true }
+  if (!done.length) return { sets: Array.from({ length: sets }, () => ({ ...(cardioOf(start) ?? DEFAULT_CARDIO) })), firstTime: true }
   return { sets: Array.from({ length: sets }, (_, i) => ({ ...(done.find((d) => d.setIndex === i) ?? done[done.length - 1]).v })), firstTime: false }
 }
 

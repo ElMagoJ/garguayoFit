@@ -9,7 +9,12 @@ export interface ProfileLink {
 }
 
 export function parseProfileLink(hash: string, profileIds: string[]): ProfileLink | null {
-  const raw = decodeURIComponent(hash.replace(/^#\/?/, '')).trim()
+  let raw: string
+  try {
+    raw = decodeURIComponent(hash.replace(/^#\/?/, '')).trim()
+  } catch {
+    return null // Enlace cortado o mal copiado (p. ej. acaba en "%").
+  }
   if (!raw) return null
   const [id, token] = raw.split('.', 2)
   const profileId = profileIds.find((p) => p.toLowerCase() === id.toLowerCase())

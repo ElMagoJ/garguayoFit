@@ -2,7 +2,7 @@
 import type { FirebaseOptions } from 'firebase/app'
 import type { Routine } from '../logic/contentSchema'
 import type { ExerciseEdit, RemotePlan } from '../logic/remoteContent'
-import type { SessionDoc } from '../sync/types'
+import { cleanSession } from '../sync/cleanSession'
 import type { DashboardApi, TokenRow } from './api'
 import { newToken } from './logic'
 
@@ -37,7 +37,7 @@ export async function createFirebaseApi(config: FirebaseOptions): Promise<Dashbo
     },
     async listSessions() {
       const snap = await fs.getDocs(fs.collectionGroup(db, 'sessions'))
-      return snap.docs.map((d) => d.data() as SessionDoc)
+      return snap.docs.map((d) => cleanSession(d.data())).filter((s) => s !== null)
     },
     async getPlans() {
       const snap = await fs.getDocs(fs.collection(db, 'plans'))

@@ -105,6 +105,10 @@ export function validateContent(
     }
     const dayIds = new Set<string>()
     for (const d of r.days ?? []) {
+      if (typeof d !== 'object' || d === null) {
+        errors.push(`Rutina "${r.id}": hay un día vacío.`)
+        continue
+      }
       if (dayIds.has(d.id)) errors.push(`Rutina "${r.id}": día "${d.id}" repetido.`)
       dayIds.add(d.id)
       if (typeof d.id !== 'string' || !d.id || typeof d.name !== 'string' || !d.name.trim())
@@ -113,6 +117,10 @@ export function validateContent(
       if (!Array.isArray(d.exercises) || !d.exercises.length) errors.push(`Rutina "${r.id}", ${d.name}: no tiene ejercicios.`)
       const seen = new Set<string>()
       for (const re of Array.isArray(d.exercises) ? d.exercises : []) {
+        if (typeof re !== 'object' || re === null) {
+          errors.push(`Rutina "${r.id}", ${d.name}: hay un ejercicio vacío.`)
+          continue
+        }
         const where = `Rutina "${r.id}", ${d.name}, "${re.exercise}"`
         if (seen.has(re.exercise)) errors.push(`${where}: está dos veces en el mismo día. Pon más series en uno solo.`)
         seen.add(re.exercise)

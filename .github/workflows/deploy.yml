@@ -7,10 +7,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Lo mínimo por defecto: solo el trabajo que publica puede publicar (no el que instala dependencias).
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -37,8 +36,9 @@ jobs:
 
       - name: Calcular ruta base y versión
         id: meta
+        env:
+          REPO: ${{ github.event.repository.name }}
         run: |
-          REPO="${{ github.event.repository.name }}"
           # usuario.github.io (o dominio propio) se sirve en la raíz; el resto en /<repo>/
           if [[ "$REPO" == *.github.io ]]; then echo "base=/" >> "$GITHUB_OUTPUT"; else echo "base=/$REPO/" >> "$GITHUB_OUTPUT"; fi
           echo "version=$(node -p "require('./package.json').version")+${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
@@ -56,6 +56,9 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

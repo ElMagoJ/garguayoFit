@@ -45,9 +45,16 @@ export function parseBackup(text: string): Backup {
     throw new BackupError('La copia está incompleta.')
 
   const sessions = raw.sessions as SessionRow[]
+  if (![...raw.sessions, ...raw.sets, ...raw.settings].every(isObj) || !raw.settings.every((x) => typeof x.key === 'string'))
+    throw new BackupError('La copia está dañada.')
   const startedAt = new Map(sessions.map((s) => [s.id, s.startedAt]))
   for (const s of sessions)
-    if (typeof s.id !== 'number' || typeof s.profileId !== 'string' || typeof s.startedAt !== 'number')
+    if (
+      typeof s.id !== 'number' ||
+      typeof s.profileId !== 'string' ||
+      typeof s.startedAt !== 'number' ||
+      (s.exercises !== undefined && !(Array.isArray(s.exercises) && s.exercises.every((e) => typeof e === 'string')))
+    )
       throw new BackupError('La copia tiene entrenamientos dañados.')
   const sets = (raw.sets as SetRow[]).map((r) => {
     if (typeof r.sessionId !== 'number' || typeof r.weight !== 'number' || typeof r.reps !== 'number')
