@@ -234,3 +234,4 @@ Fuentes revisadas el 11/12/2026, leyendo sus páginas y ficheros de licencia:
 - **Números escritos fuera de los límites** (26/12): no se guardan y la etiqueta avisa («Velocidad: entre 0,5 y 25 km/h»). No se recorta al máximo: 55 por 5,5 acabaría en 25. Si el aviso salta al tocar «Hecho», ese toque no marca la serie.
 - **Tocar + con el teclado abierto** suma sobre lo que se está escribiendo (antes se perdía el toque). Vale también para peso y repes.
 - **Tramos de cinta:** marcar uno no copia sus valores a los siguientes, porque suelen ser distintos; un tramo de más sale como ese mismo tramo la vez anterior.
+- **El teclado no tapa el número** (26/12, `src/keyboard.ts`): al escribir, el campo sube al tercio de arriba y se esconde la barra de abajo. No depende de que el móvil encoja la página al abrir el teclado. Se comprueba con `npm run keyboard`, que imita el teclado de dos formas.

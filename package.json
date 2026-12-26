@@ -16,6 +16,7 @@
     "add-exercise": "tsx scripts/add-exercise.ts",
     "icons": "tsx scripts/make-icons.ts",
     "shots": "tsx scripts/screenshots.ts",
+    "keyboard": "tsx scripts/keyboard.ts",
     "e2e": "tsx scripts/e2e.ts"
   },
   "dependencies": {

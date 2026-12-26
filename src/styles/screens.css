@@ -180,6 +180,15 @@
   background: linear-gradient(to top, var(--chalk) 75%, transparent);
 }
 
+/* Escribiendo un número (src/keyboard.ts): la barra no tapa y el último campo también puede subir. */
+.is-typing .bottombar {
+  visibility: hidden;
+}
+
+.is-typing .workout {
+  padding-bottom: 80lvh;
+}
+
 .bottombar .btn {
   min-height: var(--tap-xl);
   padding: 0 0.6rem;

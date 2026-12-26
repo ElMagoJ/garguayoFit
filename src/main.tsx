@@ -5,6 +5,7 @@ import '@fontsource-variable/atkinson-hyperlegible-next'
 import './styles/global.css'
 import App from './App.tsx'
 import { cacheVideos } from './pwa/offlineMedia'
+import { keepFieldVisible } from './keyboard'
 import { startSync } from './sync/startSync'
 
 createRoot(document.getElementById('root')!).render(
@@ -12,6 +13,8 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>,
 )
+
+keepFieldVisible()
 
 window.addEventListener('load', () => setTimeout(cacheVideos, 3000))
 
